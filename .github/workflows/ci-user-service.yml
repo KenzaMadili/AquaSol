@@ -21,8 +21,22 @@ permissions:
 
 jobs:
   build-and-test:
-    name: Build and test User Service
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: userdb
+          POSTGRES_USER: user_service
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U user_service -d userdb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
     defaults:
       run:
@@ -41,4 +55,9 @@ jobs:
           cache-dependency-path: user-service/pom.xml
 
       - name: Build and run tests
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/userdb
+          SPRING_DATASOURCE_USERNAME: user_service
+          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          JWT_SECRET: ci-test-secret-key-at-least-32-characters-long
         run: mvn --batch-mode --no-transfer-progress clean verify
