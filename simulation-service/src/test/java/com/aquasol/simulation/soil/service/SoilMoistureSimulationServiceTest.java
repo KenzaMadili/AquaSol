@@ -1,0 +1,71 @@
+package com.aquasol.simulation.soil.service;
+
+import com.aquasol.simulation.soil.dto.SoilMoistureEventDTO;
+import com.aquasol.simulation.soil.generator.SoilMoistureGenerator;
+import com.aquasol.simulation.soil.messaging.SoilMoistureEventPublisher;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+
+class SoilMoistureSimulationServiceTest {
+
+    private SoilMoistureEventPublisher publisher;
+    private SoilMoistureSimulationService service;
+
+    @BeforeEach
+    void setUp() {
+        publisher = mock(SoilMoistureEventPublisher.class);
+        service = new SoilMoistureSimulationService(
+                new SoilMoistureGenerator(), publisher, List.of(1L, 2L, 3L));
+    }
+
+    @Test
+    void publishesOneEventPerConfiguredParcel() {
+        List<SoilMoistureEventDTO> events = service.generateAndPublishAll();
+
+        assertThat(events).extracting(SoilMoistureEventDTO::parcelId)
+                .containsExactlyInAnyOrder(1L, 2L, 3L);
+        verify(publisher, times(3)).publish(any(SoilMoistureEventDTO.class));
+    }
+
+    @Test
+    void latestEventIsAvailableAfterGeneration() {
+        SoilMoistureEventDTO event = service.generateAndPublish(2L);
+
+        assertThat(service.getLatestEvent(2L)).contains(event);
+    }
+
+    @Test
+    void latestEventIsReplacedByNewerOne() {
+        service.generateAndPublish(1L);
+        SoilMoistureEventDTO newer = service.generateAndPublish(1L);
+
+        assertThat(service.getLatestEvent(1L)).contains(newer);
+        assertThat(service.getLatestEvents()).hasSize(1);
+    }
+
+    @Test
+    void unknownParcelHasNoLatestEvent() {
+        assertThat(service.getLatestEvent(99L)).isEmpty();
+    }
+
+    @Test
+    void publishFailureDoesNotStopOtherParcelsAndKeepsData() {
+        doThrow(new RuntimeException("RabbitMQ unavailable"))
+                .when(publisher).publish(any(SoilMoistureEventDTO.class));
+
+        service.generateAndPublishAll();
+
+        // Every parcel was attempted, and data is still available through REST
+        verify(publisher, times(3)).publish(any(SoilMoistureEventDTO.class));
+        assertThat(service.getLatestEvents()).hasSize(3);
+    }
+}
