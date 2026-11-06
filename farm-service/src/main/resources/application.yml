@@ -1,0 +1,23 @@
+server:
+  port: 8082
+
+spring:
+  application:
+    name: farm-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:farmdb}
+    username: ${DB_USER:farm}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update          # simple pour le developpement ; Flyway pourra remplacer plus tard
+    open-in-view: false
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
