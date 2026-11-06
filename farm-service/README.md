@@ -57,11 +57,13 @@ Reponse :
 
 Validations : `name` obligatoire (max 100), `location` obligatoire (max 255), `areaHectares` > 0 (2 decimales max).
 
-Erreurs (JSON) : `400` donnees invalides (champ `details` par champ), `401` non authentifie, `403` mauvais role, `404` introuvable.
+Erreurs (JSON) : `400` donnees invalides (champ `details` par champ), `401` non authentifie, `403` mauvais role, `404` introuvable, `409` regle metier violee.
 
 ## Structure
 
 ```
+parcel/    Parcel, ParcelRepository, ParcelService, ParcelController, DTO
+crop/      ParcelCrop, CropStatus, ParcelCropService, ParcelCropController, DTO
 farm/      Farm (entite), FarmRepository, FarmService, FarmController, FarmRequest/Response
 security/  JwtService (verification), JwtAuthFilter, SecurityConfig, AuthenticatedUser
 common/    GlobalExceptionHandler, ApiError, OpenApiConfig (Swagger)
@@ -74,7 +76,35 @@ common/    GlobalExceptionHandler, ApiError, OpenApiConfig (Swagger)
 | `JWT_SECRET` | secret HMAC partage avec le User Service (obligatoire) |
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | base PostgreSQL du Farm Service |
 
-## Pour la suite (AQUA-17 / AQUA-18)
+## Parcelles (AQUA-17)
 
-Les parcelles referenceront l'`id` de `Farm` (meme service, meme base). Penser a verifier la propriete
-de l'exploitation avant toute operation sur une parcelle.
+| Methode | URL | Description | Succes |
+|---|---|---|---|
+| POST | `/api/farms/{farmId}/parcels` | Creer une parcelle | 201 |
+| GET | `/api/farms/{farmId}/parcels` | Lister les parcelles de l'exploitation | 200 |
+| GET | `/api/farms/{farmId}/parcels/{parcelId}` | Consulter | 200 |
+| PUT | `/api/farms/{farmId}/parcels/{parcelId}` | Modifier | 200 |
+| DELETE | `/api/farms/{farmId}/parcels/{parcelId}` | Supprimer | 204 |
+
+Corps : `{ "name": "P1", "location": "Nord", "areaHectares": 4 }`
+
+Regles : `name` et `location` obligatoires, `areaHectares` > 0 ; la **somme des parcelles ne peut pas depasser
+la superficie de l'exploitation** (409). Supprimer une exploitation supprime ses parcelles (cascade en base).
+
+## Cultures des parcelles (AQUA-18)
+
+| Methode | URL | Description | Succes |
+|---|---|---|---|
+| POST | `/api/farms/{farmId}/parcels/{parcelId}/crops` | Associer une culture | 201 |
+| GET | `/api/farms/{farmId}/parcels/{parcelId}/crops` | Lister (historique) | 200 |
+| GET | `.../crops/{cropId}` | Consulter | 200 |
+| PUT | `.../crops/{cropId}` | Modifier (ex. passer a HARVESTED) | 200 |
+| DELETE | `.../crops/{cropId}` | Supprimer l'association | 204 |
+
+Corps : `{ "cropName": "Tomate", "plantingDate": "2026-03-01", "expectedHarvestDate": "2026-07-01", "status": "ACTIVE" }`
+(`status` facultatif : ACTIVE par defaut.)
+
+Regles : date de recolte prevue > date de plantation (400) ; **une seule culture ACTIVE par parcelle** (409) —
+il faut passer l'ancienne en `HARVESTED` avant d'en associer une autre.
+
+Acces : le proprietaire est verifie a chaque niveau (exploitation > parcelle > culture) ; sinon **404**.
