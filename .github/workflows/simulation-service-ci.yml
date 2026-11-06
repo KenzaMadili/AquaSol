@@ -1,0 +1,66 @@
+# ============================================================
+# Pipeline CI du Simulation Service (étape 1 : build + tests)
+# Ce fichier doit être placé dans : .github/workflows/
+# ============================================================
+
+# Nom affiché dans l'onglet "Actions" de GitHub
+name: Simulation Service CI
+
+# QUAND le pipeline se déclenche
+on:
+  # à chaque Pull Request qui touche le Simulation Service
+  pull_request:
+    paths:
+      - "simulation-service/**"
+      - ".github/workflows/simulation-service-ci.yml"
+  # à chaque fusion vers develop ou main
+  push:
+    branches: [develop, main]
+    paths:
+      - "simulation-service/**"
+  # permet aussi de le lancer à la main (bouton "Run workflow")
+  workflow_dispatch:
+
+# DROITS donnés au pipeline : lecture seule du code (principe du moindre privilège)
+permissions:
+  contents: read
+
+jobs:
+  # Un "job" = un groupe d'étapes exécuté sur une machine neuve
+  build-and-test:
+    name: Build et tests
+    # La machine (runner) fournie par GitHub : Linux Ubuntu
+    runs-on: ubuntu-latest
+    # Toutes les commandes "run" s'exécutent dans ce dossier
+    defaults:
+      run:
+        working-directory: simulation-service
+
+    steps:
+      # 1. Télécharger le code du dépôt sur la machine
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+
+      # 2. Installer Java 17 (le même que sur ton PC et dans Docker)
+      #    "cache: maven" garde les dépendances entre deux exécutions : c'est plus rapide
+      - name: Installer Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: simulation-service/pom.xml
+
+      # 3. Compiler et lancer les 9 tests (équivalent de ce que tu as fait avec Docker)
+      #    -B = mode "batch" : des logs propres pour une machine
+      #    Si un test échoue, cette étape échoue et le pipeline devient rouge
+      - name: Compiler et lancer les tests
+        run: mvn -B verify
+
+      # 4. Garder les rapports de tests téléchargeables, même en cas d'échec
+      - name: Conserver les rapports de tests
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: simulation-service-test-reports
+          path: simulation-service/target/surefire-reports
