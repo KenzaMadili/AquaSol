@@ -1,6 +1,36 @@
 .profile-page {
+  position: relative;
+  isolation: isolate;
   min-height: 100vh;
-  background: #fafbf7;
+  background: #f6f9f2;
+}
+
+/* Soft green halos */
+.profile-page::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(166, 214, 108, 0.28), transparent 32%),
+    radial-gradient(circle at 88% 12%, rgba(8, 115, 75, 0.14), transparent 30%),
+    radial-gradient(circle at 78% 82%, rgba(166, 214, 108, 0.22), transparent 34%),
+    radial-gradient(circle at 20% 90%, rgba(39, 132, 81, 0.1), transparent 30%),
+    linear-gradient(180deg, #eef6ea 0%, #f6f9f2 50%, #f1f7ec 100%);
+}
+
+/* Subtle dotted texture, fading towards the bottom */
+.profile-page::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(rgba(16, 75, 52, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
+  mask-image: linear-gradient(to bottom, #000 0%, transparent 65%);
 }
 
 .profile-header {
