@@ -29,3 +29,15 @@ simulation:
     pump-rate-liters-per-hour: 600
     pump-start-percent: 30
     pump-stop-percent: 80
+  solar:
+    tick-interval-ms: 5000
+    step-minutes: 15
+    system-id: solar-system-1
+    peak-power-watts: 5000
+  soil:
+    enabled: true
+    interval-ms: 60000
+    parcel-ids: 1,2,3
+  weather:
+    enabled: true
+    interval-ms: 300000 # five minutes

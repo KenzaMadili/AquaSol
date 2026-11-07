@@ -1,4 +1,4 @@
-# Simulation Service - AquaSol (AQUA-42 : simulation de l'eau)
+# Simulation Service - AquaSol
 
 Genere des donnees d'eau simulees, les publie sur RabbitMQ et les expose en REST.
 Le **Water Service** consomme ces evenements et reste proprietaire de sa donnee.
@@ -49,12 +49,15 @@ Contraintes :
 |---|---|
 | Exchange (topic, durable) | `simulation.exchange` |
 | Routing key eau | `simulation.water` |
-| Routing keys prevues | `simulation.solar`, `simulation.weather`, `simulation.soil` |
-| Queue de debug | `simulation.water.debug` (TTL 60 s, max 100 messages) |
+| Routing key | Queue de debug (TTL 60 s, max 100 messages) |
+| `simulation.water` | `simulation.water.debug` |
+| `simulation.solar` | `simulation.solar.debug` |
+| `simulation.weather` | `simulation.weather.debug` |
+| `simulation.soil` | `simulation.soil.debug` |
 
-Pour consommer (Water Service) : declarer **sa propre queue** liee a `simulation.exchange` avec la cle `simulation.water`.
-Cote consommateur, utiliser son propre DTO et ignorer l'en-tete `__TypeId__`
-(`converter.setTypePrecedence(Jackson2JavaTypeMapper.TypePrecedence.INFERRED)`).
+Chaque microservice consommateur declare **sa propre queue** liee a `simulation.exchange`
+avec la routing key de son domaine. Le payload JSON est le contrat; les consommateurs
+doivent le mapper vers leur propre DTO et ne pas dependre du nom de classe Java du producteur.
 
 ## Fonctionnement de la simulation
 
@@ -74,5 +77,28 @@ water/    WaterReading (format), WaterProperties, WaterSimulator (logique),
           WaterEventPublisher (RabbitMQ), WaterScheduler (periodique), WaterController (REST)
 ```
 
-Pour ajouter solaire/meteo/sol : creer un package `solar/`, `weather/`, `soil/` sur le meme modele
-et une routing key `simulation.<domaine>`.
+Les simulations eau, solaire, meteo et humidite du sol sont implementees dans ce service.
+Leurs endpoints REST sont `GET /api/simulation/water/current`,
+`GET /api/simulation/solar/current`, `POST /api/simulation/weather/generate`,
+et `GET /api/simulation/soil/moisture` ainsi que `POST /api/simulation/soil/generate`.
+
+## Simulation solaire
+
+La simulation solaire expose la derniere mesure sur `GET /api/simulation/solar/current`
+et publie chaque tick sur `simulation.exchange` avec la cle `simulation.solar`.
+Un consommateur peut declarer sa propre queue sur cette cle; la queue locale de
+debug est `simulation.solar.debug`.
+
+```json
+{
+  "systemId": "solar-system-1",
+  "powerWatts": 4200.0,
+  "availableEnergyWh": 1050.0,
+  "timestamp": "2026-11-07T12:00:00Z"
+}
+```
+
+`availableEnergyWh` represente l'energie produite pendant l'intervalle simule
+(`powerWatts x step-minutes / 60`). La puissance suit une courbe journaliere en
+demi-sinus UTC entre 06:00 et 18:00, avec une variation de production de 0 a 10 %.
+Les parametres sont sous `simulation.solar` dans `application.yml`.

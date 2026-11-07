@@ -1,3 +1,4 @@
+
 package com.aquasol.simulation;
 
 import org.springframework.boot.SpringApplication;
@@ -8,9 +9,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 @SpringBootApplication
 @ConfigurationPropertiesScan
 @EnableScheduling
-public class SimulationServiceApplication {
+public class SimulationApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(SimulationServiceApplication.class, args);
+        SpringApplication.run(SimulationApplication.class, args);
     }
 }
