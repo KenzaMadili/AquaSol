@@ -1,0 +1,145 @@
+.profile-page {
+  min-height: 100vh;
+  background: #fafbf7;
+}
+
+.profile-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 32px;
+  background: linear-gradient(145deg, #063c29, #08734b);
+  color: #ffffff;
+}
+
+.profile-brand {
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.profile-brand .brand-accent {
+  color: #a6d66c;
+}
+
+.logout-button {
+  padding: 8px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 9px;
+  background: transparent;
+  color: #ffffff;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.logout-button:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.profile-content {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 40px 16px;
+}
+
+.profile-eyebrow {
+  color: #639b55;
+  font-size: 12px;
+  font-weight: bold;
+  letter-spacing: 2px;
+}
+
+.profile-content h1 {
+  margin: 6px 0 24px;
+  color: #104b34;
+  font-size: 32px;
+}
+
+.profile-status {
+  color: #84918a;
+}
+
+.profile-error {
+  padding: 12px 14px;
+  border: 1px solid #ffcaca;
+  border-radius: 8px;
+  background: #fff0f0;
+  color: #c62828;
+}
+
+.profile-card {
+  padding: 28px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 10px 40px rgba(0, 50, 30, 0.08);
+}
+
+.profile-identity {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding-bottom: 22px;
+  border-bottom: 1px solid #dce5de;
+}
+
+.profile-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #eaf7ee;
+  color: #075638;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+.profile-identity h2 {
+  color: #104b34;
+  font-size: 22px;
+}
+
+.profile-email {
+  margin-top: 4px;
+  color: #84918a;
+  word-break: break-all;
+}
+
+.profile-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 18px;
+  margin-top: 22px;
+}
+
+.profile-details dt {
+  margin-bottom: 6px;
+  color: #84918a;
+  font-size: 13px;
+}
+
+.profile-details dd {
+  color: #244d38;
+  font-weight: bold;
+}
+
+.role-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid #b9e4c5;
+  border-radius: 999px;
+  background: #eaf7ee;
+  color: #176b39;
+  font-size: 13px;
+}
+
+@media (max-width: 520px) {
+  .profile-header {
+    padding: 14px 16px;
+  }
+
+  .profile-card {
+    padding: 20px;
+  }
+}

@@ -55,3 +55,21 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
 
   return data;
 }
+
+export function getMyProfile() {
+  return apiRequest("/users/me");
+}
+
+export function updateMyProfile(firstName, lastName) {
+  return apiRequest("/users/me", {
+    method: "PUT",
+    body: { firstName, lastName },
+  });
+}
+
+export function changeMyPassword(currentPassword, newPassword) {
+  return apiRequest("/users/me/password", {
+    method: "PUT",
+    body: { currentPassword, newPassword },
+  });
+}
