@@ -1,0 +1,31 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: simulation-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    connection-timeout: 3000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+simulation:
+  water:
+    tick-interval-ms: 5000          # un tick toutes les 5 secondes
+    step-minutes: 15                # chaque tick = 15 minutes simulees
+    tank-id: tank-1
+    capacity-liters: 10000
+    initial-level-liters: 6500
+    reserve-percent: 10
+    base-consumption-liters-per-hour: 120
+    pump-rate-liters-per-hour: 600
+    pump-start-percent: 30
+    pump-stop-percent: 80
