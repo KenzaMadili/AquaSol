@@ -31,7 +31,6 @@ function Login() {
 
       setSuccess(`Connexion réussie ! Rôle : ${data.role}`);
 
-      console.log("Utilisateur connecté :", data.role);
 
       // La redirection sera ajoutée après la création
       // des pages correspondant aux rôles.
