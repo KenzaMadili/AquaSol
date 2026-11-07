@@ -8,13 +8,18 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import java.time.Clock;
+import java.util.Random;
+
 class WeatherSimulationServiceTest {
 
     @Test
     void shouldGenerateWeatherAndPublishAnEvent() {
-        WeatherGenerator generator = new WeatherGenerator();
+        WeatherGenerator generator = new WeatherGenerator(Clock.systemUTC(), new Random(42));
         WeatherEventPublisher publisher = mock(WeatherEventPublisher.class);
         WeatherSimulationService service = new WeatherSimulationService(generator, publisher);
+
+
 
         WeatherEventDTO result = service.generateAndPublish();
 

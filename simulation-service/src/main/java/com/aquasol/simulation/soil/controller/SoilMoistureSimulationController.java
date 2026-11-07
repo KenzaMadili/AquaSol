@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 @RestController
-@RequestMapping("/api/simulations/soil")
+@RequestMapping("/api/simulation/soil")
 public class SoilMoistureSimulationController {
 
     private final SoilMoistureSimulationService simulationService;

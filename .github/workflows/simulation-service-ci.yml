@@ -51,7 +51,7 @@ jobs:
           cache: maven
           cache-dependency-path: simulation-service/pom.xml
 
-      # 3. Compiler et lancer les 9 tests (équivalent de ce que tu as fait avec Docker)
+      # 3. Compiler et lancer les tests
       #    -B = mode "batch" : des logs propres pour une machine
       #    Si un test échoue, cette étape échoue et le pipeline devient rouge
       - name: Compiler et lancer les tests

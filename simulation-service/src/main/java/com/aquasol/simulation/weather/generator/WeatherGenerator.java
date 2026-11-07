@@ -5,17 +5,22 @@ import com.aquasol.simulation.weather.model.WeatherData;
 import com.aquasol.simulation.weather.model.WeatherScenario;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
-import java.util.concurrent.ThreadLocalRandom;
+import java.time.Clock;
+import java.util.Random;
 
 @Component
 public class WeatherGenerator {
 
+    private final Clock clock;
+    private final Random random;
     private WeatherData previousWeather;
 
-    public synchronized WeatherData generate() {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
+    public WeatherGenerator(Clock clock, Random random) {
+        this.clock = clock;
+        this.random = random;
+    }
 
+    public synchronized WeatherData generate() {
         if (previousWeather == null) {
             previousWeather = generateInitialWeather(random);
             return previousWeather;
@@ -55,13 +60,13 @@ public class WeatherGenerator {
                 (int) humidity,
                 roundToOneDecimal(precipitation),
                 roundToOneDecimal(windSpeed),
-                Instant.now()
+                clock.instant()
         );
 
         return previousWeather;
     }
 
-    private WeatherData generateInitialWeather(ThreadLocalRandom random) {
+    private WeatherData generateInitialWeather(Random random) {
         WeatherScenario scenario = chooseInitialScenario(random);
 
         double temperature = random.nextDouble(
@@ -81,11 +86,11 @@ public class WeatherGenerator {
                 humidity,
                 roundToOneDecimal(precipitation),
                 roundToOneDecimal(windSpeed),
-                Instant.now()
+                clock.instant()
         );
     }
 
-    private WeatherScenario chooseInitialScenario(ThreadLocalRandom random) {
+    private WeatherScenario chooseInitialScenario(Random random) {
         int choice = random.nextInt(100);
 
         if (choice < 40) return WeatherScenario.SUNNY;
@@ -95,7 +100,7 @@ public class WeatherGenerator {
     }
 
     private WeatherScenario chooseNextScenario(
-            WeatherScenario current, ThreadLocalRandom random) {
+            WeatherScenario current, Random random) {
 
         int choice = random.nextInt(100);
 
@@ -122,7 +127,7 @@ public class WeatherGenerator {
     private double generatePrecipitation(
             WeatherScenario scenario,
             double previous,
-            ThreadLocalRandom random) {
+            Random random) {
 
         return switch (scenario) {
             case SUNNY -> random.nextDouble(0.0, 0.3);
@@ -134,9 +139,9 @@ public class WeatherGenerator {
     }
 
     private double adjustValue(
-            double previous, double maxChange, ThreadLocalRandom random) {
+            double previous, double maxChange, Random random) {
 
-        return previous + random.nextDouble(-maxChange, maxChange);
+        return previous + (random.nextDouble() * 2.0 - 1.0) * maxChange;
     }
 
     private double minTemperature(WeatherScenario s) {

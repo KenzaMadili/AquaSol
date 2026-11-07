@@ -1,6 +1,7 @@
 package com.aquasol.simulation.soil.messaging;
 
 import com.aquasol.simulation.soil.dto.SoilMoistureEventDTO;
+import com.aquasol.simulation.config.RabbitConfig;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
@@ -15,8 +16,8 @@ public class SoilMoistureEventPublisher {
 
     public void publish(SoilMoistureEventDTO event) {
         rabbitTemplate.convertAndSend(
-                SoilRabbitMQConfig.SOIL_EXCHANGE,
-                SoilRabbitMQConfig.SOIL_MOISTURE_ROUTING_KEY,
+                RabbitConfig.EXCHANGE,
+                RabbitConfig.SOIL_ROUTING_KEY,
                 event
         );
     }

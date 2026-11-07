@@ -4,18 +4,24 @@ import com.aquasol.simulation.soil.model.SoilMoistureReading;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class SoilMoistureGeneratorTest {
 
+    private static final Instant FIXED_TIME = Instant.parse("2026-11-07T12:00:00Z");
+
     private SoilMoistureGenerator generator;
 
     @BeforeEach
     void setUp() {
-        generator = new SoilMoistureGenerator();
+        generator = new SoilMoistureGenerator(
+                Clock.fixed(FIXED_TIME, ZoneOffset.UTC), new Random(42));
     }
 
     @Test
@@ -72,11 +78,9 @@ class SoilMoistureGeneratorTest {
 
     @Test
     void readingHasCurrentTimestamp() {
-        Instant before = Instant.now();
         SoilMoistureReading reading = generator.generate(1L);
-        Instant after = Instant.now();
 
-        assertThat(reading.generatedAt()).isBetween(before, after);
+        assertThat(reading.generatedAt()).isEqualTo(FIXED_TIME);
     }
 
     @Test

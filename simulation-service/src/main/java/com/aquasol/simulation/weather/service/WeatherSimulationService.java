@@ -4,6 +4,9 @@ import com.aquasol.simulation.weather.dto.WeatherEventDTO;
 import com.aquasol.simulation.weather.generator.WeatherGenerator;
 import com.aquasol.simulation.weather.messaging.WeatherEventPublisher;
 import com.aquasol.simulation.weather.model.WeatherData;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.amqp.AmqpException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
@@ -11,10 +14,12 @@ import org.springframework.stereotype.Service;
 @Service
 public class WeatherSimulationService {
 
+    private static final Logger log = LoggerFactory.getLogger(WeatherSimulationService.class);
+
     private final WeatherGenerator weatherGenerator;
     private final WeatherEventPublisher eventPublisher;
 
-    @Value("${aquasol.simulation.weather.enabled:true}")
+    @Value("${simulation.weather.enabled:true}")
     private boolean simulationEnabled;
 
     public WeatherSimulationService(WeatherGenerator weatherGenerator,
@@ -43,12 +48,16 @@ public class WeatherSimulationService {
     }
 
     /**
-     * Runs repeatedly while enabled. Interval is configurable in application.properties.
+     * Runs repeatedly while enabled. Interval is configurable in application.yml.
      */
-    @Scheduled(fixedDelayString = "${aquasol.simulation.weather.interval-ms:60000}")
+    @Scheduled(fixedDelayString = "${simulation.weather.interval-ms:300000}")
     public void generateOnSchedule() {
         if (simulationEnabled) {
-            generateAndPublish();
+            try {
+                generateAndPublish();
+            } catch (AmqpException e) {
+                log.warn("Could not publish weather data to RabbitMQ: {}", e.getMessage());
+            }
         }
     }
 }

@@ -1,6 +1,7 @@
 package com.aquasol.simulation.weather.messaging;
 
 import com.aquasol.simulation.weather.dto.WeatherEventDTO;
+import com.aquasol.simulation.config.RabbitConfig;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
 import org.springframework.stereotype.Component;
 
@@ -15,8 +16,8 @@ public class WeatherEventPublisher {
 
     public void publish(WeatherEventDTO event) {
         rabbitTemplate.convertAndSend(
-                RabbitMQConfig.WEATHER_EXCHANGE,
-                RabbitMQConfig.WEATHER_ROUTING_KEY,
+                RabbitConfig.EXCHANGE,
+                RabbitConfig.WEATHER_ROUTING_KEY,
                 event
         );
     }

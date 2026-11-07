@@ -6,7 +6,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api/simulations/weather")
+@RequestMapping("/api/simulation/weather")
 public class WeatherSimulationController {
 
     private final WeatherSimulationService weatherSimulationService;

@@ -5,11 +5,14 @@ import com.aquasol.simulation.weather.model.WeatherData;
 import com.aquasol.simulation.weather.model.WeatherScenario;
 import org.junit.jupiter.api.Test;
 
+import java.time.Clock;
+import java.util.Random;
+
 import static org.junit.jupiter.api.Assertions.*;
 
 class WeatherGeneratorTest {
 
-    private final WeatherGenerator generator = new WeatherGenerator();
+    private final WeatherGenerator generator = new WeatherGenerator(Clock.systemUTC(), new Random(42));
 
     @Test
     void shouldGenerateValuesWithinExpectedRanges() {

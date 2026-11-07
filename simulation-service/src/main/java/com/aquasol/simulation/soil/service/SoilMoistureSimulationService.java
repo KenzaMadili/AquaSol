@@ -28,12 +28,12 @@ public class SoilMoistureSimulationService {
     /** Last event generated for each parcel (parcelId -> event). */
     private final Map<Long, SoilMoistureEventDTO> latestEvents = new ConcurrentHashMap<>();
 
-    @Value("${aquasol.simulation.soil.enabled:true}")
+    @Value("${simulation.soil.enabled:true}")
     private boolean simulationEnabled;
 
     public SoilMoistureSimulationService(SoilMoistureGenerator generator,
                                          SoilMoistureEventPublisher eventPublisher,
-                                         @Value("${aquasol.simulation.soil.parcel-ids:1,2,3}") List<Long> parcelIds) {
+                                         @Value("${simulation.soil.parcel-ids:1,2,3}") List<Long> parcelIds) {
         this.generator = generator;
         this.eventPublisher = eventPublisher;
         this.parcelIds = List.copyOf(parcelIds);
@@ -69,9 +69,9 @@ public class SoilMoistureSimulationService {
     }
 
     /**
-     * Runs repeatedly while enabled. Interval is configurable in application.properties.
+     * Runs repeatedly while enabled. Interval is configurable in application.yml.
      */
-    @Scheduled(fixedDelayString = "${aquasol.simulation.soil.interval-ms:60000}")
+    @Scheduled(fixedDelayString = "${simulation.soil.interval-ms:60000}")
     public void generateOnSchedule() {
         if (simulationEnabled) {
             generateAndPublishAll();

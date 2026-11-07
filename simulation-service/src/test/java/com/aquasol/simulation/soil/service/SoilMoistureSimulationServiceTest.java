@@ -7,6 +7,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.time.Clock;
+import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -24,7 +26,8 @@ class SoilMoistureSimulationServiceTest {
     void setUp() {
         publisher = mock(SoilMoistureEventPublisher.class);
         service = new SoilMoistureSimulationService(
-                new SoilMoistureGenerator(), publisher, List.of(1L, 2L, 3L));
+                new SoilMoistureGenerator(Clock.systemUTC(), new Random(42)),
+                publisher, List.of(1L, 2L, 3L));
     }
 
     @Test

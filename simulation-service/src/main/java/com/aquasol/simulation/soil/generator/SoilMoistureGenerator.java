@@ -3,10 +3,10 @@ package com.aquasol.simulation.soil.generator;
 import com.aquasol.simulation.soil.model.SoilMoistureReading;
 import org.springframework.stereotype.Component;
 
-import java.time.Instant;
+import java.time.Clock;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Generates realistic soil moisture values per parcel.
@@ -26,8 +26,15 @@ public class SoilMoistureGenerator {
 
     /** Last moisture value of each parcel (parcelId -> moisture). */
     private final Map<Long, Double> currentMoisture = new ConcurrentHashMap<>();
+    private final Clock clock;
+    private final Random random;
 
-    public SoilMoistureReading generate(Long parcelId) {
+    public SoilMoistureGenerator(Clock clock, Random random) {
+        this.clock = clock;
+        this.random = random;
+    }
+
+    public synchronized SoilMoistureReading generate(Long parcelId) {
         if (parcelId == null) {
             throw new IllegalArgumentException("parcelId must not be null");
         }
@@ -35,23 +42,23 @@ public class SoilMoistureGenerator {
         double moisture = currentMoisture.compute(parcelId,
                 (id, previous) -> previous == null ? initialValue() : nextValue(previous));
 
-        return new SoilMoistureReading(parcelId, roundToOneDecimal(moisture), Instant.now());
+        return new SoilMoistureReading(parcelId, roundToOneDecimal(moisture), clock.instant());
     }
 
     private double initialValue() {
-        return ThreadLocalRandom.current().nextDouble(INITIAL_MIN, INITIAL_MAX);
+        return INITIAL_MIN + random.nextDouble() * (INITIAL_MAX - INITIAL_MIN);
     }
 
     private double nextValue(double previous) {
-        ThreadLocalRandom random = ThreadLocalRandom.current();
         double change;
 
         if (random.nextDouble() < REWETTING_PROBABILITY) {
             // Rain or irrigation: moisture rises sharply
-            change = random.nextDouble(5.0, 15.0);
+            change = 5.0 + random.nextDouble() * 10.0;
         } else {
             // Evaporation plus small sensor noise
-            change = -random.nextDouble(0.2, 0.8) + random.nextDouble(-0.3, 0.3);
+            change = -(0.2 + random.nextDouble() * 0.6)
+                    + (random.nextDouble() * 0.6 - 0.3);
         }
 
         return clamp(previous + change);
