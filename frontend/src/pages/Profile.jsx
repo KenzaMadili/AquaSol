@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { getMyProfile } from "../services/api";
 import { clearSession } from "../services/auth";
+import ProfileForm from "../components/ProfileForm";
+import PasswordForm from "../components/PasswordForm";
 import "./Profile.css";
 
 const ROLE_LABELS = {
@@ -82,38 +84,48 @@ function Profile() {
         )}
 
         {profile && (
-          <section className="profile-card" aria-labelledby="profile-name">
-            <div className="profile-identity">
-              <div className="profile-avatar" aria-hidden="true">
-                {getInitials(profile)}
+          <>
+            <section className="profile-card" aria-labelledby="profile-name">
+              <div className="profile-identity">
+                <div className="profile-avatar" aria-hidden="true">
+                  {getInitials(profile)}
+                </div>
+                <div>
+                  <h2 id="profile-name">
+                    {profile.firstName} {profile.lastName}
+                  </h2>
+                  <p className="profile-email">{profile.email}</p>
+                </div>
               </div>
-              <div>
-                <h2 id="profile-name">
-                  {profile.firstName} {profile.lastName}
-                </h2>
-                <p className="profile-email">{profile.email}</p>
-              </div>
-            </div>
 
-            <dl className="profile-details">
-              <div>
-                <dt>Role</dt>
-                <dd>
-                  <span className="role-badge">
-                    {ROLE_LABELS[profile.role] ?? profile.role}
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt>Account status</dt>
-                <dd>{profile.active ? "Active" : "Inactive"}</dd>
-              </div>
-              <div>
-                <dt>Member since</dt>
-                <dd>{formatDate(profile.createdAt)}</dd>
-              </div>
-            </dl>
-          </section>
+              <dl className="profile-details">
+                <div>
+                  <dt>Role</dt>
+                  <dd>
+                    <span className="role-badge">
+                      {ROLE_LABELS[profile.role] ?? profile.role}
+                    </span>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Account status</dt>
+                  <dd>{profile.active ? "Active" : "Inactive"}</dd>
+                </div>
+                <div>
+                  <dt>Member since</dt>
+                  <dd>{formatDate(profile.createdAt)}</dd>
+                </div>
+              </dl>
+            </section>
+
+            <section className="profile-card profile-section">
+              <ProfileForm profile={profile} onUpdated={setProfile} />
+            </section>
+
+            <section className="profile-card profile-section">
+              <PasswordForm />
+            </section>
+          </>
         )}
       </main>
     </div>
