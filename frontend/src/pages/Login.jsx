@@ -1,6 +1,7 @@
-
 import { useState } from "react";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { loginUser } from "../services/api";
+import { isAuthenticated, saveSession } from "../services/auth";
 import "./Login.css";
 
 function Login() {
@@ -9,34 +10,31 @@ function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [success, setSuccess] = useState("");
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sessionExpired = searchParams.get("expired") === "1";
+
+  if (isAuthenticated()) {
+    return <Navigate to="/profile" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
     setError("");
-    setSuccess("");
     setLoading(true);
 
     try {
       const data = await loginUser(email, password);
 
       if (!data?.token || !data?.role) {
-        throw new Error("Réponse invalide du serveur.");
+        throw new Error("Invalid server response.");
       }
 
-      // Enregistrer les informations de connexion
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("role", data.role);
-
-      setSuccess(`Connexion réussie ! Rôle : ${data.role}`);
-
-
-      // La redirection sera ajoutée après la création
-      // des pages correspondant aux rôles.
-
+      saveSession(data.token, data.role);
+      navigate("/profile", { replace: true });
     } catch (err) {
-      setError(err.message || "Une erreur est survenue.");
+      setError(err.message || "Something went wrong.");
     } finally {
       setLoading(false);
     }
@@ -94,9 +92,10 @@ function Login() {
           <form onSubmit={handleSubmit}>
 
             <div className="form-group">
-              <label>Email address</label>
+              <label htmlFor="email">Email address</label>
 
               <input
+                id="email"
                 type="email"
                 placeholder="example@email.com"
                 value={email}
@@ -106,10 +105,12 @@ function Login() {
             </div>
 
             <div className="form-group">
-              <label>Password</label>
+              <label htmlFor="password">Password</label>
+
 
               <div className="password-input">
                 <input
+                  id="password"
                   type={showPassword ? "text" : "password"}
                   placeholder="Enter your password"
                   value={password}
@@ -133,9 +134,9 @@ function Login() {
               </div>
             )}
 
-            {success && (
-              <div className="login-success">
-                {success}
+            {sessionExpired && !error && (
+              <div className="login-error">
+                Your session has expired. Please sign in again.
               </div>
             )}
 
