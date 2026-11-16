@@ -24,6 +24,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
             detect --source /repo --redact --exit-code 1
+    
 
   deps-java:
     name: Dépendances Java (Trivy)
