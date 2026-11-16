@@ -1,0 +1,18 @@
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Exception limitee a l'ancienne detection JWT dans un commit precis"
+targetRules = ["generic-api-key"]
+condition = "AND"
+commits = [
+    "3bb655d613c71de5386fd778b0bb5cc87303ea3d"
+]
+paths = [
+    '''\.github/workflows/ci-user-service\.yml$'''
+]
+regexTarget = "line"
+regexes = [
+    '''JWT_SECRET:'''
+]
