@@ -1,3 +1,4 @@
+
 name: Security Scans
 
 on:
@@ -20,11 +21,25 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
       - name: Gitleaks
         run: |
           docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
-            detect --source /repo --redact --exit-code 1
-    
+            detect \
+            --source /repo \
+            --redact \
+            --report-format json \
+            --report-path /repo/gitleaks-report.json \
+            --exit-code 1
+
+      - name: Upload Gitleaks report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gitleaks-report
+          path: gitleaks-report.json
+          if-no-files-found: warn
+          retention-days: 7
 
   deps-java:
     name: Dépendances Java (Trivy)
@@ -63,10 +78,12 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+
       - run: npm ci
       - run: npm audit --audit-level=high
