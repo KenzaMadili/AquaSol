@@ -1,0 +1,56 @@
+name: Security Scans
+
+on:
+  pull_request:
+    branches: [develop, main]
+  push:
+    branches: [develop, main]
+  schedule:
+    - cron: "0 3 * * 1"      # chaque lundi
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets-scan:
+    name: Recherche de secrets (gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0     # tout l'historique, pas juste le dernier commit
+      - name: Gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+            detect --source /repo --redact --exit-code 1
+
+  deps-java:
+    name: Dépendances Java (Trivy)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [user-service, farm-service, simulation-service]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan de ${{ matrix.service }}
+        run: |
+          docker run --rm -v "$PWD:/repo" aquasec/trivy:latest fs \
+            --scanners vuln --severity HIGH,CRITICAL --exit-code 1 \
+            /repo/${{ matrix.service }}
+
+  deps-frontend:
+    name: Dépendances npm
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm audit --audit-level=high
