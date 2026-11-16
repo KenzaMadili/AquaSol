@@ -20,6 +20,11 @@
     <properties>
         <java.version>17</java.version>
         <jjwt.version>0.12.6</jjwt.version>
+
+    <!-- Security dependency overrides -->
+        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <tomcat.version>10.1.59</tomcat.version>
+        <postgresql.version>42.7.12</postgresql.version>
     </properties>
 
     <dependencies>
