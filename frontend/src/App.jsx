@@ -1,7 +1,10 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import Login from "./pages/Login";
 import Profile from "./pages/Profile";
+import Farms from "./pages/Farms";
+import FarmDetails from "./pages/FarmDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
+import AppLayout from "./components/AppLayout";
 
 function App() {
   return (
@@ -10,7 +13,11 @@ function App() {
         <Route path="/login" element={<Login />} />
 
         <Route element={<ProtectedRoute />}>
-          <Route path="/profile" element={<Profile />} />
+          <Route element={<AppLayout />}>
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/farms" element={<Farms />} />
+            <Route path="/farms/:farmId" element={<FarmDetails />} />
+          </Route>
         </Route>
 
         <Route path="*" element={<Navigate to="/profile" replace />} />
