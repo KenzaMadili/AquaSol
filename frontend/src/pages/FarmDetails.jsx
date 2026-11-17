@@ -1,10 +1,17 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getFarm } from "../services/farmApi";
-import { getParcels } from "../services/parcelApi";
+import { deleteParcel, getParcels } from "../services/parcelApi";
 import ParcelCrops from "../components/ParcelCrops";
+import ParcelForm from "../components/ParcelForm";
+import ConfirmDialog from "../components/ConfirmDialog";
 import { formatArea } from "../utils/format";
 import "./FarmDetails.css";
+
+// Rounds to 2 decimals to avoid floating-point noise (4.1 + 2.2 = 6.300000000000001)
+function roundArea(value) {
+  return Math.round(value * 100) / 100;
+}
 
 function FarmDetails() {
   const { farmId } = useParams();
@@ -12,6 +19,12 @@ function FarmDetails() {
   const [parcels, setParcels] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
+  const [editing, setEditing] = useState(null); // null, "new" or the parcel being edited
+  const [deleting, setDeleting] = useState(null); // the parcel waiting for confirmation
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [notice, setNotice] = useState("");
 
   useEffect(() => {
     let ignore = false;
@@ -39,8 +52,55 @@ function FarmDetails() {
     };
   }, [farmId]);
 
-  const usedArea = parcels.reduce((sum, parcel) => sum + Number(parcel.areaHectares), 0);
-  const freeArea = farm ? Math.max(Number(farm.areaHectares) - usedArea, 0) : 0;
+  const usedArea = roundArea(parcels.reduce((sum, parcel) => sum + Number(parcel.areaHectares), 0));
+  const freeArea = farm ? Math.max(roundArea(Number(farm.areaHectares) - usedArea), 0) : 0;
+  // When editing, the parcel's own area is available again
+  const maxAreaForForm =
+    editing && editing !== "new" ? roundArea(freeArea + Number(editing.areaHectares)) : freeArea;
+
+  const startCreate = () => {
+    setNotice("");
+    setEditing("new");
+  };
+
+  const startEdit = (parcel) => {
+    setNotice("");
+    setEditing(parcel);
+  };
+
+  const handleSaved = (saved, isEdit) => {
+    setParcels((current) =>
+      isEdit ? current.map((parcel) => (parcel.id === saved.id ? saved : parcel)) : [...current, saved],
+    );
+    setEditing(null);
+    setNotice(isEdit ? "Parcel updated." : "Parcel created.");
+  };
+
+  const askDelete = (parcel) => {
+    setNotice("");
+    setDeleteError("");
+    setDeleting(parcel);
+  };
+
+  const cancelDelete = () => {
+    setDeleting(null);
+    setDeleteError("");
+  };
+
+  const confirmDelete = async () => {
+    setDeleteBusy(true);
+    setDeleteError("");
+    try {
+      await deleteParcel(farm.id, deleting.id);
+      setParcels((current) => current.filter((parcel) => parcel.id !== deleting.id));
+      setNotice(`Parcel "${deleting.name}" deleted.`);
+      setDeleting(null);
+    } catch (err) {
+      setDeleteError(err.message || "Unable to delete the parcel.");
+    } finally {
+      setDeleteBusy(false);
+    }
+  };
 
   return (
     <main className="page-content">
@@ -87,7 +147,40 @@ function FarmDetails() {
           <section className="parcels-section" aria-labelledby="parcels-title">
             <div className="section-header">
               <h2 id="parcels-title">Parcels</h2>
+              <button
+                type="button"
+                className="primary-button"
+                onClick={startCreate}
+                disabled={editing !== null || freeArea <= 0}
+              >
+                <span aria-hidden="true">+</span> Add parcel
+              </button>
             </div>
+
+            {freeArea <= 0 && (
+              <p className="field-hint section-hint">
+                The whole farm area is already used by parcels. Reduce or delete a parcel to add a new one.
+              </p>
+            )}
+
+            {notice && (
+              <div className="page-success" role="status">
+                {notice}
+              </div>
+            )}
+
+            {editing && (
+              <div className="parcel-form-card">
+                <ParcelForm
+                  key={editing === "new" ? "new" : editing.id}
+                  farmId={farm.id}
+                  parcel={editing === "new" ? null : editing}
+                  maxArea={maxAreaForForm}
+                  onSaved={handleSaved}
+                  onCancel={() => setEditing(null)}
+                />
+              </div>
+            )}
 
             {parcels.length === 0 ? (
               <div className="empty-state">
@@ -104,13 +197,46 @@ function FarmDetails() {
                         {parcel.location} · {formatArea(parcel.areaHectares)}
                       </p>
                     </div>
+
                     <ParcelCrops farmId={farm.id} parcelId={parcel.id} />
+
+                    <div className="parcel-actions">
+                      <button
+                        type="button"
+                        className="secondary-button"
+                        onClick={() => startEdit(parcel)}
+                        disabled={editing !== null}
+                        aria-label={`Edit ${parcel.name}`}
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        className="danger-outline-button"
+                        onClick={() => askDelete(parcel)}
+                        disabled={editing !== null}
+                        aria-label={`Delete ${parcel.name}`}
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
             )}
           </section>
         </>
+      )}
+
+      {deleting && (
+        <ConfirmDialog
+          title="Delete this parcel?"
+          message={`"${deleting.name}" (${formatArea(deleting.areaHectares)}) will be permanently deleted. This action cannot be undone.`}
+          busy={deleteBusy}
+          error={deleteError}
+          onConfirm={confirmDelete}
+          onCancel={cancelDelete}
+        />
       )}
     </main>
   );

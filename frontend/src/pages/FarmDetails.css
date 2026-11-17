@@ -10,6 +10,7 @@
   text-decoration: underline;
 }
 
+/* ----- Farm summary ----- */
 .farm-summary {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
@@ -17,14 +18,19 @@
   margin-bottom: 32px;
 }
 
-.farm-summary > div {
-  padding: 18px;
+.farm-summary > div,
+.parcel-card,
+.parcel-form-card {
   border: 1px solid rgba(255, 255, 255, 0.7);
   border-radius: 16px;
   background: rgba(255, 255, 255, 0.82);
   box-shadow: 0 8px 30px rgba(0, 50, 30, 0.06);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+}
+
+.farm-summary > div {
+  padding: 18px;
 }
 
 .farm-summary dt {
@@ -39,6 +45,7 @@
   font-weight: bold;
 }
 
+/* ----- Parcels section ----- */
 .section-header {
   display: flex;
   flex-wrap: wrap;
@@ -53,6 +60,19 @@
   font-size: 22px;
 }
 
+.section-hint {
+  margin-bottom: 16px;
+}
+
+.page-success {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #b9e4c5;
+  border-radius: 8px;
+  background: #eaf7ee;
+  color: #176b39;
+}
+
 .parcel-list {
   display: grid;
   gap: 14px;
@@ -61,16 +81,10 @@
 
 .parcel-card {
   display: grid;
-  grid-template-columns: minmax(180px, 1fr) minmax(220px, 2fr);
+  grid-template-columns: minmax(160px, 1fr) minmax(200px, 2fr) auto;
   gap: 12px 24px;
   align-items: center;
   padding: 20px 24px;
-  border: 1px solid rgba(255, 255, 255, 0.7);
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.82);
-  box-shadow: 0 8px 30px rgba(0, 50, 30, 0.06);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
 }
 
 .parcel-main h3 {
@@ -83,6 +97,12 @@
   color: #84918a;
 }
 
+.parcel-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* ----- Crops ----- */
 .parcel-crops p + p {
   margin-top: 6px;
 }
@@ -106,7 +126,125 @@
   font-size: 14px;
 }
 
-@media (max-width: 640px) {
+/* ----- Parcel form ----- */
+.parcel-form-card {
+  margin-bottom: 18px;
+  padding: 24px;
+}
+
+.parcel-form h3 {
+  margin-bottom: 16px;
+  color: #104b34;
+  font-size: 18px;
+}
+
+.field-hint {
+  color: #84918a;
+  font-size: 13px;
+}
+
+.field-error {
+  color: #c62828;
+  font-size: 13px;
+}
+
+.form-field input[aria-invalid="true"] {
+  border-color: #c62828;
+}
+
+.form-message {
+  margin-bottom: 16px;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+/* ----- Buttons ----- */
+.secondary-button,
+.danger-button,
+.danger-outline-button {
+  padding: 10px 16px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.secondary-button {
+  border: 1px solid #b9d4c1;
+  background: #ffffff;
+  color: #075638;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #eaf7ee;
+}
+
+.danger-outline-button {
+  border: 1px solid #ffcaca;
+  background: #ffffff;
+  color: #c62828;
+}
+
+.danger-outline-button:hover:not(:disabled) {
+  background: #fff0f0;
+}
+
+.danger-button {
+  border: none;
+  background: #c62828;
+  color: #ffffff;
+}
+
+.danger-button:hover:not(:disabled) {
+  background: #a51f1f;
+}
+
+.secondary-button:disabled,
+.danger-button:disabled,
+.danger-outline-button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* ----- Confirmation dialog ----- */
+.dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(6, 40, 27, 0.45);
+}
+
+.dialog {
+  width: 100%;
+  max-width: 440px;
+  padding: 28px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 60px rgba(0, 30, 20, 0.3);
+}
+
+.dialog h2 {
+  margin-bottom: 10px;
+  color: #104b34;
+  font-size: 20px;
+}
+
+.dialog p {
+  margin-bottom: 22px;
+  color: #244d38;
+  line-height: 1.5;
+}
+
+@media (max-width: 720px) {
   .parcel-card {
     grid-template-columns: 1fr;
   }
