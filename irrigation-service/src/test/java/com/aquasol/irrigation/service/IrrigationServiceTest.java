@@ -1,3 +1,4 @@
+
 package com.aquasol.irrigation.service;
 
 import com.aquasol.irrigation.entity.Irrigation;
@@ -8,7 +9,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.server.ResponseStatusException;
+
+import java.util.Optional;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,13 +28,17 @@ class IrrigationServiceTest {
     @Mock
     private FarmServiceClient farmServiceClient;
 
+    @Mock
+    private PumpSimulator pumpSimulator;
+
     private IrrigationService irrigationService;
 
     @BeforeEach
     void setUp() {
         irrigationService = new IrrigationService(
                 irrigationRepository,
-                farmServiceClient
+                farmServiceClient,
+                pumpSimulator
         );
     }
 
@@ -92,5 +100,87 @@ class IrrigationServiceTest {
         ).isInstanceOf(ResponseStatusException.class);
 
         verify(irrigationRepository, never()).save(any(Irrigation.class));
+    }
+
+    @Test
+    void shouldStopRunningIrrigationWhenPumpConfirms() {
+
+        Irrigation irrigation = createRunningIrrigation();
+
+        when(irrigationRepository.findByIdAndUserId(1L, 10L))
+                .thenReturn(Optional.of(irrigation));
+        when(pumpSimulator.stopPump(1L)).thenReturn(true);
+        when(irrigationRepository.save(irrigation)).thenReturn(irrigation);
+
+        Irrigation result = irrigationService.stopIrrigation(1L, 10L);
+
+        assertThat(result.getStatus()).isEqualTo(IrrigationStatus.STOPPED);
+        assertThat(result.getStoppedAt()).isNotNull();
+
+        verify(pumpSimulator).stopPump(1L);
+        verify(irrigationRepository).save(irrigation);
+    }
+
+    @Test
+    void shouldReturnNotFoundWhenIrrigationDoesNotExist() {
+
+        when(irrigationRepository.findByIdAndUserId(99L, 10L))
+                .thenReturn(Optional.empty());
+
+        assertThatThrownBy(() ->
+                irrigationService.stopIrrigation(99L, 10L)
+        )
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("404");
+
+        verify(pumpSimulator, never()).stopPump(any());
+        verify(irrigationRepository, never()).save(any(Irrigation.class));
+    }
+
+    @Test
+    void shouldRejectWhenIrrigationIsAlreadyStopped() {
+
+        Irrigation irrigation = createRunningIrrigation();
+        irrigation.stop();
+
+        when(irrigationRepository.findByIdAndUserId(1L, 10L))
+                .thenReturn(Optional.of(irrigation));
+
+        assertThatThrownBy(() ->
+                irrigationService.stopIrrigation(1L, 10L)
+        )
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("409");
+
+        verify(pumpSimulator, never()).stopPump(any());
+        verify(irrigationRepository, never()).save(any(Irrigation.class));
+    }
+
+    @Test
+    void shouldNotUpdateIrrigationWhenPumpCommandFails() {
+
+        Irrigation irrigation = createRunningIrrigation();
+
+        when(irrigationRepository.findByIdAndUserId(1L, 10L))
+                .thenReturn(Optional.of(irrigation));
+        when(pumpSimulator.stopPump(1L)).thenReturn(false);
+
+        assertThatThrownBy(() ->
+                irrigationService.stopIrrigation(1L, 10L)
+        )
+                .isInstanceOf(ResponseStatusException.class)
+                .hasMessageContaining("503");
+
+        assertThat(irrigation.getStatus()).isEqualTo(IrrigationStatus.RUNNING);
+        assertThat(irrigation.getStoppedAt()).isNull();
+
+        verify(pumpSimulator).stopPump(1L);
+        verify(irrigationRepository, never()).save(any(Irrigation.class));
+    }
+
+    private Irrigation createRunningIrrigation() {
+        Irrigation irrigation = new Irrigation(1L, 2L, 10L);
+        ReflectionTestUtils.setField(irrigation, "id", 1L);
+        return irrigation;
     }
 }

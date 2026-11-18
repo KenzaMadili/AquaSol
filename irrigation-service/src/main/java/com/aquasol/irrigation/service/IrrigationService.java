@@ -1,3 +1,4 @@
+
 package com.aquasol.irrigation.service;
 
 import com.aquasol.irrigation.entity.Irrigation;
@@ -13,13 +14,16 @@ public class IrrigationService {
 
     private final IrrigationRepository irrigationRepository;
     private final FarmServiceClient farmServiceClient;
+    private final PumpSimulator pumpSimulator;
 
     public IrrigationService(
             IrrigationRepository irrigationRepository,
-            FarmServiceClient farmServiceClient) {
+            FarmServiceClient farmServiceClient,
+            PumpSimulator pumpSimulator) {
 
         this.irrigationRepository = irrigationRepository;
         this.farmServiceClient = farmServiceClient;
+        this.pumpSimulator = pumpSimulator;
     }
 
     @Transactional
@@ -29,14 +33,12 @@ public class IrrigationService {
             Long userId,
             String authorizationHeader) {
 
-        // 1. Vérifier que la parcelle appartient à l'utilisateur
         farmServiceClient.verifyParcelOwnership(
                 farmId,
                 parcelId,
                 authorizationHeader
         );
 
-        // 2. Vérifier qu'aucune irrigation n'est déjà en cours
         boolean alreadyRunning =
                 irrigationRepository.existsByParcelIdAndStatus(
                         parcelId,
@@ -50,12 +52,42 @@ public class IrrigationService {
             );
         }
 
-        // 3. Créer et enregistrer l'irrigation
         Irrigation irrigation = new Irrigation(
                 farmId,
                 parcelId,
                 userId
         );
+
+        return irrigationRepository.save(irrigation);
+    }
+
+    @Transactional
+    public Irrigation stopIrrigation(Long irrigationId, Long userId) {
+
+        Irrigation irrigation = irrigationRepository
+                .findByIdAndUserId(irrigationId, userId)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND,
+                        "Irrigation not found."
+                ));
+
+        if (irrigation.getStatus() != IrrigationStatus.RUNNING) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "Only running irrigations can be stopped."
+            );
+        }
+
+        boolean stopped = pumpSimulator.stopPump(irrigationId);
+
+        if (!stopped) {
+            throw new ResponseStatusException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Pump stop command failed."
+            );
+        }
+
+        irrigation.stop();
 
         return irrigationRepository.save(irrigation);
     }

@@ -1,6 +1,8 @@
+
 package com.aquasol.irrigation.controller;
 
 import com.aquasol.irrigation.dto.StartIrrigationRequest;
+import com.aquasol.irrigation.dto.IrrigationStopResponseDTO;
 import com.aquasol.irrigation.entity.Irrigation;
 import com.aquasol.irrigation.security.AuthenticatedUser;
 import com.aquasol.irrigation.service.IrrigationService;
@@ -40,6 +42,31 @@ public class IrrigationController {
                 request.getParcelId(),
                 user.id(),
                 authorizationHeader
+        );
+    }
+
+    @PostMapping("/{irrigationId}/stop")
+    public IrrigationStopResponseDTO stopIrrigation(
+            @PathVariable Long irrigationId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+
+        if (user == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.UNAUTHORIZED,
+                    "Authentication is required."
+            );
+        }
+
+        Irrigation irrigation = irrigationService.stopIrrigation(
+                irrigationId,
+                user.id()
+        );
+
+        return new IrrigationStopResponseDTO(
+                irrigation.getId(),
+                irrigation.getStatus(),
+                irrigation.getStoppedAt(),
+                "Irrigation stopped successfully."
         );
     }
 }
