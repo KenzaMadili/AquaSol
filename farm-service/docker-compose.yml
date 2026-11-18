@@ -1,3 +1,4 @@
+
 services:
   farm-db:
     image: postgres:16-alpine
@@ -14,6 +15,8 @@ services:
       interval: 5s
       timeout: 5s
       retries: 10
+    networks:
+      - aquasol-network
 
   farm-service:
     build: .
@@ -29,6 +32,13 @@ services:
     depends_on:
       farm-db:
         condition: service_healthy
+    networks:
+      - aquasol-network
 
 volumes:
   farm-db-data:
+
+networks:
+  aquasol-network:
+    external: true
+    name: aquasol-network

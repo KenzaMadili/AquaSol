@@ -1,0 +1,45 @@
+
+services:
+  irrigation-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: "${DB_NAME:-irrigationdb}"
+      POSTGRES_USER: "${DB_USER:-irrigation}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD manquant}"
+    ports:
+      - "5435:5432"
+    volumes:
+      - irrigation-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-irrigation} -d ${DB_NAME:-irrigationdb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - aquasol-network
+
+  irrigation-service:
+    build: .
+    ports:
+      - "8084:8084"
+    environment:
+      DB_HOST: irrigation-db
+      DB_PORT: "5432"
+      DB_NAME: "${DB_NAME:-irrigationdb}"
+      DB_USER: "${DB_USER:-irrigation}"
+      DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD manquant}"
+      JWT_SECRET: "${JWT_SECRET:?JWT_SECRET manquant}"
+      FARM_SERVICE_URL: "http://farm-service:8082"
+    depends_on:
+      irrigation-db:
+        condition: service_healthy
+    networks:
+      - aquasol-network
+
+volumes:
+  irrigation-db-data:
+
+networks:
+  aquasol-network:
+    external: true
+    name: aquasol-network
