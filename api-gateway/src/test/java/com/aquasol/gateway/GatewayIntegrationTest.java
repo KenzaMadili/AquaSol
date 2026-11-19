@@ -20,8 +20,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 
 /**
- * Test de bout en bout : la vraie Gateway est demarree sur un port aleatoire, avec deux FAUX services
- * (user et farm). Le Water Service est volontairement injoignable pour tester l'indisponibilite (503).
+ * Test de bout en bout : la vraie Gateway est demarree sur un port aleatoire, avec de FAUX services
+ * (user, farm, weather). Le Water Service est volontairement injoignable pour tester l'indisponibilite (503).
  */
 @SpringBootTest(
         webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
@@ -33,6 +33,7 @@ class GatewayIntegrationTest {
 
     private static final StubBackend USER = start("user");
     private static final StubBackend FARM = start("farm");
+    private static final StubBackend WEATHER = start("weather");
 
     private static StubBackend start(String name) {
         try {
@@ -46,6 +47,7 @@ class GatewayIntegrationTest {
     static void services(DynamicPropertyRegistry registry) {
         registry.add("USER_SERVICE_URL", USER::url);
         registry.add("FARM_SERVICE_URL", FARM::url);
+        registry.add("WEATHER_SERVICE_URL", WEATHER::url);
         registry.add("WATER_SERVICE_URL", () -> "http://127.0.0.1:1"); // rien n'ecoute : service indisponible
     }
 
@@ -53,6 +55,7 @@ class GatewayIntegrationTest {
     static void stop() {
         USER.close();
         FARM.close();
+        WEATHER.close();
     }
 
     @Value("${local.server.port}")
@@ -95,6 +98,18 @@ class GatewayIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"service\":\"user\"");
+    }
+
+    @Test
+    void routesWeatherRequestAndForwardsJwtUnchanged() throws Exception {
+        String token = farmerToken();
+        HttpResponse<String> response = send(request("/api/weather/current?farmId=7")
+                .header("Authorization", "Bearer " + token).GET());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"service\":\"weather\"").contains("\"path\":\"/api/weather/current\"");
+        assertThat(WEATHER.lastAuthorization).isEqualTo("Bearer " + token);
+        assertThat(WEATHER.lastQuery).isEqualTo("farmId=7");
     }
 
     @Test
