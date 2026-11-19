@@ -3,6 +3,7 @@ package com.aquasol.irrigation.entity;
 
 import com.aquasol.irrigation.enums.IrrigationStatus;
 import jakarta.persistence.*;
+
 import java.time.LocalDateTime;
 
 @Entity
@@ -73,6 +74,11 @@ public class Irrigation {
 
     public void stop() {
         this.status = IrrigationStatus.STOPPED;
+        this.stoppedAt = LocalDateTime.now();
+    }
+
+    public void complete() {
+        this.status = IrrigationStatus.COMPLETED;
         this.stoppedAt = LocalDateTime.now();
     }
 }
