@@ -1,5 +1,5 @@
 # La Gateway ne contient pas de base de donnees. Elle se contente de rediriger vers les autres services,
-# que vous lancez avec leur propre docker-compose (ports 8081 / 8082 / 8083 publies sur votre machine).
+# que vous lancez avec leur propre docker-compose (ports 8081 / 8082 / 8083 / 8084 publies sur votre machine).
 services:
   api-gateway:
     build: .
@@ -11,5 +11,6 @@ services:
       USER_SERVICE_URL: ${USER_SERVICE_URL:-http://host.docker.internal:8081}
       FARM_SERVICE_URL: ${FARM_SERVICE_URL:-http://host.docker.internal:8082}
       WATER_SERVICE_URL: ${WATER_SERVICE_URL:-http://host.docker.internal:8083}
+      WEATHER_SERVICE_URL: ${WEATHER_SERVICE_URL:-http://host.docker.internal:8084}
     extra_hosts:
       - "host.docker.internal:host-gateway"
