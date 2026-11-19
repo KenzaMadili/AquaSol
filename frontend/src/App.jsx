@@ -4,6 +4,7 @@ import Profile from "./pages/Profile";
 import Farms from "./pages/Farms";
 import FarmDetails from "./pages/FarmDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
+import WaterManagement from "./pages/WaterManagement";
 import AppLayout from "./components/AppLayout";
 
 function App() {
@@ -17,6 +18,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/farms" element={<Farms />} />
             <Route path="/farms/:farmId" element={<FarmDetails />} />
+            <Route path="/water" element={<WaterManagement />} />
           </Route>
         </Route>
 
