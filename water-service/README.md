@@ -41,6 +41,10 @@ mvn test
 | AQUA-20 | GET | `/api/water/availability` | Eau disponible, debit de consommation, consommation des 24 h |
 | AQUA-21 | GET | `/api/water/history?from=&to=&limit=` | Historique chronologique (defaut : 24 h avant la derniere mesure, 100 points, max 1000) |
 
+`/api/water/level` renvoie aussi `criticalLevelPercent` (seuil critique, **20 %** par defaut, modifiable avec la variable
+`WATER_CRITICAL_LEVEL_PERCENT`) et `belowCriticalLevel` (`true` si `levelPercent` est strictement inferieur au seuil).
+Le seuil est defini ici, une seule fois : le frontend et le Notification Service s'y referent.
+
 Parametre facultatif `tankId` sur les trois : sans lui, on prend le reservoir de la mesure la plus recente
 (un reservoir unique pour la plateforme, comme dans la simulation actuelle).
 `from` et `to` : ISO-8601, ex. `2026-11-12T08:00:00Z`. Les temps sont ceux de la **simulation**.

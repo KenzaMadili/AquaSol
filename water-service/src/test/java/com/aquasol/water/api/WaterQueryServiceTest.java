@@ -12,9 +12,9 @@ import java.util.Optional;
 
 import com.aquasol.water.measurement.WaterMeasurement;
 import com.aquasol.water.measurement.WaterMeasurementRepository;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Pageable;
@@ -24,8 +24,12 @@ class WaterQueryServiceTest {
 
     @Mock
     private WaterMeasurementRepository repository;
-    @InjectMocks
     private WaterQueryService service;
+
+    @BeforeEach
+    void setUp() {
+        service = new WaterQueryService(repository, 20);
+    }
 
     private static WaterMeasurement m(String time, double rate) {
         return new WaterMeasurement("tank-1", Instant.parse(time), 1000, 500, 50, 400, rate);
@@ -54,6 +58,27 @@ class WaterQueryServiceTest {
         assertThat(response.tankId()).isEqualTo("tank-1");
         assertThat(response.levelLiters()).isEqualTo(500);
         assertThat(response.levelPercent()).isEqualTo(50);
+        assertThat(response.criticalLevelPercent()).isEqualTo(20);
+        assertThat(response.belowCriticalLevel()).isFalse();
+    }
+
+    @Test
+    void levelIsFlaggedWhenBelowCriticalThreshold() {
+        WaterMeasurement low = new WaterMeasurement("tank-1", Instant.parse("2026-11-12T08:45:00Z"), 1000, 150, 15, 100, 10);
+        when(repository.findFirstByOrderByRecordedAtDesc()).thenReturn(Optional.of(low));
+
+        WaterLevelResponse response = service.level(null);
+
+        assertThat(response.criticalLevelPercent()).isEqualTo(20);
+        assertThat(response.belowCriticalLevel()).isTrue();
+    }
+
+    @Test
+    void levelExactlyAtThresholdIsNotBelow() {
+        WaterMeasurement atLimit = new WaterMeasurement("tank-1", Instant.parse("2026-11-12T08:45:00Z"), 1000, 200, 20, 150, 10);
+        when(repository.findFirstByOrderByRecordedAtDesc()).thenReturn(Optional.of(atLimit));
+
+        assertThat(service.level(null).belowCriticalLevel()).isFalse();
     }
 
     @Test

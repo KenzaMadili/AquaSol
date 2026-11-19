@@ -75,7 +75,9 @@ class WaterApiTest {
                 .andExpect(jsonPath("$.timestamp").value("2026-11-12T08:45:00Z"))
                 .andExpect(jsonPath("$.capacityLiters").value(1000.0))
                 .andExpect(jsonPath("$.levelLiters").value(550.0))
-                .andExpect(jsonPath("$.levelPercent").value(55.0));
+                .andExpect(jsonPath("$.levelPercent").value(55.0))
+                .andExpect(jsonPath("$.criticalLevelPercent").value(20.0))
+                .andExpect(jsonPath("$.belowCriticalLevel").value(false));
     }
 
     @Test

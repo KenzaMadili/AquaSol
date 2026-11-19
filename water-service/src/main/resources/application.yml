@@ -26,6 +26,7 @@ water:
   exchange: simulation.exchange
   routing-key: simulation.water
   queue: water.measurements     # queue propre au Water Service
+  critical-level-percent: ${WATER_CRITICAL_LEVEL_PERCENT:20}   # seuil critique (% du reservoir), renvoye par /api/water/level
 
 management:
   endpoints:

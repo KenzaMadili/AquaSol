@@ -8,6 +8,7 @@ import java.util.List;
 
 import com.aquasol.water.measurement.WaterMeasurement;
 import com.aquasol.water.measurement.WaterMeasurementRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,14 +24,17 @@ public class WaterQueryService {
     private static final int MAX_ROWS_FOR_CONSUMPTION = 5000;
 
     private final WaterMeasurementRepository repository;
+    private final double criticalLevelPercent;
 
-    public WaterQueryService(WaterMeasurementRepository repository) {
+    public WaterQueryService(WaterMeasurementRepository repository,
+                             @Value("${water.critical-level-percent:20}") double criticalLevelPercent) {
         this.repository = repository;
+        this.criticalLevelPercent = criticalLevelPercent;
     }
 
     /** AQUA-19 */
     public WaterLevelResponse level(String tankId) {
-        return WaterLevelResponse.from(latest(tankId));
+        return WaterLevelResponse.from(latest(tankId), criticalLevelPercent);
     }
 
     /** AQUA-20 */
