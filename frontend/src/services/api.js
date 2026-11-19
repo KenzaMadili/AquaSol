@@ -1,5 +1,19 @@
 import { clearSession, getToken } from "./auth";
+
 const API_URL = "/api";
+
+/**
+ * Error thrown by API calls. Keeps the HTTP status and the per-field validation
+ * details sent by the backend, so pages can react precisely (403, 409, field errors).
+ */
+export class ApiError extends Error {
+  constructor(message, status, details = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.details = details;
+  }
+}
 
 export async function loginUser(email, password) {
   const response = await fetch(`${API_URL}/auth/login`, {
@@ -24,6 +38,7 @@ export async function loginUser(email, password) {
 
   return data;
 }
+
 /**
  * Calls a protected endpoint with the JWT.
  * On 401 (missing or expired token), ends the session and goes back to login.
@@ -35,22 +50,31 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_URL}${path}`, {
-    method,
-    headers,
-    body: body ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}${path}`, {
+      method,
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    throw new ApiError("Unable to reach the server. Please try again later.", 0);
+  }
 
   if (response.status === 401) {
     clearSession();
     window.location.assign("/login?expired=1");
-    throw new Error("Your session has expired. Please sign in again.");
+    throw new ApiError("Your session has expired. Please sign in again.", 401);
   }
 
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(data?.message || "Something went wrong. Please try again.");
+    const message =
+      response.status === 403
+        ? "You do not have permission to perform this action."
+        : data?.message || "Something went wrong. Please try again.";
+    throw new ApiError(message, response.status, data?.details ?? {});
   }
 
   return data;
