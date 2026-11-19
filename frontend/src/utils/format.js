@@ -16,3 +16,38 @@ export function formatDay(value) {
     year: "numeric",
   });
 }
+
+function isMissing(value) {
+  return value === null || value === undefined || Number.isNaN(Number(value));
+}
+
+/** Volume in liters, e.g. 1234.56 -> "1,234.6 L". Shows "—" when the value is missing. */
+export function formatLiters(value) {
+  if (isMissing(value)) return "—";
+  return `${Number(value).toLocaleString("en-GB", { maximumFractionDigits: 1 })} L`;
+}
+
+/** Percentage, e.g. 50.04 -> "50%". */
+export function formatPercent(value) {
+  if (isMissing(value)) return "—";
+  return `${Number(value).toLocaleString("en-GB", { maximumFractionDigits: 0 })}%`;
+}
+
+/** Flow in liters per hour, e.g. 30 -> "30 L/h". */
+export function formatFlow(value) {
+  if (isMissing(value)) return "—";
+  return `${Number(value).toLocaleString("en-GB", { maximumFractionDigits: 1 })} L/h`;
+}
+
+/** Date and time of a measurement, e.g. "12 Nov, 08:00". */
+export function formatDateTime(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return date.toLocaleString("en-GB", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
