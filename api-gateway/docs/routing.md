@@ -7,7 +7,8 @@ flowchart LR
     GW -->|"POST /api/auth/login (public)<br/>/api/auth/**, /api/users/**"| US["User Service :8081"]
     GW -->|"/api/farms/**"| FS["Farm Service :8082"]
     GW -->|"/api/water/**"| WS["Water Service :8083"]
-    GW -.->|"a venir : /api/solar, /api/weather,<br/>/api/irrigation, /api/dashboard, /api/alerts"| FUT["Services futurs"]
+    GW -->|"/api/solar/**"| SXS["Solar Service :8085"]
+    GW -.->|"a venir : /api/weather,<br/>/api/irrigation, /api/dashboard, /api/alerts"| FUT["Services futurs"]
 
     SIM["Simulation Service<br/>(interne, non expose)"] -->|"RabbitMQ simulation.water"| WS
 ```
