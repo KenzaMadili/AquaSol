@@ -26,11 +26,15 @@ spring:
               uri: ${WATER_SERVICE_URL:http://localhost:8083}
               predicates:
                 - Path=/api/water/**
+            - id: solar-service
+              uri: ${SOLAR_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/solar/**
             - id: weather-service
               uri: ${WEATHER_SERVICE_URL:http://localhost:8084}
               predicates:
                 - Path=/api/weather/**
-            # A ajouter quand ils existeront : /api/solar/** /api/irrigation/**
+            # A ajouter quand ils existeront : /api/irrigation/**
             #                                  /api/dashboard/** /api/alerts/**
 
 jwt:

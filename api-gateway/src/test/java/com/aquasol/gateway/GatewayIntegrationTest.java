@@ -33,6 +33,7 @@ class GatewayIntegrationTest {
 
     private static final StubBackend USER = start("user");
     private static final StubBackend FARM = start("farm");
+    private static final StubBackend SOLAR = start("solar");
     private static final StubBackend WEATHER = start("weather");
 
     private static StubBackend start(String name) {
@@ -47,6 +48,7 @@ class GatewayIntegrationTest {
     static void services(DynamicPropertyRegistry registry) {
         registry.add("USER_SERVICE_URL", USER::url);
         registry.add("FARM_SERVICE_URL", FARM::url);
+        registry.add("SOLAR_SERVICE_URL", SOLAR::url);
         registry.add("WEATHER_SERVICE_URL", WEATHER::url);
         registry.add("WATER_SERVICE_URL", () -> "http://127.0.0.1:1"); // rien n'ecoute : service indisponible
     }
@@ -55,6 +57,7 @@ class GatewayIntegrationTest {
     static void stop() {
         USER.close();
         FARM.close();
+        SOLAR.close();
         WEATHER.close();
     }
 
@@ -98,6 +101,18 @@ class GatewayIntegrationTest {
 
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(response.body()).contains("\"service\":\"user\"");
+    }
+
+    @Test
+    void routesSolarRequestAndForwardsJwtUnchanged() throws Exception {
+        String token = farmerToken();
+        HttpResponse<String> response = send(request("/api/solar/installations/solar-system-1/production")
+                .header("Authorization", "Bearer " + token).GET());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"service\":\"solar\"")
+                .contains("\"path\":\"/api/solar/installations/solar-system-1/production\"");
+        assertThat(SOLAR.lastAuthorization).isEqualTo("Bearer " + token);
     }
 
     @Test
