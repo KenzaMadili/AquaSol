@@ -12,5 +12,6 @@ services:
       FARM_SERVICE_URL: ${FARM_SERVICE_URL:-http://host.docker.internal:8082}
       WATER_SERVICE_URL: ${WATER_SERVICE_URL:-http://host.docker.internal:8083}
       SOLAR_SERVICE_URL: ${SOLAR_SERVICE_URL:-http://host.docker.internal:8085}
+      WEATHER_SERVICE_URL: ${WEATHER_SERVICE_URL:-http://host.docker.internal:8084}
     extra_hosts:
       - "host.docker.internal:host-gateway"

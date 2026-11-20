@@ -12,6 +12,7 @@ Frontend (5173) --> API Gateway (8080) --+--> User Service  (8081)  /api/auth/**
                                          +--> Farm Service  (8082)  /api/farms/**
                                          +--> Water Service (8083)  /api/water/**
                                          +--> Solar Service (8085)  /api/solar/**
+                                         +--> Weather Service (8084) /api/weather/**
 ```
 Diagramme detaille : [docs/routing.md](docs/routing.md).
 
@@ -24,11 +25,12 @@ Diagramme detaille : [docs/routing.md](docs/routing.md).
 | `/api/farms/**` | Farm Service | JWT valide exige |
 | `/api/water/**` | Water Service | JWT valide exige |
 | `/api/solar/**` | Solar Service | JWT valide exige |
+| `/api/weather/**` | Weather Service | JWT valide exige |
 | `/actuator/health` | Gateway | public |
 | toute autre adresse | - | 404 JSON controle |
 
 Seuls les services qui **existent vraiment** sont routes. A ajouter dans `application.yml` quand ils seront prets :
-`/api/weather/**`, `/api/irrigation/**`, `/api/dashboard/**`, `/api/alerts/**`.
+`/api/irrigation/**`, `/api/dashboard/**`, `/api/alerts/**`.
 Le Simulation Service n'est volontairement **pas** expose (il est interne).
 
 ## Securite : qui controle quoi
@@ -94,6 +96,7 @@ mvn test
 | `FARM_SERVICE_URL` | adresse du Farm Service | `http://localhost:8082` |
 | `WATER_SERVICE_URL` | adresse du Water Service | `http://localhost:8083` |
 | `SOLAR_SERVICE_URL` | adresse du Solar Service | `http://localhost:8085` |
+| `WEATHER_SERVICE_URL` | adresse du Weather Service | `http://localhost:8084` |
 
 Timeouts (`application.yml`) : `spring.http.client.connect-timeout` (3 s) et `read-timeout` (15 s).
 
