@@ -3,8 +3,8 @@ package com.aquasol.water.api;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 import com.aquasol.water.measurement.WaterMeasurement;
 import com.aquasol.water.measurement.WaterMeasurementRepository;
@@ -21,7 +21,8 @@ public class WaterQueryService {
     public static final int DEFAULT_LIMIT = 100;
     public static final int MAX_LIMIT = 1000;
     private static final Duration DEFAULT_WINDOW = Duration.ofHours(24);
-    private static final int MAX_ROWS_FOR_CONSUMPTION = 5000;
+    /** Taille des pages lues en base : la periode est parcourue page par page, sans limite sur son nombre de mesures. */
+    private static final int PAGE_SIZE = 2000;
 
     private final WaterMeasurementRepository repository;
     private final double criticalLevelPercent;
@@ -41,14 +42,18 @@ public class WaterQueryService {
     public WaterAvailabilityResponse availability(String tankId) {
         WaterMeasurement latest = latest(tankId);
         Instant windowStart = latest.getRecordedAt().minus(DEFAULT_WINDOW);
-        List<WaterMeasurement> window = repository.findByTankIdAndRecordedAtBetweenOrderByRecordedAtAsc(
-                latest.getTankId(), windowStart, latest.getRecordedAt(), PageRequest.of(0, MAX_ROWS_FOR_CONSUMPTION));
+        Consumption consumption = new Consumption();
+        forEachInPeriod(latest.getTankId(), windowStart, latest.getRecordedAt(), consumption::add);
         return new WaterAvailabilityResponse(latest.getTankId(), latest.getRecordedAt(),
                 latest.getAvailableLiters(), latest.getConsumptionLitersPerHour(),
-                consumedLiters(window), windowStart);
+                consumption.total(), windowStart);
     }
 
-    /** AQUA-21 : par defaut les 24 h qui precedent la derniere mesure, 100 points au plus. */
+    /**
+     * AQUA-21 : par defaut les 24 h qui precedent la derniere mesure, 100 points au plus.
+     * Au-dela de {@code limit} mesures dans la periode, on renvoie des points repartis regulierement
+     * (premier et dernier inclus) plutot que les seuls plus recents.
+     */
     public WaterHistoryResponse history(String tankId, Instant from, Instant to, Integer limit) {
         int max = limit == null ? DEFAULT_LIMIT : limit;
         if (max < 1 || max > MAX_LIMIT) {
@@ -60,12 +65,43 @@ public class WaterQueryService {
         if (start.isAfter(end)) {
             throw new InvalidRequestException("from doit etre anterieur ou egal a to");
         }
-        List<WaterMeasurement> rows = new ArrayList<>(repository
-                .findByTankIdAndRecordedAtBetweenOrderByRecordedAtDesc(latest.getTankId(), start, end,
-                        PageRequest.of(0, max)));
-        Collections.reverse(rows); // ordre chronologique
-        List<WaterPoint> points = rows.stream().map(WaterPoint::from).toList();
-        return new WaterHistoryResponse(latest.getTankId(), start, end, points.size(), points);
+        String tank = latest.getTankId();
+        long total = repository.countByTankIdAndRecordedAtBetween(tank, start, end);
+
+        List<WaterPoint> points = new ArrayList<>();
+        if (total <= max) {
+            forEachInPeriod(tank, start, end, m -> points.add(WaterPoint.from(m)));
+        } else {
+            long[] position = {0};
+            int[] picked = {0};
+            forEachInPeriod(tank, start, end, m -> {
+                if (picked[0] < max && position[0] == pickedIndex(picked[0], max, total)) {
+                    points.add(WaterPoint.from(m));
+                    picked[0]++;
+                }
+                position[0]++;
+            });
+        }
+        return new WaterHistoryResponse(tank, start, end, points.size(), total, total > max, points);
+    }
+
+    /** Indice (0 .. total-1) du k-ieme point retenu parmi {@code max} points repartis sur {@code total} mesures. */
+    static long pickedIndex(int k, int max, long total) {
+        if (max == 1) {
+            return total - 1; // un seul point demande : la mesure la plus recente
+        }
+        return Math.round((double) k * (total - 1) / (max - 1));
+    }
+
+    /** Parcourt toutes les mesures de la periode, de la plus ancienne a la plus recente, page par page. */
+    private void forEachInPeriod(String tankId, Instant from, Instant to, Consumer<WaterMeasurement> action) {
+        int page = 0;
+        List<WaterMeasurement> rows;
+        do {
+            rows = repository.findByTankIdAndRecordedAtBetweenOrderByRecordedAtAsc(
+                    tankId, from, to, PageRequest.of(page++, PAGE_SIZE));
+            rows.forEach(action);
+        } while (rows.size() == PAGE_SIZE);
     }
 
     private WaterMeasurement latest(String tankId) {
@@ -79,13 +115,26 @@ public class WaterQueryService {
 
     /** Integrale du debit (methode des trapezes) entre mesures consecutives, en litres. */
     static double consumedLiters(List<WaterMeasurement> ascending) {
-        double total = 0;
-        for (int i = 1; i < ascending.size(); i++) {
-            WaterMeasurement a = ascending.get(i - 1);
-            WaterMeasurement b = ascending.get(i);
-            double hours = Duration.between(a.getRecordedAt(), b.getRecordedAt()).toMillis() / 3_600_000.0;
-            total += (a.getConsumptionLitersPerHour() + b.getConsumptionLitersPerHour()) / 2.0 * hours;
+        Consumption consumption = new Consumption();
+        ascending.forEach(consumption::add);
+        return consumption.total();
+    }
+
+    /** Cumul de la consommation au fil des mesures (ordre chronologique), sans garder toute la liste en memoire. */
+    static final class Consumption {
+        private WaterMeasurement previous;
+        private double total;
+
+        void add(WaterMeasurement next) {
+            if (previous != null) {
+                double hours = Duration.between(previous.getRecordedAt(), next.getRecordedAt()).toMillis() / 3_600_000.0;
+                total += (previous.getConsumptionLitersPerHour() + next.getConsumptionLitersPerHour()) / 2.0 * hours;
+            }
+            previous = next;
         }
-        return total;
+
+        double total() {
+            return total;
+        }
     }
 }

@@ -133,6 +133,8 @@ class WaterApiTest {
         mockMvc.perform(get("/api/water/history").header("Authorization", farmer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(4))
+                .andExpect(jsonPath("$.totalInPeriod").value(4))
+                .andExpect(jsonPath("$.sampled").value(false))
                 .andExpect(jsonPath("$.points[0].timestamp").value("2026-11-12T08:00:00Z"))
                 .andExpect(jsonPath("$.points[3].timestamp").value("2026-11-12T08:45:00Z"))
                 .andExpect(jsonPath("$.points[3].consumptionLitersPerHour").value(400.0));
@@ -141,11 +143,14 @@ class WaterApiTest {
     @Test
     void historyHonoursPeriodAndLimit() throws Exception {
         seed();
-        // limit=2 : les 2 mesures les plus recentes de la periode, en ordre chronologique
+        // limit=2 sur 4 mesures : 2 points repartis sur la periode (premier et dernier), sampled = true
         mockMvc.perform(get("/api/water/history").param("limit", "2").header("Authorization", farmer()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.count").value(2))
-                .andExpect(jsonPath("$.points[0].timestamp").value("2026-11-12T08:30:00Z"));
+                .andExpect(jsonPath("$.totalInPeriod").value(4))
+                .andExpect(jsonPath("$.sampled").value(true))
+                .andExpect(jsonPath("$.points[0].timestamp").value("2026-11-12T08:00:00Z"))
+                .andExpect(jsonPath("$.points[1].timestamp").value("2026-11-12T08:45:00Z"));
 
         mockMvc.perform(get("/api/water/history")
                         .param("from", "2026-11-12T08:10:00Z").param("to", "2026-11-12T08:20:00Z")

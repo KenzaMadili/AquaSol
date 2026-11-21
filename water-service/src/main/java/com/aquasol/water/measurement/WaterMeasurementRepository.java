@@ -15,9 +15,8 @@ public interface WaterMeasurementRepository extends JpaRepository<WaterMeasureme
 
     boolean existsByTankIdAndRecordedAt(String tankId, Instant recordedAt);
 
-    /** Les mesures les plus recentes de la periode (le Pageable limite le nombre de lignes). */
-    List<WaterMeasurement> findByTankIdAndRecordedAtBetweenOrderByRecordedAtDesc(
-            String tankId, Instant from, Instant to, Pageable pageable);
+    /** Nombre de mesures de la periode (pour echantillonner l'historique). */
+    long countByTankIdAndRecordedAtBetween(String tankId, Instant from, Instant to);
 
     /** Mesures de la periode, de la plus ancienne a la plus recente. */
     List<WaterMeasurement> findByTankIdAndRecordedAtBetweenOrderByRecordedAtAsc(
