@@ -1,0 +1,51 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  http:
+    client:
+      connect-timeout: 3s       # delai pour joindre un service
+      read-timeout: 15s         # delai pour qu'il reponde (sinon 504)
+  cloud:
+    gateway:
+      server:
+        webmvc:
+          # Une route n'est ajoutee que lorsque le service ET son endpoint existent reellement.
+          routes:
+            - id: user-service
+              uri: ${USER_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/auth/**,/api/users/**
+            - id: farm-service
+              uri: ${FARM_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/farms/**
+            - id: water-service
+              uri: ${WATER_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/water/**
+            - id: solar-service
+              uri: ${SOLAR_SERVICE_URL:http://localhost:8085}
+              predicates:
+                - Path=/api/solar/**
+            - id: weather-service
+              uri: ${WEATHER_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/weather/**
+            # A ajouter quand ils existeront : /api/irrigation/**
+            #                                  /api/dashboard/** /api/alerts/**
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+gateway:
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

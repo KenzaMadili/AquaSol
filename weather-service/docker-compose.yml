@@ -1,0 +1,16 @@
+services:
+  weather-service:
+    build: .
+    ports:
+      - "8084:8084"
+    environment:
+      WEATHER_API_KEY: "${WEATHER_API_KEY:?Set WEATHER_API_KEY in your environment}"
+      WEATHER_API_BASE_URL: "${WEATHER_API_BASE_URL:-https://api.weatherapi.com/v1}"
+      WEATHER_CONNECT_TIMEOUT: "${WEATHER_CONNECT_TIMEOUT:-2s}"
+      WEATHER_READ_TIMEOUT: "${WEATHER_READ_TIMEOUT:-5s}"
+      WEATHER_CURRENT_CACHE_TTL: "${WEATHER_CURRENT_CACHE_TTL:-10m}"
+      WEATHER_FORECAST_CACHE_TTL: "${WEATHER_FORECAST_CACHE_TTL:-60m}"
+      WEATHER_FORECAST_DAYS: "${WEATHER_FORECAST_DAYS:-3}"
+      WEATHER_MAX_CALLS_PER_DAY: "${WEATHER_MAX_CALLS_PER_DAY:-3000}"
+      FARM_SERVICE_URL: "${FARM_SERVICE_URL:-http://host.docker.internal:8082}"
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET in your environment}"

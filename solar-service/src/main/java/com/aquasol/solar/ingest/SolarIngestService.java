@@ -1,0 +1,77 @@
+package com.aquasol.solar.ingest;
+
+import com.aquasol.solar.dto.SolarMeasurementEventDTO;
+import com.aquasol.solar.installation.SolarInstallation;
+import com.aquasol.solar.installation.SolarInstallationRepository;
+import com.aquasol.solar.measurement.MeasurementType;
+import com.aquasol.solar.measurement.SolarMeasurement;
+import com.aquasol.solar.measurement.SolarMeasurementRepository;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Value;
+
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.time.Instant;
+import java.util.HexFormat;
+import java.util.List;
+
+@Service
+public class SolarIngestService {
+    private final SolarInstallationRepository installations;
+    private final SolarMeasurementRepository measurements;
+    private final Long defaultFarmId;
+
+    public SolarIngestService(SolarInstallationRepository installations, SolarMeasurementRepository measurements,
+                              @Value("${solar.default-farm-id:}") String defaultFarmId) {
+        this.installations = installations;
+        this.measurements = measurements;
+        this.defaultFarmId = defaultFarmId == null || defaultFarmId.isBlank() ? null : Long.valueOf(defaultFarmId);
+    }
+
+    @Transactional
+    public List<SolarMeasurementEventDTO> ingest(SolarSimulatorEvent event) {
+        validate(event);
+        SolarInstallation installation = installations.findById(event.systemId())
+                .orElseGet(() -> installations.save(new SolarInstallation(event.systemId(), event.timestamp(), defaultFarmId)));
+        String eventId = event.systemId() + ":" + event.timestamp();
+        var power = new SolarMeasurementEventDTO(event.systemId(), event.powerWatts(), MeasurementType.POWER,
+                "W", event.timestamp(), eventId);
+        var energy = new SolarMeasurementEventDTO(event.systemId(), event.availableEnergyWh(), MeasurementType.ENERGY,
+                "Wh", event.timestamp(), eventId);
+        saveIfNew(installation, power);
+        saveIfNew(installation, energy);
+        return List.of(power, energy);
+    }
+
+    private void saveIfNew(SolarInstallation installation, SolarMeasurementEventDTO dto) {
+        String id = stableId(dto.installationId(), dto.measuredAt(), dto.measurementType());
+        if (!measurements.existsById(id)) {
+            measurements.save(new SolarMeasurement(id, installation, dto.value(), dto.measurementType(),
+                    dto.unit(), dto.measuredAt(), dto.eventId()));
+        }
+    }
+
+    private void validate(SolarSimulatorEvent event) {
+        if (event == null || event.systemId() == null || event.systemId().isBlank()
+                || event.systemId().length() > 120 || event.timestamp() == null) {
+            throw new InvalidSolarEventException("Solar event requires a valid systemId and timestamp");
+        }
+        if (event.powerWatts() == null || event.availableEnergyWh() == null
+                || !Double.isFinite(event.powerWatts()) || !Double.isFinite(event.availableEnergyWh())
+                || event.powerWatts() < 0 || event.availableEnergyWh() < 0) {
+            throw new InvalidSolarEventException("Solar power and energy must be finite and non-negative");
+        }
+    }
+
+    private String stableId(String installationId, Instant measuredAt, MeasurementType type) {
+        String source = installationId + "|" + measuredAt + "|" + type;
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                    .digest(source.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException impossible) {
+            throw new IllegalStateException("SHA-256 is required by the Java runtime", impossible);
+        }
+    }
+}

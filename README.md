@@ -27,8 +27,8 @@ Chaque microservice possède son propre code, sa propre base PostgreSQL et son p
 | `farm-service` | Exploitation, parcelles, cultures | À faire |
 | `soil-service` | Analyses de sol, humidité simulée | À faire |
 | `water-service` | Niveau d'eau, consommation, historique | À faire |
-| `solar-service` | Production et énergie solaire | À faire |
-| `weather-service` | Météo et prévisions simulées | À faire |
+| `solar-service` | Production, disponibilité et historique solaire (AQUA-22/23/24) | En cours |
+| `weather-service` | Intégration météo externe et contrats internes (AQUA-44) | En cours |
 | `irrigation-service` | Pilotage de la pompe, programmation | À faire |
 | `irrigation-recommendation-service` | Recommandation d'irrigation | À faire |
 | `crop-recommendation-service` | Recommandation de culture | À faire |
