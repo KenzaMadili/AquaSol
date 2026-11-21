@@ -39,8 +39,8 @@ export function formatFlow(value) {
   return `${Number(value).toLocaleString("en-GB", { maximumFractionDigits: 1 })} L/h`;
 }
 
-/** Date and time of a measurement, e.g. "12 Nov, 08:00". */
-export function formatDateTime(value) {
+/** Date and time of a measurement, e.g. "12 Nov, 08:00" (or "12 Nov, 08:00:05" with seconds). */
+export function formatDateTime(value, { withSeconds = false } = {}) {
   if (!value) return "—";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "—";
@@ -49,5 +49,14 @@ export function formatDateTime(value) {
     month: "short",
     hour: "2-digit",
     minute: "2-digit",
+    ...(withSeconds ? { second: "2-digit" } : {}),
   });
+}
+
+/** Time only, for chart axes, e.g. "08:05". */
+export function formatTime(value) {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }

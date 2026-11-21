@@ -9,12 +9,10 @@ function WaterLevelCard({ level }) {
   const stale =
     Boolean(level.timestamp) && Date.now() - new Date(level.timestamp).getTime() > STALE_AFTER_MS;
 
-  // Not returned by the Water Service yet: the alert only appears if the backend sends these fields
+    // Threshold defined once by the Water Service (criticalLevelPercent, belowCriticalLevel)
   const threshold = level.criticalLevelPercent;
   const hasThreshold = threshold !== undefined && threshold !== null;
-  const critical =
-    level.belowCriticalLevel === true || (hasThreshold && hasPercent && percent <= Number(threshold));
-
+  const critical = level.belowCriticalLevel === true;
   return (
     <section className="water-card" aria-labelledby="water-level-title">
       <div className="water-card-header">
