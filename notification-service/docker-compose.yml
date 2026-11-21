@@ -1,0 +1,43 @@
+# RabbitMQ n'est PAS lance ici : il est fourni par le docker-compose du Simulation Service
+# (ports 5672 / 15672 publies sur votre machine). Lancez d'abord le Simulation Service.
+services:
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-notificationdb}
+      POSTGRES_USER: ${DB_USER:-notification}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, copiez .env.example vers .env}
+    ports:
+      - "5437:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-notification} -d ${DB_NAME:-notificationdb}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-service:
+    build: .
+    ports:
+      - "8086:8086"
+    environment:
+      DB_HOST: notification-db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-notificationdb}
+      DB_USER: ${DB_USER:-notification}
+      DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, copiez .env.example vers .env}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant, demandez-le a Kenza en prive}
+      RABBITMQ_HOST: host.docker.internal
+      RABBITMQ_PORT: 5672
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      FARM_SERVICE_URL: ${FARM_SERVICE_URL:-http://host.docker.internal:8082}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      notification-db:
+        condition: service_healthy
+
+volumes:
+  notification-db-data:
