@@ -4,7 +4,10 @@ import Profile from "./pages/Profile";
 import Farms from "./pages/Farms";
 import FarmDetails from "./pages/FarmDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
-import WaterManagement from "./pages/WaterManagement";
+import { lazy, Suspense } from "react";
+
+// Loaded only when the user opens the page: Recharts stays out of the main bundle
+const WaterManagement = lazy(() => import("./pages/WaterManagement"));
 import AppLayout from "./components/AppLayout";
 
 function App() {
@@ -18,7 +21,14 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/farms" element={<Farms />} />
             <Route path="/farms/:farmId" element={<FarmDetails />} />
-            <Route path="/water" element={<WaterManagement />} />
+            <Route
+              path="/water"
+              element={
+                <Suspense fallback={<p className="page-status page-content">Loading...</p>}>
+                  <WaterManagement />
+                </Suspense>
+              }
+            />
           </Route>
         </Route>
 

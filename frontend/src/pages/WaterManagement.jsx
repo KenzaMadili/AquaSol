@@ -16,45 +16,38 @@ const PERIODS = [
 // Maximum accepted by the Water Service
 const HISTORY_LIMIT = 1000;
 
+const EMPTY_CURRENT = { key: -1, level: null, availability: null, error: "", noData: false, loadedAt: null };
+const EMPTY_HISTORY = { key: null, data: null, error: "" };
+
 function WaterManagement() {
-  const [level, setLevel] = useState(null);
-  const [availability, setAvailability] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [noData, setNoData] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
-
+  const [current, setCurrent] = useState(EMPTY_CURRENT);
   const [period, setPeriod] = useState(PERIODS[1].value);
-  const [history, setHistory] = useState(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
-  const [historyError, setHistoryError] = useState("");
+  const [historyResult, setHistoryResult] = useState(EMPTY_HISTORY);
 
-  // Current level and availability, reloaded by the Refresh button
+  // Current level and availability, reloaded by the Refresh button.
+  // State is only updated when the response arrives: "loading" is derived below.
   useEffect(() => {
     let ignore = false;
-    setLoading(true);
-    setError("");
 
     Promise.all([getWaterLevel(), getWaterAvailability()])
-      .then(([levelData, availabilityData]) => {
+      .then(([level, availability]) => {
         if (ignore) return;
-        setLevel(levelData);
-        setAvailability(availabilityData);
-        setNoData(false);
+        setCurrent({ key: refreshKey, level, availability, error: "", noData: false, loadedAt: Date.now() });
       })
       .catch((err) => {
         if (ignore) return;
         if (err.status === 404) {
           // The Water Service answers 404 when no measurement has been received yet
-          setNoData(true);
-          setLevel(null);
-          setAvailability(null);
+          setCurrent({ ...EMPTY_CURRENT, key: refreshKey, noData: true });
         } else {
-          setError(err.message || "Unable to load water data.");
+          // Keep the previous values on screen and show the error
+          setCurrent((previous) => ({
+            ...previous,
+            key: refreshKey,
+            error: err.message || "Unable to load water data.",
+          }));
         }
-      })
-      .finally(() => {
-        if (!ignore) setLoading(false);
       });
 
     return () => {
@@ -62,27 +55,27 @@ function WaterManagement() {
     };
   }, [refreshKey]);
 
+  const { level, availability, error, noData, loadedAt } = current;
+  const loading = current.key !== refreshKey;
+  const hasData = level && availability;
+
   // History: the period is counted back from the latest measurement (simulation time),
   // like the backend does, not from the computer clock
   const lastTimestamp = level?.timestamp;
+  const historyKey = lastTimestamp ? `${lastTimestamp}|${period}` : null;
 
   useEffect(() => {
     if (!lastTimestamp) return undefined;
     let ignore = false;
-    setHistoryLoading(true);
-    setHistoryError("");
-
+    const key = `${lastTimestamp}|${period}`;
     const from = new Date(new Date(lastTimestamp).getTime() - period).toISOString();
 
     getWaterHistory({ from, limit: HISTORY_LIMIT })
       .then((data) => {
-        if (!ignore) setHistory(data);
+        if (!ignore) setHistoryResult({ key, data, error: "" });
       })
       .catch((err) => {
-        if (!ignore) setHistoryError(err.message || "Unable to load the history.");
-      })
-      .finally(() => {
-        if (!ignore) setHistoryLoading(false);
+        if (!ignore) setHistoryResult({ key, data: null, error: err.message || "Unable to load the history." });
       });
 
     return () => {
@@ -90,7 +83,9 @@ function WaterManagement() {
     };
   }, [lastTimestamp, period]);
 
-  const hasData = level && availability;
+  const historyLoading = historyKey !== null && historyResult.key !== historyKey;
+  const history = historyResult.data;
+  const historyError = historyResult.key === historyKey ? historyResult.error : "";
   const points = history?.points ?? [];
 
   return (
@@ -132,7 +127,7 @@ function WaterManagement() {
       {hasData && (
         <>
           <div className="water-grid">
-            <WaterLevelCard level={level} />
+            <WaterLevelCard level={level} loadedAt={loadedAt} />
             <WaterAvailabilityCard availability={availability} />
           </div>
 
@@ -163,7 +158,7 @@ function WaterManagement() {
               </div>
             )}
 
-            {history && points.length === 0 && (
+            {!historyLoading && history && points.length === 0 && (
               <p className="page-status history-message">No measurement in this period.</p>
             )}
 

@@ -77,7 +77,9 @@ describe("Farm details — display", () => {
     );
     renderFarmDetails();
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("does not exist or does not belong to you");
+    expect(await screen.findByRole("button", { name: "Add parcel" })).toBeDisabled();
+    // Wait for the crops of the parcel, so no request is still running when the test ends
+    expect(await screen.findByText(/Tomate/)).toBeInTheDocument();
   });
 });
 

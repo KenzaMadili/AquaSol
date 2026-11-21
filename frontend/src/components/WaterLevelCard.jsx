@@ -3,12 +3,14 @@ import { formatDateTime, formatLiters, formatPercent } from "../utils/format";
 // A measurement older than this is flagged as possibly outdated
 const STALE_AFTER_MS = 5 * 60 * 1000;
 
-function WaterLevelCard({ level }) {
+/** loadedAt: time (in ms) at which the page received the measurement. */
+function WaterLevelCard({ level, loadedAt }) {
   const percent = Number(level.levelPercent);
   const hasPercent = Number.isFinite(percent);
   const stale =
-    Boolean(level.timestamp) && Date.now() - new Date(level.timestamp).getTime() > STALE_AFTER_MS;
-
+    Boolean(level.timestamp) &&
+    Boolean(loadedAt) &&
+    loadedAt - new Date(level.timestamp).getTime() > STALE_AFTER_MS;
     // Threshold defined once by the Water Service (criticalLevelPercent, belowCriticalLevel)
   const threshold = level.criticalLevelPercent;
   const hasThreshold = threshold !== undefined && threshold !== null;
