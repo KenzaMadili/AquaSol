@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.stereotype.Component;
@@ -16,8 +17,14 @@ public class FarmClient implements FarmDirectory {
 
     private final RestClient client;
 
-    public FarmClient(RestClient.Builder builder,
-                      @Value("${farm.service.base-url:http://localhost:8082}") String baseUrl) {
+    /** Constructeur utilisé par Spring (Boot 4 ne fournit plus RestClient.Builder par défaut). */
+    @Autowired
+    public FarmClient(@Value("${farm.service.base-url:http://localhost:8082}") String baseUrl) {
+        this(RestClient.builder(), baseUrl);
+    }
+
+    /** Constructeur utilisé par FarmClientTest avec un builder lié à un serveur mock. */
+    FarmClient(RestClient.Builder builder, String baseUrl) {
         this.client = builder.baseUrl(baseUrl).build();
     }
 
