@@ -15,11 +15,25 @@ public class GlobalExceptionHandler {
         return ResponseEntity.badRequest().body(ApiError.of(400, "Bad Request", e.getMessage()));
     }
 
-    /** Parametre mal forme (ex. severity=GRAVE, page=abc). */
+    /** Parametre mal forme (ex. severity=GRAVE, page=abc, alertId=abc). */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> badParameter(MethodArgumentTypeMismatchException e) {
         return ResponseEntity.badRequest()
                 .body(ApiError.of(400, "Bad Request", "Parametre invalide : " + e.getName()));
+    }
+
+    /** AQUA-41 : l alerte n existe pas. */
+    @ExceptionHandler(AlertNotFoundException.class)
+    public ResponseEntity<ApiError> notFound(AlertNotFoundException e) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiError.of(404, "Not Found", e.getMessage()));
+    }
+
+    /** AQUA-41 : l alerte existe mais n est pas a l utilisateur. */
+    @ExceptionHandler(AlertAccessDeniedException.class)
+    public ResponseEntity<ApiError> forbidden(AlertAccessDeniedException e) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiError.of(403, "Forbidden", e.getMessage()));
     }
 
     /** Le Farm Service (qui dit quelles exploitations appartiennent a l utilisateur) ne repond pas. */

@@ -2,6 +2,8 @@ package com.aquasol.notification.alert;
 
 import java.util.List;
 
+import com.aquasol.notification.common.AlertAccessDeniedException;
+import com.aquasol.notification.common.AlertNotFoundException;
 import com.aquasol.notification.common.InvalidRequestException;
 import com.aquasol.notification.farm.FarmDirectory;
 import org.springframework.data.domain.Page;
@@ -18,10 +20,12 @@ public class AlertService {
 
     private final AlertRepository repository;
     private final FarmDirectory farmDirectory;
+    private final AlertContextMapper contextMapper;
 
-    public AlertService(AlertRepository repository, FarmDirectory farmDirectory) {
+    public AlertService(AlertRepository repository, FarmDirectory farmDirectory, AlertContextMapper contextMapper) {
         this.repository = repository;
         this.farmDirectory = farmDirectory;
+        this.contextMapper = contextMapper;
     }
 
     public AlertPageResponse list(String authorization, AlertSeverity severity, AlertStatus status,
@@ -54,5 +58,22 @@ public class AlertService {
         return new AlertPageResponse(
                 result.getContent().stream().map(AlertResponseDTO::from).toList(),
                 result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages());
+    }
+
+    /**
+     * AQUA-41 : detail d une alerte.
+     *
+     * @throws AlertNotFoundException     l alerte n existe pas (404)
+     * @throws AlertAccessDeniedException l alerte n appartient pas a une exploitation de l utilisateur (403)
+     */
+    public AlertDetailsResponseDTO details(String authorization, long alertId) {
+        Alert alert = repository.findById(alertId).orElseThrow(() -> new AlertNotFoundException(alertId));
+
+        // Meme principe que list() : c est le Farm Service qui dit quelles exploitations sont a l utilisateur.
+        List<Long> farmIds = farmDirectory.farmIdsOf(authorization);
+        if (!farmIds.contains(alert.getFarmId())) {
+            throw new AlertAccessDeniedException();
+        }
+        return AlertDetailsResponseDTO.from(alert, contextMapper.toSummary(alert.getMetadata()));
     }
 }
