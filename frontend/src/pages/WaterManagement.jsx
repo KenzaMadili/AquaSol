@@ -170,7 +170,7 @@ function WaterManagement() {
                     {Number(history.totalInPeriod).toLocaleString("en-GB")} measurements shown, evenly spread over
                     the period.
                   </p>
-                )
+                )}
                 <WaterConsumptionChart points={points} />
                 <WaterHistory key={period} points={points} />
               </>
