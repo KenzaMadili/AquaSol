@@ -1,15 +1,20 @@
 # Frontend AquaSol
 
-Interface web d'AquaSol : React 19 + Vite, React Router, tests avec Vitest, React Testing Library et MSW.
+Interface web d'AquaSol : React 19 + Vite, React Router, Recharts, tests avec Vitest, React Testing Library et MSW.
 Dossier : `frontend/`.
 
 ## Lancer en local
 
-1. Démarrer les services nécessaires (chacun avec son fichier `.env`, jamais commité) :
-   - User Service sur le port 8081 : `docker compose up -d` dans `user-service/` ;
-   - pour les pages des exploitations : Farm Service sur le port 8082 (`docker compose up -d` dans `farm-service/`)
-     et l'API Gateway sur le port 8080 (`docker compose up -d` dans `api-gateway/`).
-     Les trois services doivent utiliser **le même `JWT_SECRET`**.
+1. Démarrer les services nécessaires (chacun avec son fichier `.env`, jamais commité), avec `docker compose up -d`
+   dans leur dossier. Tous doivent utiliser **le même `JWT_SECRET`** que le User Service.
+
+   | Service | Port | Nécessaire pour |
+   |---------|------|-----------------|
+   | API Gateway (`api-gateway/`) | 8080 | Toutes les pages : le frontend ne parle qu'à elle |
+   | User Service (`user-service/`) | 8081 | Connexion, profil |
+   | Farm Service (`farm-service/`) | 8082 | Exploitations et parcelles |
+   | Water Service (`water-service/`) | 8083 | Page Water |
+   | Simulation Service + RabbitMQ (`simulation-service/`) | 8087, 5672 | Mesures d'eau (à lancer avant le Water Service) |
 2. Dans `frontend/` :
 
    ```
@@ -19,10 +24,9 @@ Dossier : `frontend/`.
 
 3. Ouvrir http://localhost:5173
 
-Le serveur de développement de Vite redirige toutes les requêtes `/api/...` vers le backend
-(proxy défini dans `vite.config.js`). Le navigateur ne parle qu'à une seule adresse : pas de problème de CORS.
-Une fois l'API Gateway fusionnée, le proxy vise la gateway (port 8080, réglable avec `VITE_GATEWAY_URL`
-dans `frontend/.env.local`).
+Le serveur de développement de Vite redirige toutes les requêtes `/api/...` vers l'API Gateway
+(port 8080, réglable avec `VITE_GATEWAY_URL` dans `frontend/.env.local`), qui les route vers le bon service.
+Le navigateur ne parle qu'à une seule adresse : pas de problème de CORS.
 
 | Commande | Rôle |
 |----------|------|
@@ -44,26 +48,33 @@ src/
 │   ├── PasswordForm.jsx        Formulaire de changement de mot de passe
 │   ├── ParcelForm.jsx          Formulaire d'ajout / modification d'une parcelle
 │   ├── ParcelCrops.jsx         Cultures d'une parcelle
-│   └── ConfirmDialog.jsx       Boîte de confirmation (suppression)
+│   ├── ConfirmDialog.jsx       Boîte de confirmation (suppression)
+│   ├── WaterLevelCard.jsx      Niveau du réservoir, jauge, seuil critique
+│   ├── WaterAvailabilityCard.jsx  Eau disponible et consommation
+│   ├── WaterConsumptionChart.jsx  Graphique de consommation (Recharts)
+│   └── WaterHistory.jsx        Tableau de l'historique des mesures
 ├── pages/
 │   ├── Login.jsx / .css        Connexion
 │   ├── Profile.jsx / .css      Mon profil
 │   ├── Farms.jsx / .css        Liste des exploitations
-│   └── FarmDetails.jsx / .css  Détail d'une exploitation, ses parcelles et leurs cultures
+│   ├── FarmDetails.jsx / .css  Détail d'une exploitation, ses parcelles et leurs cultures
+│   └── WaterManagement.jsx / .css  Gestion de l'eau (chargée à la demande)
 ├── services/
 │   ├── api.js                  Client HTTP commun (apiRequest, ApiError) et appels au User Service
 │   ├── auth.js                 Gestion de la session (token)
 │   ├── farmApi.js              Appels « exploitations » du Farm Service
-│   └── parcelApi.js            Appels « parcelles » et « cultures » du Farm Service
+│   ├── parcelApi.js            Appels « parcelles » et « cultures » du Farm Service
+│   └── waterApi.js             Appels du Water Service
 ├── utils/
-│   └── format.js               Mise en forme des superficies et des dates
+│   └── format.js               Mise en forme des superficies, volumes, débits, pourcentages et dates
 └── test/                       Configuration des tests, serveur MSW, outils
 ```
 
 Règles :
 - les composants n'appellent jamais `fetch` directement : tous les appels passent par `apiRequest` ;
 - seul `services/auth.js` lit ou écrit le token ;
-- les identifiants insérés dans une adresse sont encodés avec `encodeURIComponent`.
+- les identifiants insérés dans une adresse sont encodés avec `encodeURIComponent`, et les paramètres
+  de requête sont construits avec `URLSearchParams`.
 
 ## Routes
 
@@ -73,6 +84,7 @@ Règles :
 | `/profile` | Connecté | Mon profil |
 | `/farms` | Connecté (agriculteur) | Mes exploitations |
 | `/farms/:farmId` | Connecté (agriculteur) | Détail d'une exploitation |
+| `/water` | Connecté (agriculteur, administrateur) | Gestion de l'eau |
 | toute autre adresse | — | Redirigée vers `/profile` (puis vers `/login` si non connecté) |
 
 Les pages connectées s'affichent dans `AppLayout`. Pour ajouter une page protégée, la déclarer dans `App.jsx`
@@ -80,6 +92,10 @@ Les pages connectées s'affichent dans `AppLayout`. Pour ajouter une page proté
 
 Le lien « My farms » n'est affiché que pour le rôle `AGRICULTEUR`. C'est un confort d'affichage :
 la protection réelle est faite par le Farm Service, qui répond 403 à un administrateur.
+Le lien « Water » est affiché pour tous les rôles : le Water Service autorise les deux en lecture.
+
+La page Water est chargée **à la demande** (`React.lazy`) : Recharts reste hors du fichier principal et n'est
+téléchargé que par les utilisateurs qui ouvrent cette page.
 
 ## Authentification
 
@@ -140,6 +156,38 @@ Comportement :
   si elles ne se chargent pas, seule la parcelle concernée affiche « Crops unavailable » ;
 - une exploitation inexistante ou appartenant à un autre utilisateur affiche le même message (404).
 
+## Page « Water Management » (AQUA-79)
+
+| Fonction | Endpoint | Réponse (Water Service) |
+|----------|----------|-------------------------|
+| Niveau actuel | `GET /api/water/level` | `WaterLevelResponse` : `tankId`, `timestamp`, `capacityLiters`, `levelLiters`, `levelPercent`, `criticalLevelPercent`, `belowCriticalLevel` |
+| Disponibilité et consommation | `GET /api/water/availability` | `WaterAvailabilityResponse` : `availableLiters`, `consumptionLitersPerHour`, `consumedLitersLast24h`, `windowStart` |
+| Historique | `GET /api/water/history?from=&limit=` | `WaterHistoryResponse` : `count`, `totalInPeriod`, `sampled`, `points` (`WaterPoint`) |
+
+Comportement :
+- **aucun calcul dans l'interface** : la consommation des 24 h, le seuil critique et l'échantillonnage viennent
+  du backend ; la page les affiche tels quels ;
+- **unités** : elles suivent les noms des champs du backend (`...Liters` → L, `...Percent` → %,
+  `...LitersPerHour` → L/h) ;
+- **seuil critique** : le trait sur la jauge vient de `criticalLevelPercent` ; l'alerte rouge s'affiche
+  uniquement quand le backend renvoie `belowCriticalLevel: true` (strictement sous le seuil) ;
+- **filtre de période** (15 min, 1 h, 6 h, 24 h) : la période est comptée **depuis la dernière mesure**
+  (temps de la simulation), comme le fait le backend, et non depuis l'heure de l'ordinateur ;
+  la page demande `limit=1000`, le maximum accepté ;
+- **historique échantillonné** : quand `sampled` vaut `true`, la page l'indique
+  (« 1,000 of 17,280 measurements shown, evenly spread over the period ») ;
+- **graphique** : consommation (L/h) dans le temps ; le tableau en dessous contient les mêmes données
+  (accessible aux lecteurs d'écran), 20 lignes à la fois, les plus récentes en premier ;
+- **actualisation** : bouton « Refresh » ; l'historique se recharge quand une nouvelle mesure est arrivée
+  ou quand la période change ;
+- **données manquantes** : toute valeur absente s'affiche « — » ; un 404 du Water Service (aucune mesure reçue)
+  affiche l'état vide ; une mesure qui avait déjà plus de 5 minutes au chargement affiche « Data may be outdated ».
+
+Limites :
+- **pas de filtre par réservoir** : le Water Service ne gère qu'un réservoir pour la plateforme et n'expose pas
+  de liste des réservoirs ; la page affiche son identifiant ;
+- le Water Service n'est rattaché à aucune exploitation (non défini par le cahier des charges).
+
 ## Sécurité
 
 - **Pas d'IDOR** : le profil appelle uniquement `/users/me`. Pour les exploitations, le Farm Service prend
@@ -169,6 +217,15 @@ Comportement :
 | `pages/Profile.test.jsx` | 11 | Chargement, affichage, erreur ; modification du nom ; changement de mot de passe |
 | `pages/Farms.test.jsx` | 5 | Liste, liste vide, erreur du backend, 403, 401 |
 | `pages/FarmDetails.test.jsx` | 9 | Exploitation, résumé, parcelles et cultures ; liste vide ; 404 ; création, refus 409, modification, suppression avec et sans confirmation, échec de suppression |
+| `utils/format.test.js` | 5 | Unités (L, %, L/h), valeurs absentes ou invalides, secondes |
+| `components/WaterLevelCard.test.jsx` | 6 | Niveau et unités, alerte critique du backend, absence d'alerte non signalée, données anciennes, valeurs absentes |
+| `components/WaterConsumptionChart.test.jsx` | 2 | Graphique titré, courbe dessinée à partir des points |
+| `pages/WaterManagement.test.jsx` | 7 | Niveau, disponibilité, graphique et historique ; paramètres `from` / `limit` selon la période ; actualisation ; état vide (404) ; erreur ; période sans mesure ; historique échantillonné |
+
+Total : 70 tests.
+
+Recharts : comme le faux navigateur des tests (jsdom) ne mesure pas les éléments, `src/test/setup.js` remplace
+`ResponsiveContainer` par une taille fixe, uniquement dans les tests.
 
 ## Test de bout en bout
 
@@ -182,6 +239,10 @@ Les pages des exploitations nécessitent un compte **agriculteur** : un administ
 4. Se connecter avec ce compte : ajouter, modifier et supprimer des parcelles, puis recharger la page
    pour vérifier qu'elles sont bien enregistrées.
 
+Pour la page Water : lancer d'abord le Simulation Service (il démarre aussi RabbitMQ et publie une mesure
+d'eau toutes les 5 s), puis le Water Service et la gateway. La page affiche les mesures dès que le Water Service
+en a reçu.
+
 ## Intégration continue
 
 Le workflow `.github/workflows/frontend-ci.yml` s'exécute à chaque Pull Request qui modifie `frontend/`
@@ -191,5 +252,7 @@ Une seule étape en échec rend le pipeline rouge.
 ## Points ouverts
 
 - Langue : l'interface est en anglais, les messages d'erreur du backend en français. À harmoniser.
-- Les styles de formulaire communs (`form-row`, `form-field`, `primary-button`) sont définis dans `Profile.css` ;
-  ils pourraient être déplacés dans un fichier partagé.
+- Les styles de formulaire et de boutons communs (`form-row`, `form-field`, `primary-button`, `secondary-button`)
+  sont définis dans `Profile.css` et `FarmDetails.css` ; ils pourraient être déplacés dans un fichier partagé.
+- Water Service : la durée de la période d'historique n'est pas bornée (une période très longue fait lire toute
+  la table) ; la documentation Swagger est accessible à tous. À traiter côté backend.
