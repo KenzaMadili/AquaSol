@@ -1,0 +1,44 @@
+server:
+  port: 8088
+
+spring:
+  application:
+    name: dashboard-service
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+dashboard:
+  # Services interroges (API composition) : le Dashboard n accede jamais a leurs bases de donnees.
+  services:
+    farm:
+      base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+    water:
+      base-url: ${WATER_SERVICE_URL:http://localhost:8083}
+    weather:
+      base-url: ${WEATHER_SERVICE_URL:http://localhost:8084}
+    solar:
+      base-url: ${SOLAR_SERVICE_URL:http://localhost:8085}
+    notification:
+      base-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+  http:
+    connect-timeout-ms: 1000    # delai pour joindre un service
+    read-timeout-ms: 2000       # delai pour qu il reponde
+  section-timeout-ms: 2500      # delai maximal par section (file d attente comprise) : le total reste < 3 s
+  stale-after-minutes:          # au dela, la donnee est marquee STALE (trop ancienne)
+    water: 15
+    solar: 15
+    weather: 120
+  solar:
+    # Le Solar Service exige un installationId et n a pas encore de recherche par exploitation.
+    installation-id: ${SOLAR_INSTALLATION_ID:solar-system-1}
+  alerts:
+    limit: 5                    # nombre d alertes recentes affichees
+  executor:
+    threads: 16
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
