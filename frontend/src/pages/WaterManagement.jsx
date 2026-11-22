@@ -164,11 +164,13 @@ function WaterManagement() {
 
             {points.length > 0 && (
               <>
-                {history.count >= HISTORY_LIMIT && (
+                {history.sampled && (
                   <p className="field-hint history-message">
-                    Only the latest {HISTORY_LIMIT.toLocaleString("en-GB")} measurements of this period are shown.
+                    {points.length.toLocaleString("en-GB")} of{" "}
+                    {Number(history.totalInPeriod).toLocaleString("en-GB")} measurements shown, evenly spread over
+                    the period.
                   </p>
-                )}
+                )
                 <WaterConsumptionChart points={points} />
                 <WaterHistory key={period} points={points} />
               </>

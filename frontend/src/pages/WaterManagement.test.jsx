@@ -33,8 +33,16 @@ const POINTS = [
   { timestamp: LAST, levelLiters: 550, levelPercent: 55, availableLiters: 400, consumptionLitersPerHour: 32 },
 ];
 
-function historyOf(points, count = points.length) {
-  return { tankId: "tank-1", from: "2026-11-12T07:45:00Z", to: LAST, count, points };
+function historyOf(points, { totalInPeriod = points.length, sampled = false } = {}) {
+  return {
+    tankId: "tank-1",
+    from: "2026-11-12T07:45:00Z",
+    to: LAST,
+    count: points.length,
+    totalInPeriod,
+    sampled,
+    points,
+  };
 }
 
 /** Declares the three Water Service endpoints and records the history requests. */
@@ -138,10 +146,10 @@ describe("Water management — empty states and errors", () => {
     expect(await screen.findByText("No measurement in this period.")).toBeInTheDocument();
   });
 
-  it("warns when the history reaches the backend limit", async () => {
-    mockWaterApi({ history: historyOf(POINTS, 1000) });
+  it("tells the user when the history is sampled by the backend", async () => {
+    mockWaterApi({ history: historyOf(POINTS, { totalInPeriod: 17280, sampled: true }) });
     renderPage();
 
-    expect(await screen.findByText(/Only the latest 1,000 measurements/)).toBeInTheDocument();
-  });
+    expect(await screen.findByText(/3 of 17,280 measurements shown/)).toBeInTheDocument();
+  });;
 });
