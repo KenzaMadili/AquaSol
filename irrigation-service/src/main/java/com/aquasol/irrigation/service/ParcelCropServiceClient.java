@@ -1,0 +1,74 @@
+
+package com.aquasol.irrigation.service;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.http.HttpHeaders;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.time.LocalDate;
+import java.time.Instant;
+import java.util.List;
+
+@Component
+public class ParcelCropServiceClient {
+
+    private static final Logger log =
+            LoggerFactory.getLogger(ParcelCropServiceClient.class);
+
+    private final RestClient restClient;
+
+    public ParcelCropServiceClient(
+            RestClient.Builder builder,
+            @Value("${services.farm.base-url:http://localhost:8082}")
+            String farmServiceUrl) {
+
+        this.restClient = builder
+                .baseUrl(farmServiceUrl)
+                .build();
+    }
+
+    public List<ParcelCropInfo> getParcelCrops(
+            Long farmId,
+            Long parcelId,
+            String authorizationHeader) {
+
+        log.info("Retrieving crops for farmId={}, parcelId={}", farmId, parcelId);
+
+        try {
+            List<ParcelCropInfo> crops = restClient.get()
+                    .uri("/api/farms/{farmId}/parcels/{parcelId}/crops",
+                            farmId, parcelId)
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+
+            return crops == null ? List.of() : crops;
+
+        } catch (RestClientResponseException exception) {
+            log.error("Farm Service returned HTTP status: {}",
+                    exception.getStatusCode());
+
+            throw new ResponseStatusException(
+                    exception.getStatusCode(),
+                    "Unable to retrieve parcel crop information."
+            );
+        }
+    }
+
+    public record ParcelCropInfo(
+            Long id,
+            Long parcelId,
+            String cropName,
+            LocalDate plantingDate,
+            LocalDate expectedHarvestDate,
+            String status,
+            Instant createdAt,
+            Instant updatedAt
+    ) {}
+}
