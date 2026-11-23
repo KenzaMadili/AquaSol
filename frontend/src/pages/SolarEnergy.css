@@ -23,4 +23,5 @@
 @media (max-width: 600px) {
   .solar-card { padding: 1rem; }
   .solar-value { font-size: 1.3rem; }
+.solar-card > .field-hint { margin: 0 0 0.75rem; }
 }
