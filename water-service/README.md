@@ -52,7 +52,12 @@ Parametre facultatif `tankId` sur les trois : sans lui, on prend le reservoir de
 Codes : `200`, `400` parametre invalide, `401` pas de token / token invalide, `403` autre methode que GET,
 `404` aucune mesure recue pour le moment (ou reservoir inconnu).
 
-`consumedLitersLast24h` = integrale du debit (methode des trapezes) entre les mesures des 24 h precedant la derniere.
+Historique : si la periode contient plus de mesures que `limit` (defaut 100, max 1000), les points renvoyes sont
+**repartis regulierement sur toute la periode** (premier et dernier inclus) ; `sampled` vaut alors `true` et
+`totalInPeriod` donne le nombre reel de mesures. Avec une mesure toutes les 5 s, 24 h = 17 280 mesures : un graphique
+sur 24 h demande donc par exemple `limit=500`.
+
+`consumedLitersLast24h` = integrale du debit (methode des trapezes) entre **toutes** les mesures des 24 h precedant la derniere (lues par pages de 2 000, aucune limite sur leur nombre).
 
 ## Message RabbitMQ attendu
 
