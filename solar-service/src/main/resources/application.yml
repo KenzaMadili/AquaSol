@@ -25,7 +25,10 @@ solar:
   exchange: simulation.exchange
   routing-key: simulation.solar
   queue: solar.measurements
-  default-farm-id: ${SOLAR_FARM_ID:}
+
+farm:
+  service:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
 
 management:
   endpoints:

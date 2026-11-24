@@ -18,8 +18,10 @@ import com.aquasol.dashboard.api.DashboardResponseDTO;
 import com.aquasol.dashboard.api.DataStatus;
 import com.aquasol.dashboard.api.FarmSummaryDTO;
 import com.aquasol.dashboard.api.IrrigationSummaryDTO;
+import com.aquasol.dashboard.api.IrrigationOperationSummaryDTO;
 import com.aquasol.dashboard.api.ParcelSummaryDTO;
 import com.aquasol.dashboard.api.Section;
+import com.aquasol.dashboard.api.SolarInstallationSummaryDTO;
 import com.aquasol.dashboard.api.SolarSummaryDTO;
 import com.aquasol.dashboard.api.WaterSummaryDTO;
 import com.aquasol.dashboard.api.WeatherSummaryDTO;
@@ -27,9 +29,13 @@ import com.aquasol.dashboard.client.AlertPageDTO;
 import com.aquasol.dashboard.client.AlertsClient;
 import com.aquasol.dashboard.client.FarmClient;
 import com.aquasol.dashboard.client.FarmDTO;
+import com.aquasol.dashboard.client.IrrigationClient;
+import com.aquasol.dashboard.client.IrrigationHistoryPageDTO;
+import com.aquasol.dashboard.client.IrrigationOperationDTO;
 import com.aquasol.dashboard.client.ParcelDTO;
 import com.aquasol.dashboard.client.ServiceCallException;
 import com.aquasol.dashboard.client.SolarClient;
+import com.aquasol.dashboard.client.SolarInstallationDTO;
 import com.aquasol.dashboard.client.SolarProductionDTO;
 import com.aquasol.dashboard.client.WaterAvailabilityDTO;
 import com.aquasol.dashboard.client.WaterClient;
@@ -39,6 +45,7 @@ import com.aquasol.dashboard.client.WeatherCurrentDTO;
 import com.aquasol.dashboard.common.FarmAccessDeniedException;
 import com.aquasol.dashboard.common.FarmServiceUnavailableException;
 import com.aquasol.dashboard.common.NoFarmException;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
@@ -59,21 +66,32 @@ public class DashboardService {
     private final SolarClient solarClient;
     private final WeatherClient weatherClient;
     private final AlertsClient alertsClient;
+    private final IrrigationClient irrigationClient;
     private final ExecutorService executor;
     private final Clock clock;
     private final DashboardSettings settings;
 
+    @Autowired
     public DashboardService(FarmClient farmClient, WaterClient waterClient, SolarClient solarClient,
-                            WeatherClient weatherClient, AlertsClient alertsClient, ExecutorService executor,
+                            WeatherClient weatherClient, AlertsClient alertsClient, IrrigationClient irrigationClient,
+                            ExecutorService executor,
                             Clock clock, DashboardSettings settings) {
         this.farmClient = farmClient;
         this.waterClient = waterClient;
         this.solarClient = solarClient;
         this.weatherClient = weatherClient;
         this.alertsClient = alertsClient;
+        this.irrigationClient = irrigationClient;
         this.executor = executor;
         this.clock = clock;
         this.settings = settings;
+    }
+
+    /** Compatibility constructor for callers that have not yet wired Irrigation Service. */
+    public DashboardService(FarmClient farmClient, WaterClient waterClient, SolarClient solarClient,
+                            WeatherClient weatherClient, AlertsClient alertsClient, ExecutorService executor,
+                            Clock clock, DashboardSettings settings) {
+        this(farmClient, waterClient, solarClient, weatherClient, alertsClient, null, executor, clock, settings);
     }
 
     /**
@@ -90,23 +108,18 @@ public class DashboardService {
         CompletableFuture<Outcome<WaterLevelDTO>> levelCall = async(() -> waterClient.level(authorization));
         CompletableFuture<Outcome<WaterAvailabilityDTO>> availabilityCall =
                 async(() -> waterClient.availability(authorization));
-        CompletableFuture<Outcome<SolarProductionDTO>> solarCall = settings.solarInstallationId().isBlank()
-                ? null
-                : async(() -> solarClient.production(authorization, settings.solarInstallationId()));
+        Instant now = clock.instant();
+        CompletableFuture<Section<SolarSummaryDTO>> solarCall = solarSectionAsync(authorization, farmId, now);
         CompletableFuture<Outcome<WeatherCurrentDTO>> weatherCall =
                 async(() -> weatherClient.current(authorization, farmId));
         CompletableFuture<Outcome<AlertPageDTO>> alertsCall =
-                async(() -> alertsClient.recent(authorization, settings.alertsLimit()));
-
-        Instant now = clock.instant();
+                async(() -> alertsClient.recent(authorization, farmId, settings.alertsLimit()));
+        CompletableFuture<Section<IrrigationSummaryDTO>> irrigationCall = irrigationSectionAsync(authorization, farmId);
         Section<List<ParcelSummaryDTO>> parcels = parcelsSection(parcelsCall.join());
         Section<WaterSummaryDTO> water = waterSection(levelCall.join(), availabilityCall.join(), now);
-        Section<SolarSummaryDTO> solar = solarCall == null
-                ? Section.unavailable("NOT_CONFIGURED")
-                : solarSection(solarCall.join(), now);
+        Section<SolarSummaryDTO> solar = solarCall.join();
         Section<WeatherSummaryDTO> weather = weatherSection(weatherCall.join(), now);
-        // Le service d irrigation n existe pas encore dans develop : on le dit, on n invente rien.
-        Section<IrrigationSummaryDTO> irrigation = Section.unavailable("SERVICE_NOT_DEPLOYED");
+        Section<IrrigationSummaryDTO> irrigation = irrigationCall.join();
         Section<List<AlertSummaryDTO>> alerts = alertsSection(alertsCall.join());
 
         FarmSummaryDTO farmSummary = new FarmSummaryDTO(farm.id(), farm.name(), farm.location(),
@@ -157,7 +170,7 @@ public class DashboardService {
         if (!outcome.ok() || outcome.value() == null) {
             return failure(outcome);
         }
-        List<ParcelSummaryDTO> parcels = outcome.value().stream()
+        List<ParcelSummaryDTO> parcels = outcome.value().stream().filter(Objects::nonNull)
                 .map(p -> new ParcelSummaryDTO(p.id(), p.name(), p.areaHectares()))
                 .toList();
         return Section.available(parcels, null);
@@ -169,25 +182,162 @@ public class DashboardService {
             return failure(level);
         }
         WaterLevelDTO l = level.value();
-        // La disponibilite est un complement : si elle manque, on garde le niveau.
         WaterAvailabilityDTO a = availability.ok() ? availability.value() : null;
         WaterSummaryDTO data = new WaterSummaryDTO(l.tankId(), l.levelPercent(), l.levelLiters(),
                 l.capacityLiters(), l.criticalLevelPercent(), l.belowCriticalLevel(),
                 a == null ? null : a.availableLiters(), a == null ? null : a.consumptionLitersPerHour());
-        return withFreshness(data, l.timestamp(), now, settings.staleWaterMinutes());
+        Instant asOf = oldest(l.timestamp(), a == null ? null : a.timestamp());
+        if (a == null) {
+            String reason = availability.kind() == Outcome.Kind.NOT_FOUND || availability.ok()
+                    ? "AVAILABILITY_NO_DATA_AND_TANK_NOT_FARM_SCOPED"
+                    : "AVAILABILITY_" + availability.kind().name() + "_AND_TANK_NOT_FARM_SCOPED";
+            return Section.partial(data, asOf, reason);
+        }
+        if (isStale(asOf, now, settings.staleWaterMinutes())) {
+            return Section.stale(data, asOf, "OLDER_THAN_" + settings.staleWaterMinutes()
+                    + "_MINUTES_AND_TANK_NOT_FARM_SCOPED");
+        }
+        return Section.partial(data, asOf, "TANK_NOT_FARM_SCOPED");
     }
 
-    private Section<SolarSummaryDTO> solarSection(Outcome<SolarProductionDTO> outcome, Instant now) {
-        if (!outcome.ok() || outcome.value() == null) {
-            return failure(outcome);
+    private CompletableFuture<Section<SolarSummaryDTO>> solarSectionAsync(String authorization, long farmId,
+                                                                           Instant now) {
+        CompletableFuture<Outcome<List<SolarInstallationDTO>>> installationsCall =
+                async(() -> solarClient.installations(authorization));
+        CompletableFuture<Section<SolarSummaryDTO>> result = installationsCall.thenCompose(outcome -> {
+            if (!outcome.ok() || outcome.value() == null) {
+                return CompletableFuture.completedFuture(failure(outcome));
+            }
+            List<SolarInstallationDTO> farmInstallations = outcome.value().stream()
+                    .filter(i -> i != null && i.installationId() != null && i.farmId() != null
+                            && i.farmId() == farmId)
+                    .toList();
+            if (farmInstallations.isEmpty()) {
+                return CompletableFuture.completedFuture(Section.noData("NO_INSTALLATION_FOR_FARM"));
+            }
+            List<CompletableFuture<Outcome<SolarProductionDTO>>> productionCalls = farmInstallations.stream()
+                    .map(i -> async(() -> solarClient.production(authorization, i.installationId())))
+                    .toList();
+            CompletableFuture<?>[] futures = productionCalls.toArray(CompletableFuture[]::new);
+            return CompletableFuture.allOf(futures)
+                    .thenApply(ignored -> solarSection(farmInstallations, productionCalls, now));
+        });
+        return result.completeOnTimeout(Section.unavailable("TIMEOUT"), settings.sectionTimeoutMs(),
+                TimeUnit.MILLISECONDS);
+    }
+
+    private Section<SolarSummaryDTO> solarSection(List<SolarInstallationDTO> installations,
+                                                   List<CompletableFuture<Outcome<SolarProductionDTO>>> calls,
+                                                   Instant now) {
+        List<Outcome<SolarProductionDTO>> outcomes = calls.stream().map(CompletableFuture::join).toList();
+        List<SolarInstallationSummaryDTO> details = new java.util.ArrayList<>();
+        List<SolarProductionDTO> measurements = new java.util.ArrayList<>();
+        boolean missing = false;
+        for (int i = 0; i < outcomes.size(); i++) {
+            Outcome<SolarProductionDTO> outcome = outcomes.get(i);
+            SolarInstallationDTO installation = installations.get(i);
+            if (!outcome.ok() || outcome.value() == null) {
+                missing = true;
+                DataStatus status = outcome.kind() == Outcome.Kind.NOT_FOUND ? DataStatus.NO_DATA : DataStatus.UNAVAILABLE;
+                details.add(new SolarInstallationSummaryDTO(installation.installationId(), null, null, null,
+                        null, null, status, outcome.kind().name()));
+                continue;
+            }
+            SolarProductionDTO p = outcome.value();
+            measurements.add(p);
+            boolean noMeasurement = p.currentPower() == null && p.energyProduced() == null;
+            boolean incompleteMeasurement = p.currentPower() == null || p.energyProduced() == null;
+            if (incompleteMeasurement) missing = true;
+            DataStatus status = noMeasurement ? DataStatus.NO_DATA : incompleteMeasurement ? DataStatus.PARTIAL
+                    : isStale(p.measuredAt(), now, settings.staleSolarMinutes()) ? DataStatus.STALE : DataStatus.AVAILABLE;
+            details.add(new SolarInstallationSummaryDTO(p.installationId(), p.currentPower(), p.powerUnit(),
+                    p.energyProduced(), p.energyUnit(), p.measuredAt(), status,
+                    noMeasurement ? "NO_MEASUREMENT" : incompleteMeasurement ? "INCOMPLETE_MEASUREMENTS"
+                            : status == DataStatus.STALE
+                                    ? "OLDER_THAN_" + settings.staleSolarMinutes() + "_MINUTES" : null));
         }
-        SolarProductionDTO p = outcome.value();
-        if (p.currentPower() == null && p.energyProduced() == null) {
+        boolean hasAnyMeasurement = measurements.stream()
+                .anyMatch(p -> p.currentPower() != null || p.energyProduced() != null);
+        if (!hasAnyMeasurement) {
+            Outcome<SolarProductionDTO> failed = outcomes.stream().filter(o -> !o.ok()).findFirst().orElse(null);
+            if (failed != null && failed.kind() != Outcome.Kind.NOT_FOUND) return failure(failed);
             return Section.noData("NO_MEASUREMENT");
         }
-        SolarSummaryDTO data = new SolarSummaryDTO(p.installationId(), p.currentPower(), p.powerUnit(),
-                p.energyProduced(), p.energyUnit(), p.measuredAt());
-        return withFreshness(data, p.measuredAt(), now, settings.staleSolarMinutes());
+
+        boolean allPower = outcomes.stream().allMatch(o -> o.ok() && o.value() != null && o.value().currentPower() != null);
+        boolean allEnergyValues = outcomes.stream()
+                .allMatch(o -> o.ok() && o.value() != null && o.value().energyProduced() != null);
+        boolean energyAligned = allEnergyValues
+                && measurements.stream().allMatch(p -> p.measuredAt() != null)
+                && measurements.stream().map(SolarProductionDTO::measuredAt).distinct().count() == 1;
+        boolean energyNotAligned = allEnergyValues && !energyAligned;
+        boolean allEnergy = allEnergyValues && energyAligned;
+        Double totalPower = allPower ? measurements.stream().mapToDouble(SolarProductionDTO::currentPower).sum() : null;
+        Double totalEnergy = allEnergy ? measurements.stream().mapToDouble(SolarProductionDTO::energyProduced).sum() : null;
+        Instant asOf = measurements.stream().map(SolarProductionDTO::measuredAt).filter(Objects::nonNull)
+                .min(Comparator.naturalOrder()).orElse(null);
+        SolarSummaryDTO data = new SolarSummaryDTO(installations.size(), totalPower,
+                measurements.stream().map(SolarProductionDTO::powerUnit).filter(Objects::nonNull).findFirst().orElse(null),
+                totalEnergy,
+                measurements.stream().map(SolarProductionDTO::energyUnit).filter(Objects::nonNull).findFirst().orElse(null),
+                asOf, details);
+        if (missing || energyNotAligned) {
+            String reason = energyNotAligned ? "ENERGY_INTERVALS_NOT_ALIGNED"
+                    : "SOME_INSTALLATIONS_HAVE_INCOMPLETE_DATA";
+            return Section.partial(data, asOf, reason);
+        }
+        return withFreshness(data, asOf, now, settings.staleSolarMinutes());
+    }
+
+    private CompletableFuture<Section<IrrigationSummaryDTO>> irrigationSectionAsync(String authorization, long farmId) {
+        if (irrigationClient == null) {
+            return CompletableFuture.completedFuture(Section.unavailable("SERVICE_NOT_DEPLOYED"));
+        }
+        CompletableFuture<Outcome<IrrigationHistoryPageDTO>> recent =
+                async(() -> irrigationClient.recent(authorization, farmId, 0, 5));
+        CompletableFuture<Outcome<IrrigationHistoryPageDTO>> running =
+                async(() -> irrigationClient.history(authorization, farmId, "RUNNING", 0, 1));
+        CompletableFuture<Outcome<IrrigationHistoryPageDTO>> scheduled =
+                async(() -> irrigationClient.history(authorization, farmId, "SCHEDULED", 0, 1));
+        CompletableFuture<Section<IrrigationSummaryDTO>> result = CompletableFuture.allOf(recent, running, scheduled)
+                .thenApply(ignored -> irrigationSection(recent.join(), running.join(), scheduled.join()));
+        return result.completeOnTimeout(Section.unavailable("TIMEOUT"), settings.sectionTimeoutMs(),
+                TimeUnit.MILLISECONDS);
+    }
+
+    private Section<IrrigationSummaryDTO> irrigationSection(Outcome<IrrigationHistoryPageDTO> recent,
+                                                              Outcome<IrrigationHistoryPageDTO> running,
+                                                              Outcome<IrrigationHistoryPageDTO> scheduled) {
+        boolean hasRecent = recent.ok() && recent.value() != null;
+        boolean hasRunning = running.ok() && running.value() != null;
+        boolean hasScheduled = scheduled.ok() && scheduled.value() != null;
+        if (!hasRecent && !hasRunning && !hasScheduled) {
+            if (recent.kind() == Outcome.Kind.NOT_FOUND && running.kind() == Outcome.Kind.NOT_FOUND
+                    && scheduled.kind() == Outcome.Kind.NOT_FOUND) {
+                return Section.unavailable("SERVICE_NOT_DEPLOYED");
+            }
+            Outcome<?> failed = List.of(recent, running, scheduled).stream().filter(o -> !o.ok()).findFirst()
+                    .orElse(Outcome.timeout());
+            return failure(failed);
+        }
+        List<IrrigationOperationSummaryDTO> operations = hasRecent && recent.value().operations() != null
+                ? recent.value().operations().stream().filter(Objects::nonNull).map(this::irrigationOperation).toList()
+                : null;
+        IrrigationSummaryDTO data = new IrrigationSummaryDTO(
+                hasRunning ? running.value().totalElements() : null,
+                hasScheduled ? scheduled.value().totalElements() : null,
+                operations);
+        boolean partial = !hasRecent || !hasRunning || !hasScheduled
+                || (hasRecent && recent.value().operations() == null);
+        if (partial) return Section.partial(data, null, "ONE_OR_MORE_IRRIGATION_INDICATORS_UNAVAILABLE");
+        return Section.available(data, null);
+    }
+
+    private IrrigationOperationSummaryDTO irrigationOperation(IrrigationOperationDTO operation) {
+        return new IrrigationOperationSummaryDTO(operation.irrigationId(), operation.scheduleId(), operation.parcelId(),
+                operation.pumpId(), operation.operationType(), operation.status(), operation.scheduledAt(),
+                operation.startedAt(), operation.stoppedAt(), operation.durationMinutes(),
+                operation.plannedDurationMinutes(), operation.waterVolume());
     }
 
     private Section<WeatherSummaryDTO> weatherSection(Outcome<WeatherCurrentDTO> outcome, Instant now) {
@@ -206,13 +356,14 @@ public class DashboardService {
             return failure(outcome);
         }
         AlertPageDTO page = outcome.value();
-        List<AlertSummaryDTO> alerts = page == null || page.items() == null
-                ? List.of()
-                : page.items().stream()
-                        .filter(Objects::nonNull)
-                        .map(a -> new AlertSummaryDTO(a.id(), a.alertType(), a.severity(), a.message(),
-                                a.createdAt(), a.status()))
-                        .toList();
+        if (page == null || page.items() == null) {
+            return Section.noData("NO_DATA_FROM_SERVICE");
+        }
+        List<AlertSummaryDTO> alerts = page.items().stream()
+                .filter(Objects::nonNull)
+                .map(a -> new AlertSummaryDTO(a.id(), a.alertType(), a.severity(), a.message(),
+                        a.createdAt(), a.status()))
+                .toList();
         return Section.available(alerts, null);
     }
 
@@ -227,9 +378,19 @@ public class DashboardService {
     }
 
     private static <T> Section<T> withFreshness(T data, Instant asOf, Instant now, int staleAfterMinutes) {
-        if (asOf != null && Duration.between(asOf, now).compareTo(Duration.ofMinutes(staleAfterMinutes)) > 0) {
+        if (isStale(asOf, now, staleAfterMinutes)) {
             return Section.stale(data, asOf, "OLDER_THAN_" + staleAfterMinutes + "_MINUTES");
         }
         return Section.available(data, asOf);
+    }
+
+    private static boolean isStale(Instant asOf, Instant now, int staleAfterMinutes) {
+        return asOf != null && Duration.between(asOf, now).compareTo(Duration.ofMinutes(staleAfterMinutes)) > 0;
+    }
+
+    private static Instant oldest(Instant first, Instant second) {
+        if (first == null) return second;
+        if (second == null) return first;
+        return first.isBefore(second) ? first : second;
     }
 }

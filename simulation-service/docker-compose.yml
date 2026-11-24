@@ -21,6 +21,7 @@ services:
       RABBITMQ_HOST: rabbitmq
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      SOLAR_FARM_ID: ${SOLAR_FARM_ID:?Set SOLAR_FARM_ID to an existing Farm Service ID}
     depends_on:
       rabbitmq:
         condition: service_healthy

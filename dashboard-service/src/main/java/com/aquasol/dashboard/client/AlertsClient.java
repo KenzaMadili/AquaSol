@@ -16,7 +16,8 @@ public class AlertsClient {
     }
 
     /** Les plus recentes d abord (tri par defaut du Notification Service). */
-    public AlertPageDTO recent(String authorization, int limit) {
-        return caller.get("/api/alerts?size={size}", authorization, AlertPageDTO.class, limit);
+    public AlertPageDTO recent(String authorization, long farmId, int limit) {
+        return caller.get("/api/alerts?farmId={farmId}&size={size}", authorization,
+                AlertPageDTO.class, farmId, limit);
     }
 }
