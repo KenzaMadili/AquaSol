@@ -5,6 +5,7 @@ import Farms from "./pages/Farms";
 import FarmDetails from "./pages/FarmDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { lazy, Suspense } from "react";
+import Weather from "./pages/Weather";
 
 // Loaded only when the user opens the page: Recharts stays out of the main bundle
 const WaterManagement = lazy(() => import("./pages/WaterManagement"));
@@ -21,6 +22,7 @@ function App() {
             <Route path="/profile" element={<Profile />} />
             <Route path="/farms" element={<Farms />} />
             <Route path="/farms/:farmId" element={<FarmDetails />} />
+            <Route path="/weather" element={<Weather />} />
             <Route
               path="/water"
               element={
