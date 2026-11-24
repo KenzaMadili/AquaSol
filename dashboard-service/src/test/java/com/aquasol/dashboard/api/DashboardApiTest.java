@@ -107,7 +107,7 @@ class DashboardApiTest {
                 "parcelId":1,"pumpId":2,"operationType":"EXECUTED","status":"COMPLETED",
                 "scheduledAt":null,"startedAt":"2026-11-24T09:45:00","stoppedAt":"2026-11-24T10:00:00",
                 "durationMinutes":15,"plannedDurationMinutes":null,"waterVolume":120.0}],
-                "totalElements":1,"page":0,"size":5,"totalPages":1}"
+                "totalElements":1,"page":0,"size":5,"totalPages":1}"""
         );
     }
 
