@@ -2,6 +2,7 @@ package com.aquasol.solar.api;
 
 import com.aquasol.solar.installation.SolarInstallationNotFoundException;
 import com.aquasol.solar.ingest.InvalidSolarEventException;
+import com.aquasol.solar.farm.FarmServiceException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -21,6 +22,13 @@ public class SolarExceptionHandler {
     @ExceptionHandler({IllegalArgumentException.class, InvalidSolarEventException.class})
     public ResponseEntity<ErrorResponse> invalid(IllegalArgumentException exception) {
         return error(HttpStatus.BAD_REQUEST, exception.getMessage());
+    }
+
+    @ExceptionHandler(FarmServiceException.class)
+    public ResponseEntity<ErrorResponse> farmServiceFailure(FarmServiceException exception) {
+        HttpStatus status = HttpStatus.resolve(exception.getStatus());
+        if (status == null || status.is5xxServerError()) status = HttpStatus.SERVICE_UNAVAILABLE;
+        return error(status, exception.getMessage());
     }
 
     private ResponseEntity<ErrorResponse> error(HttpStatus status, String message) {

@@ -7,7 +7,8 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record SolarProperties(
         int stepMinutes,
         String systemId,
-        double peakPowerWatts) {
+        double peakPowerWatts,
+        Long farmId) {
 
     public SolarProperties {
         if (stepMinutes <= 0) {
@@ -18,6 +19,9 @@ public record SolarProperties(
         }
         if (!Double.isFinite(peakPowerWatts) || peakPowerWatts <= 0) {
             throw new IllegalArgumentException("peakPowerWatts must be a positive finite value");
+        }
+        if (farmId == null || farmId <= 0) {
+            throw new IllegalArgumentException("farmId must be a positive farm ID");
         }
     }
 }

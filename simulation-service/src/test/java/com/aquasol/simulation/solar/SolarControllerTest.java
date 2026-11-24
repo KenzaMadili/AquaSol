@@ -24,7 +24,7 @@ class SolarControllerTest {
 
     @Test
     void currentReturnsLatestSolarReading() throws Exception {
-        when(simulator.current()).thenReturn(new SolarReading("solar-1", 4_000, 1_000,
+        when(simulator.current()).thenReturn(new SolarReading("solar-1", 42L, 4_000, 1_000,
                 Instant.parse("2026-11-07T12:00:00Z")));
 
         mockMvc.perform(get("/api/simulation/solar/current"))

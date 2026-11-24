@@ -30,6 +30,11 @@ public class AlertService {
 
     public AlertPageResponse list(String authorization, AlertSeverity severity, AlertStatus status,
                                   int page, int size) {
+        return list(authorization, severity, status, null, page, size);
+    }
+
+    public AlertPageResponse list(String authorization, AlertSeverity severity, AlertStatus status,
+                                  Long requestedFarmId, int page, int size) {
         if (page < 0) {
             throw new InvalidRequestException("page doit etre >= 0");
         }
@@ -40,6 +45,12 @@ public class AlertService {
         // Le Farm Service dit quelles exploitations appartiennent a l utilisateur : on ne fait jamais
         // confiance a un farmId fourni par le client.
         List<Long> farmIds = farmDirectory.farmIdsOf(authorization);
+        if (requestedFarmId != null) {
+            if (!farmIds.contains(requestedFarmId)) {
+                throw new AlertAccessDeniedException();
+            }
+            farmIds = List.of(requestedFarmId);
+        }
         if (farmIds.isEmpty()) {
             return new AlertPageResponse(List.of(), page, size, 0, 0);
         }

@@ -5,6 +5,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
+import com.aquasol.solar.measurement.MeasurementType;
 
 import java.time.Instant;
 import java.util.Optional;
@@ -15,6 +16,8 @@ public interface SolarMeasurementRepository extends JpaRepository<SolarMeasureme
     Optional<SolarMeasurement> findFirstByInstallation_InstallationIdOrderByMeasuredAtDesc(String installationId);
     Page<SolarMeasurement> findByInstallation_InstallationIdAndMeasuredAtBetween(
             String installationId, Instant from, Instant to, Pageable pageable);
+    Page<SolarMeasurement> findByInstallation_InstallationIdAndMeasurementTypeAndMeasuredAtBetween(
+            String installationId, MeasurementType measurementType, Instant from, Instant to, Pageable pageable);
     boolean existsByInstallation_InstallationId(String installationId);
 
     @Query("select coalesce(sum(m.value), 0) from SolarMeasurement m where m.installation.installationId = :installationId and m.measurementType = com.aquasol.solar.measurement.MeasurementType.ENERGY and m.measuredAt between :from and :to")

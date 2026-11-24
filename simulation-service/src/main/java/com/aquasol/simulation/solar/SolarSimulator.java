@@ -56,7 +56,7 @@ public class SolarSimulator {
 
         power = round1(Math.min(properties.peakPowerWatts(), Math.max(0.0, power)));
         double energy = round1(power * properties.stepMinutes() / 60.0);
-        return new SolarReading(properties.systemId(), power, energy, time);
+        return new SolarReading(properties.systemId(), properties.farmId(), power, energy, time);
     }
 
     private static double round1(double value) {

@@ -31,8 +31,7 @@ import org.springframework.web.context.WebApplicationContext;
         "jwt.secret=" + TestTokens.SECRET,
         "dashboard.http.connect-timeout-ms=500",
         "dashboard.http.read-timeout-ms=600",
-        "dashboard.section-timeout-ms=3000",
-        "dashboard.solar.installation-id=solar-system-1"
+        "dashboard.section-timeout-ms=3000"
 })
 class DashboardApiTest {
 
@@ -46,6 +45,7 @@ class DashboardApiTest {
         registry.add("dashboard.services.weather.base-url", () -> url);
         registry.add("dashboard.services.solar.base-url", () -> url);
         registry.add("dashboard.services.notification.base-url", () -> url);
+        registry.add("dashboard.services.irrigation.base-url", () -> url);
     }
 
     @AfterAll
@@ -88,6 +88,9 @@ class DashboardApiTest {
         STUBS.stub("/api/water/availability", 200, """
                 {"tankId":"tank-1","timestamp":"%s","availableLiters":380.0,"consumptionLitersPerHour":30.0,
                  "consumedLitersLast24h":700.0,"windowStart":"%s"}""".formatted(minutesAgo(1), minutesAgo(1000)));
+        STUBS.stub("/api/solar/installations", 200, """
+                [{"installationId":"solar-system-1","farmId":5,"firstSeenAt":"%s"}]"""
+                .formatted(minutesAgo(60)));
         STUBS.stub("/api/solar/installations/solar-system-1/production", 200, """
                 {"installationId":"solar-system-1","currentPower":1250.0,"energyProduced":104.2,
                  "powerUnit":"W","energyUnit":"Wh","measuredAt":"%s"}""".formatted(minutesAgo(1)));
@@ -99,6 +102,13 @@ class DashboardApiTest {
                 {"items":[{"id":12,"farmId":5,"sourceService":"water-service","alertType":"WATER_LEVEL_CRITICAL",
                  "severity":"CRITICAL","message":"Niveau d eau critique","createdAt":"%s","status":"NEW"}],
                  "page":0,"size":5,"totalElements":1,"totalPages":1}""".formatted(minutesAgo(2)));
+        STUBS.stub("/api/irrigation/history", 200, """
+                {"farmId":5,"parcelId":null,"operations":[{"irrigationId":31,"scheduleId":null,
+                "parcelId":1,"pumpId":2,"operationType":"EXECUTED","status":"COMPLETED",
+                "scheduledAt":null,"startedAt":"2026-11-24T09:45:00","stoppedAt":"2026-11-24T10:00:00",
+                "durationMinutes":15,"plannedDurationMinutes":null,"waterVolume":120.0}],
+                "totalElements":1,"page":0,"size":5,"totalPages":1}"""
+        );
     }
 
     // ---------------------------------------------------------------- securite
@@ -135,7 +145,8 @@ class DashboardApiTest {
                 .andExpect(jsonPath("$.farmSummary.name").value("Ferme A"))
                 .andExpect(jsonPath("$.farmSummary.parcels.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.farmSummary.parcels.data[0].name").value("Parcelle 1"))
-                .andExpect(jsonPath("$.waterSummary.status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.waterSummary.status").value("PARTIAL"))
+                .andExpect(jsonPath("$.waterSummary.reason").value("TANK_NOT_FARM_SCOPED"))
                 .andExpect(jsonPath("$.waterSummary.data.levelPercent").value(42.5))
                 .andExpect(jsonPath("$.waterSummary.data.availableLiters").value(380.0))
                 .andExpect(jsonPath("$.solarSummary.status").value("AVAILABLE"))
@@ -143,12 +154,13 @@ class DashboardApiTest {
                 .andExpect(jsonPath("$.weatherSummary.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.weatherSummary.data.temperature").value(25.0))
                 .andExpect(jsonPath("$.weatherSummary.data.weatherCondition").value("Sunny"))
-                .andExpect(jsonPath("$.irrigationSummary.status").value("UNAVAILABLE"))
-                .andExpect(jsonPath("$.irrigationSummary.reason").value("SERVICE_NOT_DEPLOYED"))
+                .andExpect(jsonPath("$.irrigationSummary.status").value("AVAILABLE"))
+                .andExpect(jsonPath("$.irrigationSummary.data.runningCount").value(1))
+                .andExpect(jsonPath("$.irrigationSummary.data.scheduledCount").value(1))
                 .andExpect(jsonPath("$.recentAlerts.status").value("AVAILABLE"))
                 .andExpect(jsonPath("$.recentAlerts.data[0].message").value("Niveau d eau critique"))
-                .andExpect(jsonPath("$.dataAvailability.waterSummary").value("AVAILABLE"))
-                .andExpect(jsonPath("$.dataAvailability.irrigationSummary").value("UNAVAILABLE"));
+                .andExpect(jsonPath("$.dataAvailability.waterSummary").value("PARTIAL"))
+                .andExpect(jsonPath("$.dataAvailability.irrigationSummary").value("AVAILABLE"));
     }
 
     @Test
@@ -160,7 +172,9 @@ class DashboardApiTest {
         assertThat(STUBS.authorizationSeenOn("/api/farms")).isEqualTo(token);
         assertThat(STUBS.authorizationSeenOn("/api/water/level")).isEqualTo(token);
         assertThat(STUBS.authorizationSeenOn("/api/weather/current")).isEqualTo(token);
+        assertThat(STUBS.authorizationSeenOn("/api/solar/installations")).isEqualTo(token);
         assertThat(STUBS.authorizationSeenOn("/api/alerts")).isEqualTo(token);
+        assertThat(STUBS.authorizationSeenOn("/api/irrigation/history")).isEqualTo(token);
     }
 
     // ---------------------------------------------------------------- pannes partielles et delais
@@ -187,7 +201,7 @@ class DashboardApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.weatherSummary.status").value("UNAVAILABLE"))
                 .andExpect(jsonPath("$.weatherSummary.reason").value("UNREACHABLE"))
-                .andExpect(jsonPath("$.waterSummary.status").value("AVAILABLE"));
+                .andExpect(jsonPath("$.waterSummary.status").value("PARTIAL"));
         long elapsedMs = (System.nanoTime() - start) / 1_000_000;
 
         assertThat(elapsedMs).isLessThan(2500);

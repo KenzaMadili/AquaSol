@@ -8,7 +8,6 @@ import com.aquasol.solar.measurement.SolarMeasurement;
 import com.aquasol.solar.measurement.SolarMeasurementRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.beans.factory.annotation.Value;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -21,20 +20,20 @@ import java.util.List;
 public class SolarIngestService {
     private final SolarInstallationRepository installations;
     private final SolarMeasurementRepository measurements;
-    private final Long defaultFarmId;
 
-    public SolarIngestService(SolarInstallationRepository installations, SolarMeasurementRepository measurements,
-                              @Value("${solar.default-farm-id:}") String defaultFarmId) {
+    public SolarIngestService(SolarInstallationRepository installations, SolarMeasurementRepository measurements) {
         this.installations = installations;
         this.measurements = measurements;
-        this.defaultFarmId = defaultFarmId == null || defaultFarmId.isBlank() ? null : Long.valueOf(defaultFarmId);
     }
 
     @Transactional
     public List<SolarMeasurementEventDTO> ingest(SolarSimulatorEvent event) {
         validate(event);
-        SolarInstallation installation = installations.findById(event.systemId())
-                .orElseGet(() -> installations.save(new SolarInstallation(event.systemId(), event.timestamp(), defaultFarmId)));
+        SolarInstallation installation = installations.findById(event.systemId()).orElseGet(() ->
+                installations.save(new SolarInstallation(event.systemId(), event.timestamp(), event.farmId())));
+        if (!installation.getFarmId().equals(event.farmId())) {
+            throw new InvalidSolarEventException("Solar installation farmId cannot change after registration");
+        }
         String eventId = event.systemId() + ":" + event.timestamp();
         var power = new SolarMeasurementEventDTO(event.systemId(), event.powerWatts(), MeasurementType.POWER,
                 "W", event.timestamp(), eventId);
@@ -57,6 +56,9 @@ public class SolarIngestService {
         if (event == null || event.systemId() == null || event.systemId().isBlank()
                 || event.systemId().length() > 120 || event.timestamp() == null) {
             throw new InvalidSolarEventException("Solar event requires a valid systemId and timestamp");
+        }
+        if (event.farmId() == null || event.farmId() <= 0) {
+            throw new InvalidSolarEventException("Solar event requires a positive farmId");
         }
         if (event.powerWatts() == null || event.availableEnergyWh() == null
                 || !Double.isFinite(event.powerWatts()) || !Double.isFinite(event.availableEnergyWh())

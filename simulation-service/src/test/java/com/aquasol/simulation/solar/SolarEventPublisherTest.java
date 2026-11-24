@@ -15,7 +15,7 @@ class SolarEventPublisherTest {
     void publishesOnSharedSimulationExchangeAndSolarRoutingKey() {
         RabbitTemplate rabbitTemplate = mock(RabbitTemplate.class);
         SolarEventPublisher publisher = new SolarEventPublisher(rabbitTemplate);
-        SolarReading reading = new SolarReading("solar-1", 4_000, 1_000,
+        SolarReading reading = new SolarReading("solar-1", 42L, 4_000, 1_000,
                 Instant.parse("2026-11-07T12:00:00Z"));
 
         publisher.publish(reading);
