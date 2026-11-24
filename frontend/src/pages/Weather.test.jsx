@@ -125,6 +125,18 @@ describe("Weather page", () => {
     expect(screen.getAllByRole("alert")).toHaveLength(1);
   });
 
+  it("does not blame the provider when the gateway cannot reach the weather service", async () => {
+    mockApi({
+      current: () => errorBody(503, "Le service demande est indisponible"),
+      forecast: () => errorBody(503, "Le service demande est indisponible"),
+    });
+
+    render(<Weather />);
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Le service demande est indisponible");
+    expect(screen.queryByText(/weather provider/)).not.toBeInTheDocument();
+  });
+
   it("keeps the current weather when only the forecast fails", async () => {
     mockApi({ forecast: () => errorBody(429, "Weather request limit reached") });
 

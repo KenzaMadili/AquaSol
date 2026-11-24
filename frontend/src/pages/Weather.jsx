@@ -12,7 +12,12 @@ function weatherErrorMessage(error) {
     case 422:
       return "This farm has no location yet. Add one in My farms to see its weather.";
     case 503:
-      return "The weather provider is unavailable right now. Please try again in a few minutes.";
+      // Le weather-service dit "Weather provider unavailable" quand le fournisseur est en panne.
+      // Les autres 503 (gateway qui ne joint pas le service, farm-service indisponible)
+      // gardent le message du backend, pour ne pas accuser le fournisseur à tort.
+      return /provider/i.test(error.message)
+        ? "The weather provider is unavailable right now. Please try again in a few minutes."
+        : error.message || "The weather service is unavailable right now.";
     case 429:
       return "The daily weather request limit has been reached. Please try again later.";
     case 404:
