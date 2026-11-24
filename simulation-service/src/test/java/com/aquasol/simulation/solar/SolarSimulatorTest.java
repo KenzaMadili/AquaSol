@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 
 class SolarSimulatorTest {
 
-    private static final SolarProperties PROPERTIES = new SolarProperties(15, "solar-1", 5_000);
+    private static final SolarProperties PROPERTIES = new SolarProperties(15, "solar-1", 5_000, 42L);
 
     private SolarSimulator simulatorAt(String instant, long seed) {
         Clock clock = Clock.fixed(Instant.parse(instant), ZoneOffset.UTC);

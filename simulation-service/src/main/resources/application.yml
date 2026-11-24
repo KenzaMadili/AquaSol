@@ -33,6 +33,7 @@ simulation:
     tick-interval-ms: 5000
     step-minutes: 15
     system-id: solar-system-1
+    farm-id: ${SOLAR_FARM_ID}
     peak-power-watts: 5000
   soil:
     enabled: true
