@@ -30,8 +30,8 @@ simulation:
     pump-start-percent: 30
     pump-stop-percent: 80
   solar:
-    tick-interval-ms: 5000
-    step-minutes: 15
+    tick-interval-ms: 60000
+    step-minutes: 1
     system-id: solar-system-1
     farm-id: ${SOLAR_FARM_ID}
     peak-power-watts: 5000
