@@ -70,6 +70,15 @@ describe("Farm details — display", () => {
     expect(await screen.findByRole("button", { name: "Add parcel" })).toBeDisabled();
   });
 
+  it("disables adding a parcel when the whole area is used", async () => {
+    mockFarmApi({ parcels: [{ id: 10, farmId: 1, name: "P1", location: "Nord", areaHectares: 12.5 }] });
+    renderFarmDetails();
+
+    expect(await screen.findByRole("button", { name: "Add parcel" })).toBeDisabled();
+    // Wait for the crops of the parcel, so no request is still running when the test ends
+    expect(await screen.findByText(/Tomate/)).toBeInTheDocument();
+  });
+
   it("shows a clear message when the farm is not found", async () => {
     server.use(
       http.get("/api/farms/1", () => HttpResponse.json({ message: "Not found" }, { status: 404 })),

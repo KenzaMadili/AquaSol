@@ -1,0 +1,217 @@
+.page-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.page-title-row h1 {
+  margin-bottom: 0;
+}
+
+.water-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 18px;
+  margin-bottom: 24px;
+}
+
+.water-card {
+  padding: 24px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.82);
+  box-shadow: 0 10px 40px rgba(0, 50, 30, 0.08);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+
+.water-card h2 {
+  color: #104b34;
+  font-size: 18px;
+}
+
+.water-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tank-id {
+  color: #84918a;
+  font-size: 13px;
+}
+
+.water-big {
+  margin: 14px 0 10px;
+  color: #0b5c8a;
+  font-size: 40px;
+  font-weight: bold;
+}
+
+/* ----- Gauge ----- */
+.gauge {
+  position: relative;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e3eef4;
+}
+
+.gauge-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #4fa3d1, #1f7fb5);
+  transition: width 0.4s ease;
+}
+
+.gauge-critical {
+  background: linear-gradient(90deg, #e57373, #c62828);
+}
+
+.gauge-threshold {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #104b34;
+}
+
+.water-detail {
+  margin-top: 10px;
+  color: #244d38;
+  font-weight: bold;
+}
+
+.water-card .page-error {
+  margin-top: 14px;
+}
+
+.water-time {
+  margin-top: 14px;
+  color: #84918a;
+  font-size: 13px;
+}
+
+.stale-badge {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 3px 10px;
+  border: 1px solid #f3d38a;
+  border-radius: 999px;
+  background: #fff8e6;
+  color: #8a5a00;
+  font-size: 12px;
+  font-weight: bold;
+}
+
+/* ----- Availability ----- */
+.water-stats {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.water-stats dt {
+  color: #84918a;
+  font-size: 13px;
+}
+
+.water-stats dd {
+  color: #104b34;
+  font-size: 22px;
+  font-weight: bold;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gauge-fill {
+    transition: none;
+  }
+}
+
+/* ----- History ----- */
+.period-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.period-filter label {
+  color: #244d38;
+  font-size: 14px;
+  font-weight: bold;
+}
+
+.period-filter select {
+  padding: 8px 12px;
+  border: 1px solid #dce5de;
+  border-radius: 9px;
+  background: #ffffff;
+  font-size: 14px;
+}
+
+.period-filter select:focus {
+  outline: none;
+  border-color: #278451;
+  box-shadow: 0 0 0 3px rgba(39, 132, 81, 0.1);
+}
+
+.history-message {
+  margin-top: 14px;
+}
+
+.water-chart {
+  margin: 20px 0 0;
+}
+
+.water-chart figcaption {
+  margin-bottom: 8px;
+  color: #84918a;
+  font-size: 13px;
+}
+
+.water-history {
+  margin-top: 20px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+.water-history table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.water-history caption {
+  margin-bottom: 8px;
+  color: #84918a;
+  font-size: 13px;
+  text-align: left;
+}
+
+.water-history th,
+.water-history td {
+  padding: 10px 12px;
+  border-bottom: 1px solid #e3eef4;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.water-history th {
+  color: #244d38;
+  font-weight: bold;
+}
+
+.water-history td {
+  color: #244d38;
+}
+
+.water-history .secondary-button {
+  margin-top: 14px;
+}

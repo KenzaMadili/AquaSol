@@ -7,8 +7,11 @@ import FarmDetails from "./pages/FarmDetails";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
 
-// Chargée à la demande : Recharts est lourd, inutile de le télécharger avant d'ouvrir la page.
+// Pages chargées à la demande : Recharts est lourd, inutile de le télécharger avant d'ouvrir la page.
+const WaterManagement = lazy(() => import("./pages/WaterManagement"));
 const SolarEnergy = lazy(() => import("./pages/SolarEnergy"));
+
+const pageFallback = <p className="page-status page-content">Loading...</p>;
 
 function App() {
   return (
@@ -22,9 +25,17 @@ function App() {
             <Route path="/farms" element={<Farms />} />
             <Route path="/farms/:farmId" element={<FarmDetails />} />
             <Route
+              path="/water"
+              element={
+                <Suspense fallback={pageFallback}>
+                  <WaterManagement />
+                </Suspense>
+              }
+            />
+            <Route
               path="/solar"
               element={
-                <Suspense fallback={<p className="page-status page-content">Loading...</p>}>
+                <Suspense fallback={pageFallback}>
                   <SolarEnergy />
                 </Suspense>
               }
