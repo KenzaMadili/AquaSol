@@ -71,8 +71,12 @@ function SolarEnergy() {
   useEffect(() => {
     if (!lastTimestamp) return undefined;
     let ignore = false;
-    const to = new Date(lastTimestamp);
-    const range = { from: new Date(to.getTime() - period).toISOString(), to: to.toISOString() };
+     // "to" est renvoyé tel quel : convertir en Date JS tronquerait les microsecondes
+    // et exclurait la dernière mesure de la période.
+    const range = {
+      from: new Date(new Date(lastTimestamp).getTime() - period).toISOString(),
+      to: lastTimestamp,
+    };
 
     Promise.all([getSolarAvailability(installationId, range), getSolarHistory(installationId, range)])
       .then(([availability, history]) => {

@@ -94,7 +94,7 @@ describe("SolarEnergy page", () => {
     expect(screen.getByText("875 Wh")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "24 h" })).toHaveAttribute("aria-pressed", "true");
     // La période se compte depuis la dernière mesure, pas depuis l'horloge réelle.
-    expect(availabilityParams.get("to")).toBe("2026-11-22T12:00:00.000Z");
+    expect(availabilityParams.get("to")).toBe(production.measuredAt); // la date du backend, sans conversion
     expect(availabilityParams.get("from")).toBe("2026-11-21T12:00:00.000Z");
   });
 
@@ -158,7 +158,7 @@ describe("SolarEnergy page", () => {
     await user.click(screen.getByRole("button", { name: "Refresh" }));
 
     expect(await screen.findByText("2,500 W")).toBeInTheDocument();
-    await waitFor(() => expect(historyCalls).toContain("2026-11-22T12:15:00.000Z"));
+    await waitFor(() => expect(historyCalls).toContain("2026-11-22T12:15:00Z"));
   });
 
   it("reloads the history when another period is chosen", async () => {
@@ -172,5 +172,19 @@ describe("SolarEnergy page", () => {
 
     await waitFor(() => expect(fromValues).toContain("2026-11-22T06:00:00.000Z"));
     expect(screen.getByRole("button", { name: "6 h" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("keeps the backend precision for the end of the period", async () => {
+    let historyParams;
+    mockSolarApi({
+      productionResponse: () =>
+        HttpResponse.json({ ...production, measuredAt: "2026-11-22T12:00:00.345678Z" }),
+      onHistory: (params) => (historyParams = params),
+    });
+
+    render(<SolarEnergy />);
+
+    // Une conversion en Date JS donnerait ".345Z", soit une borne juste avant la dernière mesure.
+    await waitFor(() => expect(historyParams.get("to")).toBe("2026-11-22T12:00:00.345678Z"));
   });
 });
