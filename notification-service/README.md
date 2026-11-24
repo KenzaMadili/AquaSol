@@ -60,8 +60,9 @@ La dead-letter queue sert à analyser ce qui a été refusé : rien n'est perdu 
 |---------|-------|------|-------------|
 | GET | `/api/alerts` | AGRICULTEUR | Alertes de **ses** exploitations, les plus récentes d'abord |
 
-Paramètres facultatifs : `severity` (`INFO`/`WARNING`/`CRITICAL`), `status` (`NEW`/`READ`), `page` (défaut 0),
-`size` (défaut 20, max 100).
+Paramètres facultatifs : `farmId` (doit appartenir à l'utilisateur), `severity` (`INFO`/`WARNING`/`CRITICAL`),
+`status` (`NEW`/`READ`), `page` (défaut 0), `size` (défaut 20, max 100). Le filtre `farmId` permet au Dashboard
+d'afficher les alertes de la ferme sélectionnée plutôt que de mélanger les fermes du même utilisateur.
 
 ```json
 {

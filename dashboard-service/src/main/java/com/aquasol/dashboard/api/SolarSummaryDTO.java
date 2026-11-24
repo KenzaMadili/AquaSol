@@ -1,13 +1,15 @@
 package com.aquasol.dashboard.api;
 
 import java.time.Instant;
+import java.util.List;
 
-/** Solaire : derniere puissance et derniere energie d intervalle (brute), avec leurs unites. */
+/** Totaux solaires de la ferme et detail par installation. Un total est nul si au moins une installation manque. */
 public record SolarSummaryDTO(
-        String installationId,
+        int installationCount,
         Double currentPower,
         String powerUnit,
         Double lastIntervalEnergy,
         String energyUnit,
-        Instant measuredAt) {
+        Instant measuredAt,
+        List<SolarInstallationSummaryDTO> installations) {
 }

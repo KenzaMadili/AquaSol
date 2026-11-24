@@ -13,6 +13,8 @@ Frontend (5173) --> API Gateway (8080) --+--> User Service  (8081)  /api/auth/**
                                          +--> Water Service (8083)  /api/water/**
                                          +--> Solar Service (8085)  /api/solar/**
                                          +--> Weather Service (8084) /api/weather/**
+                                         +--> Irrigation Service (8088) /api/irrigation/**
+                                         +--> Dashboard Service (8089) /api/dashboard/**
 ```
 Diagramme detaille : [docs/routing.md](docs/routing.md).
 
@@ -26,11 +28,13 @@ Diagramme detaille : [docs/routing.md](docs/routing.md).
 | `/api/water/**` | Water Service | JWT valide exige |
 | `/api/solar/**` | Solar Service | JWT valide exige |
 | `/api/weather/**` | Weather Service | JWT valide exige |
+| `/api/irrigation/**`, `/api/irrigations/**` | Irrigation Service | JWT valide exige |
+| `/api/dashboard` et `/api/dashboard/**` | Dashboard Service | JWT valide exige |
 | `/actuator/health` | Gateway | public |
 | toute autre adresse | - | 404 JSON controle |
 
-Seuls les services qui **existent vraiment** sont routes. A ajouter dans `application.yml` quand ils seront prets :
-`/api/irrigation/**`, `/api/dashboard/**`, `/api/alerts/**`.
+Seuls les services qui **existent vraiment** sont routes. Le Dashboard BFF lit les alertes directement depuis
+Notification Service; le frontend n'a pas encore de route `/api/alerts/**` via la Gateway.
 Le Simulation Service n'est volontairement **pas** expose (il est interne).
 
 ## Securite : qui controle quoi

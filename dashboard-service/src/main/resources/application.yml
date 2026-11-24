@@ -1,5 +1,5 @@
 server:
-  port: 8088
+  port: 8089
 
 spring:
   application:
@@ -21,6 +21,8 @@ dashboard:
       base-url: ${SOLAR_SERVICE_URL:http://localhost:8085}
     notification:
       base-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+    irrigation:
+      base-url: ${IRRIGATION_SERVICE_URL:http://localhost:8088}
   http:
     connect-timeout-ms: 1000    # delai pour joindre un service
     read-timeout-ms: 2000       # delai pour qu il reponde
@@ -29,9 +31,6 @@ dashboard:
     water: 15
     solar: 15
     weather: 120
-  solar:
-    # Le Solar Service exige un installationId et n a pas encore de recherche par exploitation.
-    installation-id: ${SOLAR_INSTALLATION_ID:solar-system-1}
   alerts:
     limit: 5                    # nombre d alertes recentes affichees
   executor:

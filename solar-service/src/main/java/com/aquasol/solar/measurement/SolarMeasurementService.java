@@ -40,8 +40,12 @@ public class SolarMeasurementService {
         var energy = measurements.findFirstByInstallation_InstallationIdAndMeasurementTypeOrderByMeasuredAtDesc(
                 installationId, MeasurementType.ENERGY);
         if (power.isEmpty() && energy.isEmpty()) throw new SolarInstallationNotFoundException(installationId);
-        Instant measuredAt = power.map(SolarMeasurement::getMeasuredAt)
-                .orElseGet(() -> energy.orElseThrow().getMeasuredAt());
+        Instant powerMeasuredAt = power.map(SolarMeasurement::getMeasuredAt).orElse(null);
+        Instant energyMeasuredAt = energy.map(SolarMeasurement::getMeasuredAt).orElse(null);
+        // One timestamp represents the combined pair conservatively: it must not make an older metric look fresh.
+        Instant measuredAt = powerMeasuredAt == null ? energyMeasuredAt
+                : energyMeasuredAt == null || powerMeasuredAt.isBefore(energyMeasuredAt)
+                        ? powerMeasuredAt : energyMeasuredAt;
         return new SolarProductionResponseDTO(installationId,
                 power.map(SolarMeasurement::getValue).orElse(null),
                 energy.map(SolarMeasurement::getValue).orElse(null), "W", "Wh", measuredAt);
@@ -74,7 +78,8 @@ public class SolarMeasurementService {
         List<Long> farmIds = farmDirectory.farmIdsOf(authorization);
         if (farmIds.isEmpty()) return List.of();
         return installations.findByFarmIdInOrderByFirstSeenAtAscInstallationIdAsc(farmIds).stream()
-                .map(item -> new SolarInstallationResponseDTO(item.getInstallationId(), item.getFirstSeenAt()))
+                .map(item -> new SolarInstallationResponseDTO(
+                        item.getInstallationId(), item.getFarmId(), item.getFirstSeenAt()))
                 .toList();
     }
 

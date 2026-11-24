@@ -14,7 +14,7 @@ All `/api/solar/**` endpoints require an AquaSol JWT with role `AGRICULTEUR`. Fo
 
 | Endpoint | Meaning |
 |---|---|
-| `GET /api/solar/installations` | Known installations ordered by first-seen time; each item includes `installationId` and `firstSeenAt`. |
+| `GET /api/solar/installations` | Installations on the caller's farms ordered by first-seen time; each item includes `installationId`, `farmId`, and `firstSeenAt`. |
 | `GET /api/solar/installations/{installationId}/production` | Latest power (W) and latest interval energy (Wh), each nullable when unavailable, plus observation time. |
 | `GET /api/solar/installations/{installationId}/measurements/latest` | Latest individual POWER or ENERGY measurement with unit and timestamp. |
 | `GET /api/solar/installations/{installationId}/availability?from={ISO-8601}&to={ISO-8601}` | Sum of recorded interval production (Wh) in the inclusive period. Consumption, storage, and net availability are null unless such sources are added. Omitted bounds use the available measurement range. |

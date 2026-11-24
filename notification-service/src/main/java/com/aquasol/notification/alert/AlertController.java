@@ -27,9 +27,10 @@ public class AlertController {
             @RequestHeader("Authorization") String authorization,
             @RequestParam(required = false) AlertSeverity severity,
             @RequestParam(required = false) AlertStatus status,
+            @RequestParam(required = false) Long farmId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.list(authorization, severity, status, page, size);
+        return service.list(authorization, severity, status, farmId, page, size);
     }
 
     /** AQUA-41 : detail d une alerte. 404 si inexistante, 403 si elle n est pas a l utilisateur. */
