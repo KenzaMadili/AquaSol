@@ -6,8 +6,8 @@ import SolarProductionChart from "../components/SolarProductionChart";
 import {
   getSolarAvailability,
   getSolarHistory,
+  getSolarInstallations,
   getSolarProduction,
-  KNOWN_INSTALLATIONS,
 } from "../services/solarApi";
 import "./SolarEnergy.css";
 
@@ -22,20 +22,40 @@ const PERIODS = [
   { label: "7 days", ms: 168 * HOUR_MS },
 ];
 
+const EMPTY_INSTALLATIONS = { loaded: false, list: [], error: "" };
 const EMPTY_CURRENT = { key: null, installationId: null, production: null, noData: false, error: "" };
 const EMPTY_PERIOD = { key: null, installationId: null, availability: null, history: null, error: "" };
 
 function SolarEnergy() {
-  const [installationId, setInstallationId] = useState(KNOWN_INSTALLATIONS[0]);
+  const [installations, setInstallations] = useState(EMPTY_INSTALLATIONS);
+  const [selectedInstallationId, setSelectedInstallationId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [period, setPeriod] = useState(PERIODS[1].ms);
   const [current, setCurrent] = useState(EMPTY_CURRENT);
   const [periodResult, setPeriodResult] = useState(EMPTY_PERIOD);
 
+  // 0) Installations des fermes de l'utilisateur (le backend ne renvoie que les siennes).
+  useEffect(() => {
+    let ignore = false;
+    getSolarInstallations()
+      .then((list) => {
+        if (!ignore) setInstallations({ loaded: true, list, error: "" });
+      })
+      .catch((error) => {
+        if (!ignore) setInstallations({ loaded: true, list: [], error: error.message });
+      });
+    return () => {
+      ignore = true;
+    };
+  }, []);
+
+  const installationId = selectedInstallationId ?? installations.list[0]?.installationId ?? null;
+
   // 1) Production actuelle : rechargée au changement d'installation et à chaque "Refresh".
-  const currentKey = `${installationId}|${refreshKey}`;
+  const currentKey = installationId === null ? null : `${installationId}|${refreshKey}`;
 
   useEffect(() => {
+    if (installationId === null) return undefined;
     let ignore = false;
     getSolarProduction(installationId)
       .then((production) => {
@@ -61,7 +81,7 @@ function SolarEnergy() {
     };
   }, [installationId, currentKey]);
 
-  const loading = current.key !== currentKey;
+  const loading = currentKey !== null && current.key !== currentKey;
   const production = current.installationId === installationId ? current.production : null;
   const lastTimestamp = production?.measuredAt ?? null;
 
@@ -71,7 +91,7 @@ function SolarEnergy() {
   useEffect(() => {
     if (!lastTimestamp) return undefined;
     let ignore = false;
-     // "to" est renvoyé tel quel : convertir en Date JS tronquerait les microsecondes
+    // "to" est renvoyé tel quel : convertir en Date JS tronquerait les microsecondes
     // et exclurait la dernière mesure de la période.
     const range = {
       from: new Date(new Date(lastTimestamp).getTime() - period).toISOString(),
@@ -110,85 +130,104 @@ function SolarEnergy() {
           type="button"
           className="solar-button"
           onClick={() => setRefreshKey((key) => key + 1)}
-          disabled={loading}
+          disabled={installationId === null || loading}
         >
           {loading ? "Refreshing..." : "Refresh"}
         </button>
       </div>
 
-      <label className="solar-installation">
-        Installation
-        <select value={installationId} onChange={(event) => setInstallationId(event.target.value)}>
-          {KNOWN_INSTALLATIONS.map((id) => (
-            <option key={id} value={id}>
-              {id}
-            </option>
-          ))}
-        </select>
-      </label>
-
-      {current.error && (
+      {installations.error && (
         <p className="page-error" role="alert">
-          {current.error}
+          {installations.error}
         </p>
       )}
 
-      {loading && !production && !current.noData && <p className="page-status">Loading...</p>}
+      {!installations.loaded && <p className="page-status">Loading...</p>}
 
-      {current.noData && (
+      {installations.loaded && !installations.error && installations.list.length === 0 && (
         <section className="empty-state">
-          <h2>No solar data yet</h2>
-          <p>This installation has not sent any measurement. Check that the simulation service is running.</p>
+          <h2>No solar installation yet</h2>
+          <p>No solar installation is linked to your farms yet.</p>
         </section>
       )}
 
-      {production && (
+      {installations.list.length > 0 && (
         <>
-          <div className="solar-grid">
-            <SolarProductionCard production={production} />
-            {availability && <SolarAvailabilityCard availability={availability} />}
-          </div>
+          <label className="solar-installation">
+            Installation
+            <select value={installationId} onChange={(event) => setSelectedInstallationId(event.target.value)}>
+              {installations.list.map((installation) => (
+                <option key={installation.installationId} value={installation.installationId}>
+                  {installation.installationId} — farm #{installation.farmId}
+                </option>
+              ))}
+            </select>
+          </label>
 
-          <section className="solar-card" aria-labelledby="solar-history-title">
-            <div className="solar-title-row">
-              <h2 id="solar-history-title">Production history</h2>
-              <div className="solar-periods" role="group" aria-label="Period">
-                {PERIODS.map((option) => (
-                  <button
-                    key={option.ms}
-                    type="button"
-                    aria-pressed={period === option.ms}
-                    onClick={() => setPeriod(option.ms)}
-                  >
-                    {option.label}
-                  </button>
-                ))}
+          {current.error && (
+            <p className="page-error" role="alert">
+              {current.error}
+            </p>
+          )}
+
+          {loading && !production && !current.noData && <p className="page-status">Loading production...</p>}
+
+          {current.noData && (
+            <section className="empty-state">
+              <h2>No solar data yet</h2>
+              <p>This installation has not sent any measurement. Check that the simulation service is running.</p>
+            </section>
+          )}
+
+          {production && (
+            <>
+              <div className="solar-grid">
+                <SolarProductionCard production={production} />
+                {availability && <SolarAvailabilityCard availability={availability} />}
               </div>
-            </div>
-            <p className="field-hint">Simulated time: the period is counted back from the latest measurement.</p>
 
-            {periodResult.error && (
-              <p className="page-error" role="alert">
-                {periodResult.error}
-              </p>
-            )}
-            {periodLoading && !history && <p className="page-status">Loading history...</p>}
-            {history && powerPoints.length === 0 && (
-              <p className="empty-state">No measurements in this period.</p>
-            )}
-            {history?.truncated && (
-              <p className="field-hint">
-                {history.measurements.length.toLocaleString("en-GB")} of{" "}
-                {Number(history.totalElements).toLocaleString("en-GB")} measurements shown (most recent).
-              </p>
-            )}
-            {powerPoints.length > 0 && (
-              <>
-                <SolarProductionChart points={powerPoints} unit={powerUnit} />
-                <SolarHistoryTable key={periodKey} measurements={history.measurements} />
-              </>
-            )}
-          </section>
+              <section className="solar-card" aria-labelledby="solar-history-title">
+                <div className="solar-title-row">
+                  <h2 id="solar-history-title">Production history</h2>
+                  <div className="solar-periods" role="group" aria-label="Period">
+                    {PERIODS.map((option) => (
+                      <button
+                        key={option.ms}
+                        type="button"
+                        aria-pressed={period === option.ms}
+                        onClick={() => setPeriod(option.ms)}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <p className="field-hint">Simulated time: the period is counted back from the latest measurement.</p>
+
+                {periodResult.error && (
+                  <p className="page-error" role="alert">
+                    {periodResult.error}
+                  </p>
+                )}
+                {periodLoading && !history && <p className="page-status">Loading history...</p>}
+                {history && powerPoints.length === 0 && (
+                  <p className="empty-state">No measurements in this period.</p>
+                )}
+                {history?.truncated && (
+                  <p className="field-hint">
+                    {history.measurements.length.toLocaleString("en-GB")} of{" "}
+                    {Number(history.totalElements).toLocaleString("en-GB")} measurements shown (most recent).
+                  </p>
+                )}
+                {powerPoints.length > 0 && (
+                  <>
+                    <SolarProductionChart points={powerPoints} unit={powerUnit} />
+                    <SolarHistoryTable key={periodKey} measurements={history.measurements} />
+                  </>
+                )}
+              </section>
+            </>
+          )}
         </>
       )}
     </main>

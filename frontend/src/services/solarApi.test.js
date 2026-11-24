@@ -6,6 +6,7 @@ import {
   getSolarAvailability,
   getSolarHistory,
   getSolarProduction,
+  getSolarInstallations,
   HISTORY_PAGE_SIZE,
   MAX_HISTORY_PAGES,
 } from "./solarApi";
@@ -122,5 +123,17 @@ describe("solarApi", () => {
 
     expect(error).toBeInstanceOf(ApiError);
     expect(error.status).toBe(404);
+  });
+  it("lists the installations of the user's farms", async () => {
+    server.use(
+      http.get("/api/solar/installations", () =>
+        HttpResponse.json([{ installationId: "solar-system-1", farmId: 1, firstSeenAt: "2026-11-24T10:00:00Z" }]),
+      ),
+    );
+
+    const installations = await getSolarInstallations();
+
+    expect(installations).toHaveLength(1);
+    expect(installations[0].farmId).toBe(1);
   });
 });

@@ -8,6 +8,8 @@ import SolarEnergy from "./SolarEnergy";
 const BASE = "/api/solar/installations/solar-system-1";
 const NOON = Date.UTC(2026, 10, 22, 12);
 
+const installations = [{ installationId: "solar-system-1", farmId: 1, firstSeenAt: "2026-11-20T10:00:00Z" }];
+
 const production = {
   installationId: "solar-system-1",
   currentPower: 4820.5,
@@ -60,12 +62,14 @@ function historyPage(items) {
 }
 
 function mockSolarApi({
+  installationList = installations,
   productionResponse = () => HttpResponse.json(production),
   history = measurements,
   onAvailability,
   onHistory,
 } = {}) {
   server.use(
+    http.get("/api/solar/installations", () => HttpResponse.json(installationList)),
     http.get(`${BASE}/production`, productionResponse),
     http.get(`${BASE}/availability`, ({ request }) => {
       onAvailability?.(new URL(request.url).searchParams);
@@ -96,6 +100,23 @@ describe("SolarEnergy page", () => {
     // La période se compte depuis la dernière mesure, pas depuis l'horloge réelle.
     expect(availabilityParams.get("to")).toBe(production.measuredAt); // la date du backend, sans conversion
     expect(availabilityParams.get("from")).toBe("2026-11-21T12:00:00.000Z");
+  });
+
+  it("lists the installations returned by the backend", async () => {
+    mockSolarApi();
+
+    render(<SolarEnergy />);
+
+    expect(await screen.findByRole("option", { name: "solar-system-1 — farm #1" })).toBeInTheDocument();
+  });
+
+  it("explains when no installation is linked to the user's farms", async () => {
+    mockSolarApi({ installationList: [] });
+
+    render(<SolarEnergy />);
+
+    expect(await screen.findByRole("heading", { name: "No solar installation yet" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Refresh" })).toBeDisabled();
   });
 
   it("explains when the installation has no data yet", async () => {

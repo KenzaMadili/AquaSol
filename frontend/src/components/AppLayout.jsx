@@ -4,9 +4,8 @@ import "./AppLayout.css";
 
 function AppLayout() {
   const navigate = useNavigate();
+  // Farms et Solar n'acceptent que le rôle AGRICULTEUR : inutile d'afficher ces liens aux autres.
   const isFarmer = getRole() === "AGRICULTEUR";
-  // Le solar-service n'accepte que ces deux rôles : inutile d'afficher le lien aux autres.
-  const canSeeSolar = isFarmer || getRole() === "ADMIN";
 
   const handleLogout = () => {
     clearSession();
@@ -22,8 +21,8 @@ function AppLayout() {
 
         <nav className="app-nav" aria-label="Main navigation">
           {isFarmer && <NavLink to="/farms">My farms</NavLink>}
-          {canSeeSolar && <NavLink to="/solar">Solar</NavLink>}
           <NavLink to="/water">Water</NavLink>
+          {isFarmer && <NavLink to="/solar">Solar</NavLink>}
           <NavLink to="/profile">My profile</NavLink>
         </nav>
 

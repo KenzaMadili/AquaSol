@@ -1,10 +1,5 @@
 import { apiRequest } from "./api";
 
-// Aucun endpoint ne liste encore les installations : on utilise l'identifiant
-// configuré dans le simulation-service (simulation.solar.system-id).
-// À remplacer par GET /api/solar/installations quand il existera.
-export const KNOWN_INSTALLATIONS = ["solar-system-1"];
-
 // Taille de page maximale acceptée par le solar-service (au-delà : 400).
 export const HISTORY_PAGE_SIZE = 200;
 
@@ -28,6 +23,11 @@ function withQuery(path, params) {
 // Pas de "/api" ici : apiRequest l'ajoute lui-même.
 function installationPath(installationId) {
   return `/solar/installations/${encodeURIComponent(installationId)}`;
+}
+
+// Installations des fermes de l'utilisateur : le backend filtre par propriétaire.
+export function getSolarInstallations() {
+  return apiRequest("/solar/installations");
 }
 
 // Dernière puissance (W) et dernière énergie d'intervalle (Wh).
