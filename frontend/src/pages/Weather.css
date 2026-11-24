@@ -1,0 +1,27 @@
+.weather-page { display: grid; gap: 1.25rem; }
+.weather-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.weather-farm { display: inline-flex; flex-direction: column; gap: 0.35rem; max-width: 360px; font-weight: 600; }
+.weather-farm select { padding: 0.5rem; border: 1px solid #c9d6cf; border-radius: 8px; font: inherit; }
+.weather-card { min-width: 0; padding: 1.25rem; background: rgba(255, 255, 255, 0.92); border-radius: 14px; box-shadow: 0 6px 20px rgba(20, 60, 40, 0.08); }
+.weather-card h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.weather-location { margin: 0 0 0.75rem; font-weight: 600; }
+.weather-now { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.75rem; margin-bottom: 1rem; }
+.weather-temperature { font-size: 2.25rem; font-weight: 700; color: #1f3d2f; }
+.weather-condition { font-size: 1.1rem; color: #3c5a4b; }
+.weather-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 0.75rem 1.25rem; margin: 0 0 0.75rem; }
+.weather-stats dt { font-size: 0.85rem; color: #5b6b63; }
+.weather-stats dd { margin: 0.15rem 0 0; font-weight: 600; }
+.weather-source { margin: 0.75rem 0 0; font-size: 0.9rem; color: #3c5a4b; }
+.weather-cached-badge { display: inline-block; margin-left: 0.5rem; padding: 0.15rem 0.6rem; background: #fff7e0; border: 1px solid #e0a100; border-radius: 999px; font-size: 0.8rem; color: #7a5600; }
+.weather-days { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.5rem; }
+.weather-days button, .weather-button { padding: 0.4rem 0.9rem; background: #fff; border: 1px solid #c9d6cf; border-radius: 999px; font: inherit; cursor: pointer; }
+.weather-days button[aria-pressed="true"] { background: #1f6f4a; border-color: #1f6f4a; color: #fff; }
+.weather-button:disabled { opacity: 0.6; cursor: default; }
+.weather-table-scroll { overflow-x: auto; }
+.weather-forecast-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.weather-forecast-table th, .weather-forecast-table td { padding: 0.45rem 0.6rem; text-align: left; white-space: nowrap; border-bottom: 1px solid #e3ebe6; }
+.weather-forecast-table th { font-size: 0.85rem; color: #5b6b63; }
+@media (max-width: 600px) {
+  .weather-card { padding: 1rem; }
+  .weather-temperature { font-size: 1.8rem; }
+}

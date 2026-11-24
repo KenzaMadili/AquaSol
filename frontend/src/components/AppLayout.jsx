@@ -21,6 +21,7 @@ function AppLayout() {
         <nav className="app-nav" aria-label="Main navigation">
           {isFarmer && <NavLink to="/farms">My farms</NavLink>}
           <NavLink to="/water">Water</NavLink>
+          {isFarmer && <NavLink to="/weather">Weather</NavLink>}
           <NavLink to="/profile">My profile</NavLink>
         </nav>
 
