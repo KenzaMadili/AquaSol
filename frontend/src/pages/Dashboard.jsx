@@ -24,21 +24,21 @@ function dashboardErrorMessage(error) {
 }
 
 function Dashboard() {
-  const [farms, setFarms] = useState([]);
+  const [farms, setFarms] = useState({ loaded: false, failed: false, list: [] });
   const [selectedFarmId, setSelectedFarmId] = useState(null);
   const [refreshKey, setRefreshKey] = useState(0);
   const [result, setResult] = useState(EMPTY_RESULT);
 
-  // Liste des fermes, seulement pour le sélecteur. Elle est facultative : sans elle, le backend
-  // choisit la ferme de plus petit identifiant, et il vérifie toujours la propriété.
+  // Liste des fermes : pour le sélecteur, et pour confirmer qu'un 404 veut bien dire « aucune ferme ».
   useEffect(() => {
     let ignore = false;
     getFarms()
       .then((list) => {
-        if (!ignore) setFarms(list);
+        if (!ignore) setFarms({ loaded: true, failed: false, list });
       })
       .catch(() => {
         // Pas de sélecteur en cas d'échec : le tableau de bord reste utilisable.
+        if (!ignore) setFarms({ loaded: true, failed: true, list: [] });
       });
     return () => {
       ignore = true;
@@ -87,6 +87,11 @@ function Dashboard() {
     ? Object.values(dashboard.dataAvailability ?? {}).filter((status) => status !== "AVAILABLE").length
     : 0;
 
+  // Un 404 ne veut dire « aucune ferme » que si la liste des fermes est vraiment vide ;
+  // sinon c'est le service qui est introuvable (gateway pas prêt, route absente...).
+  const noFarmConfirmed = result.noFarm && farms.loaded && !farms.failed && farms.list.length === 0;
+  const notFoundUnexplained = result.noFarm && farms.loaded && !noFarmConfirmed;
+
   return (
     <main className="page-content dashboard-page">
       <div className="dashboard-title-row">
@@ -100,11 +105,11 @@ function Dashboard() {
           )}
         </div>
         <div className="dashboard-actions">
-          {farms.length > 1 && (
+          {farms.list.length > 1 && (
             <label className="dashboard-farm">
               Farm
               <select value={farmId ?? ""} onChange={(event) => setSelectedFarmId(Number(event.target.value))}>
-                {farms.map((farm) => (
+                {farms.list.map((farm) => (
                   <option key={farm.id} value={farm.id}>
                     {farm.name}
                   </option>
@@ -131,11 +136,17 @@ function Dashboard() {
 
       {loading && !dashboard && !result.noFarm && <p className="page-status">Loading...</p>}
 
-      {result.noFarm && (
+      {noFarmConfirmed && (
         <section className="empty-state">
           <h2>No farm yet</h2>
           <p>Your dashboard will appear once a farm is linked to your account.</p>
         </section>
+      )}
+
+      {notFoundUnexplained && (
+        <p className="page-error" role="alert">
+          The dashboard is not available right now. Please try again in a moment.
+        </p>
       )}
 
       {dashboard && (

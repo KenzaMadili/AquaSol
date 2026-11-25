@@ -76,7 +76,12 @@ function mockApi({ dashboard = () => HttpResponse.json(fullDashboard), farmList 
   return requestedFarmIds;
 }
 
-const renderPage = () => render(<MemoryRouter><Dashboard /></MemoryRouter>);
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <Dashboard />
+    </MemoryRouter>,
+  );
 
 describe("Dashboard page", () => {
   it("shows a loading state first", () => {
@@ -134,11 +139,19 @@ describe("Dashboard page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/cannot be identified right now/);
   });
 
-  it("explains when the user has no farm (404)", async () => {
-    mockApi({ dashboard: () => HttpResponse.json({ status: 404 }, { status: 404 }) });
+  it("explains when the user has no farm (404 and an empty farm list)", async () => {
+    mockApi({ farmList: [], dashboard: () => HttpResponse.json({ status: 404 }, { status: 404 }) });
     renderPage();
 
     expect(await screen.findByRole("heading", { name: "No farm yet" })).toBeInTheDocument();
+  });
+
+  it("does not claim there is no farm when the dashboard itself is not found", async () => {
+    mockApi({ dashboard: () => HttpResponse.json({ status: 404 }, { status: 404 }) });
+    renderPage();
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(/dashboard is not available/);
+    expect(screen.queryByText("No farm yet")).not.toBeInTheDocument();
   });
 
   it("refreshes the dashboard on demand", async () => {
