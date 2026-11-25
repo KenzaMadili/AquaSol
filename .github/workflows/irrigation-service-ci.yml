@@ -1,0 +1,40 @@
+name: Irrigation Service CI
+
+on:
+  pull_request:
+    paths:
+      - "irrigation-service/**"
+      - "api-gateway/src/main/resources/application.yml"
+      - ".github/workflows/irrigation-service-ci.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "irrigation-service/**"
+      - "api-gateway/src/main/resources/application.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: irrigation-service/pom.xml
+      - name: Build and run unit/integration tests
+        working-directory: irrigation-service
+        run: mvn --batch-mode --no-transfer-progress verify
+      - name: Preserve test and coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: irrigation-service-test-and-coverage-reports
+          path: |
+            irrigation-service/target/surefire-reports
+            irrigation-service/target/site/jacoco

@@ -1,0 +1,41 @@
+name: Weather Service CI
+
+on:
+  pull_request:
+    paths:
+      - "weather-service/**"
+      - ".github/workflows/weather-service-ci.yml"
+  push:
+    branches: [develop, main]
+    paths:
+      - "weather-service/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    name: Build and test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: weather-service
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: weather-service/pom.xml
+      - name: Build and run tests
+        run: mvn -B verify
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-service-test-reports
+          path: weather-service/target/surefire-reports

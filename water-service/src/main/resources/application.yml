@@ -1,0 +1,35 @@
+server:
+  port: 8083
+
+spring:
+  application:
+    name: water-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:waterdb}
+    username: ${DB_USER:water}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update          # simple pour le developpement ; Flyway pourra remplacer plus tard
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+# Convention definie par le Simulation Service (voir son README)
+water:
+  exchange: simulation.exchange
+  routing-key: simulation.water
+  queue: water.measurements     # queue propre au Water Service
+  critical-level-percent: ${WATER_CRITICAL_LEVEL_PERCENT:20}   # seuil critique (% du reservoir), renvoye par /api/water/level
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

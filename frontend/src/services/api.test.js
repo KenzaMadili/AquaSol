@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { apiRequest } from "./api";
+import { ApiError, apiRequest } from "./api";
 import { getToken } from "./auth";
 
 function fakeResponse(status, data) {
@@ -46,5 +46,34 @@ describe("apiRequest", () => {
       "Mot de passe actuel incorrect",
     );
     expect(getToken()).toBe("valid-token");
+  });
+    it("keeps the status and the field details of validation errors", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        fakeResponse(400, { message: "Donnees invalides", details: { name: "Le nom est obligatoire" } }),
+      ),
+    );
+
+    const error = await apiRequest("/farms/1/parcels", { method: "POST" }).catch((e) => e);
+
+    expect(error).toBeInstanceOf(ApiError);
+    expect(error.status).toBe(400);
+    expect(error.details).toEqual({ name: "Le nom est obligatoire" });
+  });
+
+  it("shows a clear message on 403", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(403, { message: "Forbidden" })));
+
+    await expect(apiRequest("/farms")).rejects.toThrow("You do not have permission");
+  });
+
+  it("explains when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const error = await apiRequest("/farms").catch((e) => e);
+
+    expect(error.message).toContain("Unable to reach the server");
+    expect(error.status).toBe(0);
   });
 });
