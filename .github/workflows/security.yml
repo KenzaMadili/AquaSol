@@ -1,4 +1,3 @@
-
 name: Security Scans
 
 on:
@@ -24,10 +23,15 @@ jobs:
 
       - name: Gitleaks
         run: |
-          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest \
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0=/repo \
+            ghcr.io/gitleaks/gitleaks:v8.24.2 \
             detect \
             --source /repo \
             --config /repo/.gitleaks.toml \
+            --gitleaks-ignore-path /repo/.gitleaksignore \
             --redact \
             --report-format json \
             --report-path /repo/gitleaks-report.json \
@@ -43,12 +47,22 @@ jobs:
           retention-days: 7
 
   deps-java:
-    name: Dépendances Java (Trivy)
+    name: Dépendances Java (Trivy) - ${{ matrix.service }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        service: [user-service, farm-service, simulation-service]
+        service:
+          - api-gateway
+          - user-service
+          - farm-service
+          - water-service
+          - solar-service
+          - weather-service
+          - irrigation-service
+          - notification-service
+          - simulation-service
+          - dashboard-service
     steps:
       - uses: actions/checkout@v4
 
