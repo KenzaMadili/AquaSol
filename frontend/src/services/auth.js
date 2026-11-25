@@ -34,3 +34,11 @@ export function isAuthenticated() {
     return false;
   }
 }
+
+
+
+// Page d'accueil selon le rôle : le Dashboard n'accepte que les agriculteurs.
+
+export function homePath() {
+  return getRole() === "AGRICULTEUR" ? "/dashboard" : "/profile";
+}
