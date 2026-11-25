@@ -9,8 +9,8 @@ import com.aquasol.irrigation.security.JwtService;
 import com.aquasol.irrigation.service.FarmServiceClient;
 import com.aquasol.irrigation.service.SimulationServiceClient;
 import com.aquasol.irrigation.service.WeatherServiceClient;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,10 +53,10 @@ class RecommendationPostgresIntegrationTest {
 
     @Autowired RecommendationRepository repository;
     @Autowired MockMvc mvc;
-    @MockBean JwtService jwtService;
-    @MockBean FarmServiceClient farmClient;
-    @MockBean SimulationServiceClient simulationClient;
-    @MockBean WeatherServiceClient weatherClient;
+    @MockitoBean JwtService jwtService;
+    @MockitoBean FarmServiceClient farmClient;
+    @MockitoBean SimulationServiceClient simulationClient;
+    @MockitoBean WeatherServiceClient weatherClient;
 
     @Test
     void recommendationSnapshotSurvivesPostgresRoundTrip() {
