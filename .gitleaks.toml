@@ -1,0 +1,19 @@
+title = "AquaSol gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Faux JWT_SECRET de CI (valeur de test, retire du code, present dans l'historique)"
+targetRules = ["generic-api-key"]
+regexTarget = "line"
+regexes = [
+    '''JWT_SECRET:\s*ci-test-secret-key-at-least-32-characters-long''',
+]
+
+[[allowlists]]
+description = "Fichiers sans secrets reels"
+paths = [
+    '''package-lock\.json$''',
+    '''\.env\.example$''',
+]
