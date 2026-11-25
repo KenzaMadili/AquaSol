@@ -88,24 +88,29 @@ jobs:
               "-DoutputDirectory=$GITHUB_WORKSPACE/$service/target/dependency"
           done
 
-      - name: Select weekly vulnerability database cache
-        id: cache-week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - name: Select hourly vulnerability database cache
+        id: cache-hour
+        run: echo "hour=$(date -u +%Y-%m-%d-%H)" >> "$GITHUB_OUTPUT"
 
       - name: Restore OWASP Dependency-Check data
-        uses: actions/cache@v4
+        id: restore-dependency-check-data
+        uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/dependency-check-data
-          key: owasp-dc-${{ runner.os }}-12.1.9-${{ steps.cache-week.outputs.week }}
+          key: owasp-dc-${{ runner.os }}-12.1.9-v2-${{ steps.cache-hour.outputs.hour }}
           restore-keys: |
-            owasp-dc-${{ runner.os }}-12.1.9-
+            owasp-dc-${{ runner.os }}-12.1.9-v2-
 
       - name: Create report and data directories
         run: |
           mkdir -p "$RUNNER_TEMP/dependency-check-data"
           mkdir -p "$RUNNER_TEMP/dependency-check-report"
+          # The cache is restored into this runner's private temp directory, so
+          # no Dependency-Check process can still own a lock from a prior run.
+          # Remove only stale H2 lock files, keeping the cached vulnerability DB.
+          find "$RUNNER_TEMP/dependency-check-data" -type f -name '*.lock.db' -delete
 
-      - name: Scan Maven and npm dependencies
+      - name: Update OWASP vulnerability database
         env:
           NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
         shell: bash
@@ -115,6 +120,21 @@ jobs:
             nvd_args+=(--nvdApiKey "$NVD_API_KEY")
           fi
 
+          docker run --rm \
+            -v "$RUNNER_TEMP/dependency-check-data:/usr/share/dependency-check/data" \
+            owasp/dependency-check:12.1.9 \
+            --updateonly \
+            "${nvd_args[@]}"
+
+      - name: Save updated Dependency-Check data
+        if: success() && steps.restore-dependency-check-data.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/dependency-check-data
+          key: owasp-dc-${{ runner.os }}-12.1.9-v2-${{ steps.cache-hour.outputs.hour }}
+
+      - name: Scan Maven and npm dependencies
+        run: |
           docker run --rm \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/dependency-check-data:/usr/share/dependency-check/data" \
@@ -136,8 +156,8 @@ jobs:
             --format ALL \
             --out /report \
             --failOnCVSS 7 \
-            --disableOssIndex \
-            "${nvd_args[@]}"
+            --noupdate \
+            --disableOssIndex
 
       - name: Upload Dependency-Check reports
         if: always()
