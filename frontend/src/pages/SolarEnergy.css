@@ -1,0 +1,27 @@
+.solar-page { display: grid; gap: 1.25rem; }
+.solar-title-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.solar-installation { display: inline-flex; flex-direction: column; gap: 0.35rem; font-weight: 600; max-width: 260px; }
+.solar-installation select { padding: 0.5rem; border: 1px solid #c9d6cf; border-radius: 8px; font: inherit; }
+.solar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.solar-card { min-width: 0; padding: 1.25rem; background: rgba(255, 255, 255, 0.92); border-radius: 14px; box-shadow: 0 6px 20px rgba(20, 60, 40, 0.08); }
+.solar-card h2 { margin: 0 0 0.75rem; font-size: 1.15rem; }
+.solar-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.75rem 1.25rem; margin: 0 0 0.75rem; }
+.solar-stats dt { font-size: 0.85rem; color: #5b6b63; }
+.solar-stats dd { margin: 0.15rem 0 0; }
+.solar-value { font-size: 1.5rem; font-weight: 700; color: #1f3d2f; }
+.solar-note { padding: 0.5rem 0.75rem; background: #fff7e0; border-left: 4px solid #e0a100; border-radius: 6px; }
+.solar-periods { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.solar-periods button, .solar-button { padding: 0.4rem 0.9rem; background: #fff; border: 1px solid #c9d6cf; border-radius: 999px; font: inherit; cursor: pointer; }
+.solar-periods button[aria-pressed="true"] { background: #1f6f4a; border-color: #1f6f4a; color: #fff; }
+.solar-button:disabled { opacity: 0.6; cursor: default; }
+.solar-chart { margin: 1rem 0; }
+.solar-chart figcaption { margin-bottom: 0.25rem; font-size: 0.85rem; color: #5b6b63; }
+.solar-table-scroll { overflow-x: auto; }
+.solar-history { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.solar-history th, .solar-history td { padding: 0.45rem 0.6rem; text-align: left; white-space: nowrap; border-bottom: 1px solid #e3ebe6; }
+.solar-history th { font-size: 0.85rem; color: #5b6b63; }
+@media (max-width: 600px) {
+  .solar-card { padding: 1rem; }
+  .solar-value { font-size: 1.3rem; }
+  .solar-card > .field-hint { margin: 0 0 0.75rem; }
+}
