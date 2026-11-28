@@ -124,6 +124,8 @@ jobs:
           fi
 
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env "user=$USER" \
             -v "$RUNNER_TEMP/dependency-check-data:/usr/share/dependency-check/data" \
             owasp/dependency-check:12.1.9 \
             --updateonly \
@@ -139,6 +141,8 @@ jobs:
       - name: Scan Maven and npm dependencies
         run: |
           docker run --rm \
+            --user "$(id -u):$(id -g)" \
+            --env "user=$USER" \
             -v "$GITHUB_WORKSPACE:/src:ro" \
             -v "$RUNNER_TEMP/dependency-check-data:/usr/share/dependency-check/data" \
             -v "$RUNNER_TEMP/dependency-check-report:/report" \
