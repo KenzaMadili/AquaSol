@@ -97,9 +97,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/dependency-check-data
-          key: owasp-dc-${{ runner.os }}-12.1.9-v2-${{ steps.cache-hour.outputs.hour }}
+          key: owasp-dc-${{ runner.os }}-12.1.9-v3-${{ steps.cache-hour.outputs.hour }}
           restore-keys: |
-            owasp-dc-${{ runner.os }}-12.1.9-v2-
+            owasp-dc-${{ runner.os }}-12.1.9-v3-
 
       - name: Create report and data directories
         run: |
@@ -107,7 +107,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/dependency-check-report"
           # The cache is restored into this runner's private temp directory, so
           # no Dependency-Check process can still own a lock from a prior run.
-          # Remove only stale H2 lock files, keeping the cached vulnerability DB.
+          # Dependency-Check uses this custom lock file to serialize DB updates;
+          # a stale copy in the restored cache blocks updates even on a new runner.
+          rm -f "$RUNNER_TEMP/dependency-check-data/odc.update.lock"
+          # Also remove any stale H2 engine lock files, keeping the vulnerability DB.
           find "$RUNNER_TEMP/dependency-check-data" -type f -name '*.lock.db' -delete
 
       - name: Update OWASP vulnerability database
@@ -131,7 +134,7 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: ${{ runner.temp }}/dependency-check-data
-          key: owasp-dc-${{ runner.os }}-12.1.9-v2-${{ steps.cache-hour.outputs.hour }}
+          key: owasp-dc-${{ runner.os }}-12.1.9-v3-${{ steps.cache-hour.outputs.hour }}
 
       - name: Scan Maven and npm dependencies
         run: |
