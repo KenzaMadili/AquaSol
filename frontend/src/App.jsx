@@ -4,8 +4,13 @@ import Login from "./pages/Login";
 import Profile from "./pages/Profile";
 import Farms from "./pages/Farms";
 import FarmDetails from "./pages/FarmDetails";
+import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AppLayout from "./components/AppLayout";
+import { homePath } from "./services/auth";
+
+// Page chargée à la demande : Recharts est lourd, inutile de le télécharger avant d'ouvrir la page.
+const WaterManagement = lazy(() => import("./pages/WaterManagement"));
 
 // Pages chargées à la demande : Recharts est lourd, inutile de le télécharger avant d'ouvrir la page.
 const WaterManagement = lazy(() => import("./pages/WaterManagement"));
@@ -21,6 +26,7 @@ function App() {
 
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/farms" element={<Farms />} />
             <Route path="/farms/:farmId" element={<FarmDetails />} />
@@ -43,7 +49,8 @@ function App() {
           </Route>
         </Route>
 
-        <Route path="*" element={<Navigate to="/profile" replace />} />
+        {/* Toute adresse inconnue renvoie vers la page d'accueil du rôle. */}
+        <Route path="*" element={<Navigate to={homePath()} replace />} />
       </Routes>
     </BrowserRouter>
   );

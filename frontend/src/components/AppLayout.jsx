@@ -20,6 +20,7 @@ function AppLayout() {
         </div>
 
         <nav className="app-nav" aria-label="Main navigation">
+          {isFarmer && <NavLink to="/dashboard">Dashboard</NavLink>}
           {isFarmer && <NavLink to="/farms">My farms</NavLink>}
           <NavLink to="/water">Water</NavLink>
           {isFarmer && <NavLink to="/solar">Solar</NavLink>}
