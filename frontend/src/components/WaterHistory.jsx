@@ -14,7 +14,7 @@ function WaterHistory({ points }) {
     <div className="water-history">
       <div className="table-scroll">
         <table>
-          <caption>Measurement history (most recent first)</caption>
+          <caption>Measurement history (most recent first; times shown in your local time zone)</caption>
           <thead>
             <tr>
               <th scope="col">Time</th>

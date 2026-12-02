@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { getWaterAvailability, getWaterHistory, getWaterLevel } from "../services/waterApi";
+import { associateReservoir, configureReservoir, getIrrigationWaterConsumption, getReservoirs, getWaterAvailability, getWaterHistory, getWaterLevel, getWaterPumpStatus, startWaterPump, stopWaterPump } from "../services/waterApi";
+import { getFarms } from "../services/farmApi";
 import WaterLevelCard from "../components/WaterLevelCard";
 import WaterAvailabilityCard from "../components/WaterAvailabilityCard";
 import WaterConsumptionChart from "../components/WaterConsumptionChart";
@@ -12,6 +13,8 @@ const PERIODS = [
   { label: "Last hour", value: 60 * MINUTE },
   { label: "Last 6 hours", value: 6 * 60 * MINUTE },
   { label: "Last 24 hours", value: 24 * 60 * MINUTE },
+  { label: "Last 7 days", value: 7 * 24 * 60 * MINUTE },
+  { label: "Last 30 days", value: 30 * 24 * 60 * MINUTE },
 ];
 // Maximum accepted by the Water Service
 const HISTORY_LIMIT = 1000;
@@ -24,6 +27,68 @@ function WaterManagement() {
   const [current, setCurrent] = useState(EMPTY_CURRENT);
   const [period, setPeriod] = useState(PERIODS[1].value);
   const [historyResult, setHistoryResult] = useState(EMPTY_HISTORY);
+  const [farms, setFarms] = useState([]);
+  const [selectedFarmId, setSelectedFarmId] = useState("");
+  const [reservoir, setReservoir] = useState(null);
+  const [reserveError, setReserveError] = useState("");
+  const [savingReservoir, setSavingReservoir] = useState(false);
+  const [pumpBusy, setPumpBusy] = useState(false);
+  const [pumpMessage, setPumpMessage] = useState("");
+  const [pumpRunning, setPumpRunning] = useState(false);
+  const [irrigationConsumption, setIrrigationConsumption] = useState([]);
+  const { level, availability, error, noData, loadedAt } = current;
+  const loading = current.key !== refreshKey;
+  const hasData = level && availability;
+
+  useEffect(() => { getFarms().then((items) => { setFarms(items); if (items.length) setSelectedFarmId(String(items[0].id)); }).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!selectedFarmId) return;
+    getReservoirs(selectedFarmId).then((items) => setReservoir(items.find((item) => item.tankId === level?.tankId) ?? items[0] ?? null)).catch(() => setReservoir(null));
+  }, [selectedFarmId, level?.tankId, refreshKey]);
+  useEffect(() => {
+    if (!selectedFarmId) return;
+    getIrrigationWaterConsumption(selectedFarmId).then(setIrrigationConsumption).catch(() => setIrrigationConsumption([]));
+  }, [selectedFarmId, refreshKey]);
+
+  async function saveReservoir(event) {
+    event.preventDefault();
+    if (!level?.tankId || !selectedFarmId) return;
+    const form = new FormData(event.currentTarget);
+    setSavingReservoir(true); setReserveError("");
+    try {
+      if (!reservoir?.farmId) await associateReservoir(level.tankId, Number(selectedFarmId));
+      const updated = await configureReservoir(level.tankId, form.get("capacity"), form.get("reserve"));
+      setReservoir(updated);
+      setRefreshKey((key) => key + 1);
+    } catch (error) { setReserveError(error.message); }
+    finally { setSavingReservoir(false); }
+  }
+
+  async function controlPump(action) {
+    setPumpBusy(true); setPumpMessage("");
+    try {
+      await (action === "start" ? startWaterPump() : stopWaterPump());
+      setPumpRunning(action === "start");
+      setPumpMessage(action === "start" ? "Pump started using stored solar energy." : "Pump stopped.");
+      setRefreshKey((key) => key + 1);
+    } catch (err) { setPumpMessage(err.message || "Unable to control the pump."); }
+    finally { setPumpBusy(false); }
+  }
+
+  useEffect(() => {
+    if (!pumpRunning) return undefined;
+    const timer = window.setInterval(async () => {
+      try {
+        const status = await getWaterPumpStatus();
+        if (!status?.pumping) {
+          setPumpRunning(false);
+          setPumpMessage("The pump stopped automatically: the reservoir is full or solar energy is depleted.");
+        }
+        setRefreshKey((key) => key + 1);
+      } catch (err) { setPumpMessage(err.message || "Unable to read pump status."); }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [pumpRunning]);
 
   // Current level and availability, reloaded by the Refresh button.
   // State is only updated when the response arrives: "loading" is derived below.
@@ -54,10 +119,6 @@ function WaterManagement() {
       ignore = true;
     };
   }, [refreshKey]);
-
-  const { level, availability, error, noData, loadedAt } = current;
-  const loading = current.key !== refreshKey;
-  const hasData = level && availability;
 
   // History: the period is counted back from the latest measurement (simulation time),
   // like the backend does, not from the computer clock
@@ -130,6 +191,31 @@ function WaterManagement() {
             <WaterLevelCard level={level} loadedAt={loadedAt} />
             <WaterAvailabilityCard availability={availability} />
           </div>
+
+          <section className="water-card" aria-labelledby="pump-title">
+            <div className="water-card-header"><div><h2 id="pump-title">Reservoir pump</h2><p className="field-hint">The pump runs only when you start it and enough solar energy is stored.</p></div></div>
+            {Number(level.levelPercent) < 30 && <p role="status">Water level is below 30%. Please refill the reservoir.</p>}
+            <button type="button" className="primary-button" disabled={pumpBusy || pumpRunning || Number(level.levelPercent) >= 100} onClick={() => controlPump("start")}>{pumpBusy ? "Working..." : "Start refill"}</button>{" "}
+            <button type="button" className="secondary-button" disabled={pumpBusy || !pumpRunning} onClick={() => controlPump("stop")}>Stop pump</button>
+            {pumpMessage && <p role="status">{pumpMessage}</p>}
+          </section>
+
+          <section className="water-card reservoir-settings" aria-labelledby="reservoir-title">
+            <div className="water-card-header"><div><h2 id="reservoir-title">Farm reservoir & safety reserve</h2><p className="field-hint">The safety reserve is protected water; available water excludes it.</p></div></div>
+            {farms.length > 0 && <form key={`${selectedFarmId}-${reservoir?.tankId ?? "none"}-${reservoir?.updatedAt ?? ""}`} onSubmit={saveReservoir} className="reservoir-form">
+              <label>Farm<select aria-label="Reservoir farm" value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)}>{farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
+              <label>Capacity (L)<input name="capacity" type="number" min="0.01" step="0.1" required defaultValue={reservoir?.capacityLiters ?? level.capacityLiters}/></label>
+              <label>Protected safety reserve (L)<input name="reserve" type="number" min="0" step="0.1" required defaultValue={reservoir?.safetyReserveLiters ?? availability.safetyReserveLiters ?? Math.max(0, level.levelLiters - availability.availableLiters)}/></label>
+              <button type="submit" className="primary-button" disabled={savingReservoir}>{savingReservoir ? "Saving..." : reservoir?.farmId ? "Save configuration" : "Associate & configure"}</button>
+            </form>}
+            {reserveError && <p className="page-error" role="alert">{reserveError}</p>}
+            <p className="water-time">Current measured level: {Number(level.levelLiters).toLocaleString("en-GB")} L · free for irrigation: {Number(availability.availableLiters).toLocaleString("en-GB")} L · safety reserve: {Number(availability.safetyReserveLiters ?? Math.max(0, level.levelLiters - availability.availableLiters)).toLocaleString("en-GB")} L</p>
+          </section>
+
+          <section className="water-card" aria-labelledby="irrigation-water-title">
+            <div className="water-card-header"><div><h2 id="irrigation-water-title">Irrigation water usage</h2><p className="field-hint">Volumes are synchronized from measured flow data. Repeated events are deduplicated by irrigation ID.</p></div></div>
+            {irrigationConsumption.length === 0 ? <p className="water-time">No synchronized irrigation consumption yet.</p> : <div className="table-scroll water-history"><table><thead><tr><th>Operation</th><th>Started (UTC)</th><th>Stopped (UTC)</th><th>Measured water</th><th>Sync status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{new Date(item.startedAt).toLocaleString("en-GB", { timeZone: "UTC" })}</td><td>{new Date(item.stoppedAt).toLocaleString("en-GB", { timeZone: "UTC" })}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
+          </section>
 
           <section className="water-card" aria-labelledby="water-history-title">
             <div className="water-card-header">

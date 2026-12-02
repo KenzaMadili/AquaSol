@@ -10,6 +10,7 @@ import com.aquasol.irrigation.recommendation.entity.IrrigationRecommendation;
 import com.aquasol.irrigation.recommendation.enums.RecommendationStatus;
 import com.aquasol.irrigation.recommendation.repository.RecommendationRepository;
 import com.aquasol.irrigation.service.*;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -33,8 +34,11 @@ public class RecommendationService {
     private final IrrigationService irrigationService;
     private final IrrigationScheduleService scheduleService;
     private final WaterServiceClient waterClient;
+    private final SolarServiceClient solarClient;
+    private final ParcelCropServiceClient cropClient;
     private final Clock clock;
 
+    @Autowired
     public RecommendationService(
             RecommendationRepository repository,
             FarmServiceClient farmClient,
@@ -45,6 +49,8 @@ public class RecommendationService {
             IrrigationService irrigationService,
             IrrigationScheduleService scheduleService,
             WaterServiceClient waterClient,
+            SolarServiceClient solarClient,
+            ParcelCropServiceClient cropClient,
             Clock clock) {
         this.repository = repository;
         this.farmClient = farmClient;
@@ -55,7 +61,29 @@ public class RecommendationService {
         this.irrigationService = irrigationService;
         this.scheduleService = scheduleService;
         this.waterClient = waterClient;
+        this.solarClient = solarClient;
+        this.cropClient = cropClient;
         this.clock = clock;
+    }
+
+    /** Compatibility constructor for callers that already provide solar service. */
+    public RecommendationService(RecommendationRepository repository, FarmServiceClient farmClient,
+            SimulationServiceClient simulationClient, WeatherServiceClient weatherClient,
+            RecommendationEngine engine, RecommendationPolicyProperties policy,
+            IrrigationService irrigationService, IrrigationScheduleService scheduleService,
+            WaterServiceClient waterClient, SolarServiceClient solarClient, Clock clock) {
+        this(repository, farmClient, simulationClient, weatherClient, engine, policy, irrigationService,
+                scheduleService, waterClient, solarClient, null, clock);
+    }
+
+    /** Keeps the existing direct-construction seam used by older callers. */
+    public RecommendationService(RecommendationRepository repository, FarmServiceClient farmClient,
+            SimulationServiceClient simulationClient, WeatherServiceClient weatherClient,
+            RecommendationEngine engine, RecommendationPolicyProperties policy,
+            IrrigationService irrigationService, IrrigationScheduleService scheduleService,
+            WaterServiceClient waterClient, Clock clock) {
+        this(repository, farmClient, simulationClient, weatherClient, engine, policy, irrigationService,
+                scheduleService, waterClient, null, null, clock);
     }
 
     public RecommendationResponse generate(GenerateRecommendationRequest request, Long userId, String authorization) {
@@ -84,6 +112,14 @@ public class RecommendationService {
                 .orElse(null);
 
         boolean soilValueAvailable = soil != null && Double.isFinite(soil.moisturePercent());
+        SolarServiceClient.SolarAvailabilityInfo solar = solarClient == null ? null
+                : solarClient.getFarmAvailability(parcel.farmId(), authorization).orElse(null);
+        ParcelCropServiceClient.ParcelCropInfo crop = cropClient == null ? null
+                : cropClient.getParcelCrops(parcel.farmId(), parcel.id(), authorization).stream()
+                        .filter(item -> "ACTIVE".equalsIgnoreCase(item.status()))
+                        .max(Comparator.comparing(item -> item.updatedAt() == null ? Instant.MIN : item.updatedAt()))
+                        .orElse(null);
+        WaterServiceClient.WaterAvailabilityInfo water = waterClient.getAvailability(parcel.farmId(), authorization).orElse(null);
         RecommendationDataSnapshot snapshot = new RecommendationDataSnapshot(
                 parcel.farmId(), parcel.id(), parcel.name(), parcel.areaHectares(),
                 soilValueAvailable ? BigDecimal.valueOf(soil.moisturePercent()) : null,
@@ -92,7 +128,17 @@ public class RecommendationService {
                 weather == null ? null : weather.rainProbability(),
                 weather == null ? null : weather.precipitationMm(),
                 weather == null ? null : weather.retrievedAt(),
-                soilValueAvailable, weather != null && weather.rainProbability() != null && weather.precipitationMm() != null);
+                soilValueAvailable, weather != null && weather.rainProbability() != null && weather.precipitationMm() != null,
+                solar == null ? "UNAVAILABLE" : solar.status(),
+                solar == null ? null : solar.currentPowerWatts(),
+                solar == null ? null : solar.producedEnergyWh(),
+                solar == null ? null : solar.measuredAt(),
+                crop == null ? null : crop.cropName(),
+                crop == null ? null : crop.status(),
+                crop == null ? null : crop.plantingDate(),
+                water == null ? null : water.tankId(),
+                water == null ? null : water.availableLiters(),
+                water == null ? null : water.timestamp());
 
         RecommendationEngine.Decision decision = engine.evaluate(snapshot, policy, now);
         IrrigationRecommendation recommendation = repository.save(
@@ -141,20 +187,23 @@ public class RecommendationService {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
                     "Aucune durée validée n'est disponible pour appliquer cette recommandation.");
         }
-        Optional<WaterServiceClient.WaterAvailabilityInfo> water = waterClient.getAvailability(authorization);
-        if (water.isPresent()) {
-            WaterServiceClient.WaterAvailabilityInfo availability = water.get();
-            Instant now = Instant.now(clock);
-            if (availability.timestamp() == null || availability.timestamp().isAfter(now)
-                    || availability.timestamp().plus(policy.getMaximumWaterMeasurementAge()).isBefore(now)) {
-                throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                        "La mesure d'eau est absente ou trop ancienne pour vérifier cette action.");
-            }
-            if (recommendation.getSuggestedWaterVolumeLiters() != null
-                    && availability.availableLiters() < recommendation.getSuggestedWaterVolumeLiters()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
-                        "Le volume d'eau disponible est inférieur au volume recommandé.");
-            }
+        Optional<WaterServiceClient.WaterAvailabilityInfo> water = waterClient.getAvailability(recommendation.getFarmId(), authorization);
+        if (water.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "La disponibilité d'eau du réservoir associé à cette ferme ne peut pas être vérifiée.");
+        }
+        WaterServiceClient.WaterAvailabilityInfo availability = water.get();
+        Instant now = Instant.now(clock);
+        if (policy.getMaximumWaterMeasurementAge() == null || policy.getMaximumWaterMeasurementAge().isNegative()
+                || availability.timestamp() == null || availability.timestamp().isAfter(now)
+                || availability.timestamp().plus(policy.getMaximumWaterMeasurementAge()).isBefore(now)) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "La mesure d'eau est absente, trop ancienne ou la durée de validité est mal configurée.");
+        }
+        if (recommendation.getSuggestedWaterVolumeLiters() != null
+                && availability.availableLiters() < recommendation.getSuggestedWaterVolumeLiters()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Le volume d'eau disponible est inférieur au volume recommandé.");
         }
 
         Long irrigationId = null;
@@ -185,8 +234,7 @@ public class RecommendationService {
                 recommendation.getStatus(), appliedAt, request.executionMode(),
                 request.executionMode() == ExecutionMode.IMMEDIATE
                         ? "Irrigation démarrée après confirmation ; l'arrêt est prévu après la durée indiquée."
-                        : "Irrigation programmée après confirmation."
-                + (water.isEmpty() ? " Disponibilité d'eau non vérifiée : Water Service indisponible ou sans mesure." : ""));
+                        : "Irrigation programmée après confirmation.");
     }
 
     private IrrigationRecommendation findOwned(Long id, Long userId) {

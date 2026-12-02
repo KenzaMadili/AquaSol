@@ -43,7 +43,7 @@ export async function loginUser(email, password) {
  * Calls a protected endpoint with the JWT.
  * On 401 (missing or expired token), ends the session and goes back to login.
  */
-export async function apiRequest(path, { method = "GET", body } = {}) {
+export async function apiRequest(path, { method = "GET", body, redirectOnUnauthorized = true } = {}) {
   const headers = { "Content-Type": "application/json" };
   const token = getToken();
   if (token) {
@@ -61,7 +61,7 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
     throw new ApiError("Unable to reach the server. Please try again later.", 0);
   }
 
-  if (response.status === 401) {
+  if (response.status === 401 && redirectOnUnauthorized) {
     clearSession();
     window.location.assign("/login?expired=1");
     throw new ApiError("Your session has expired. Please sign in again.", 401);
@@ -71,6 +71,9 @@ export async function apiRequest(path, { method = "GET", body } = {}) {
 
   if (!response.ok) {
     const message =
+      response.status === 401
+        ? "Session refusée ou expirée. Reconnectez-vous pour commander la pompe."
+        :
       response.status === 403
         ? "You do not have permission to perform this action."
         : data?.message || "Something went wrong. Please try again.";

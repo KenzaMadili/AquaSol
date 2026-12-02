@@ -87,4 +87,14 @@ public class AlertService {
         }
         return AlertDetailsResponseDTO.from(alert, contextMapper.toSummary(alert.getMetadata()));
     }
+
+    /** Modifie uniquement les statuts deja definis par le modele (NEW et READ). */
+    public AlertResponseDTO updateStatus(String authorization, long alertId, AlertStatus status) {
+        if (status == null) throw new InvalidRequestException("status obligatoire");
+        List<Long> farmIds = farmDirectory.farmIdsOf(authorization);
+        Alert alert = repository.findByIdAndFarmIdIn(alertId, farmIds)
+                .orElseThrow(() -> new AlertAccessDeniedException());
+        alert.setStatus(status);
+        return AlertResponseDTO.from(repository.save(alert));
+    }
 }

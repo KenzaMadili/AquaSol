@@ -9,6 +9,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -57,6 +58,12 @@ public class ParcelCropServiceClient {
             throw new ResponseStatusException(
                     exception.getStatusCode(),
                     "Unable to retrieve parcel crop information."
+            );
+        } catch (ResourceAccessException exception) {
+            log.error("Farm Service is unreachable while reading parcel crops.");
+            throw new ResponseStatusException(
+                    org.springframework.http.HttpStatus.SERVICE_UNAVAILABLE,
+                    "Farm Service is currently unavailable."
             );
         }
     }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+﻿import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import ProtectedRoute from "./ProtectedRoute";
@@ -9,7 +9,7 @@ function renderProfileRoute() {
   render(
     <MemoryRouter initialEntries={["/profile"]}>
       <Routes>
-        <Route path="/login" element={<p>Login page</p>} />
+        <Route path="/api/auth/login" element={<p>Login page</p>} />
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<p>Protected profile</p>} />
         </Route>

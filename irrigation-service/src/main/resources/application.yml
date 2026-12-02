@@ -15,6 +15,11 @@ spring:
     hibernate:
       ddl-auto: update
     open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 jwt:
   secret: ${JWT_SECRET}
@@ -28,6 +33,8 @@ services:
     base-url: ${SIMULATION_SERVICE_URL:http://localhost:8087}
   water:
     base-url: ${WATER_SERVICE_URL:http://localhost:8083}
+  solar:
+    base-url: ${SOLAR_SERVICE_URL:http://localhost:8085}
 
 management:
   endpoints:
@@ -40,6 +47,11 @@ simulation:
     start-success: ${PUMP_START_SUCCESS:true}
     stop-success: ${PUMP_STOP_SUCCESS:true}
     status-stale-after-seconds: 300
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}
+  irrigation:
+    pump-flow-liters-per-minute: ${IRRIGATION_ALERT_PUMP_FLOW_LITERS_PER_MINUTE:10}
 
 # Aucun seuil ou dosage agronomique par défaut : l'équipe doit valider les paramètres.
 # Une humidité sous le seuil configuré déclenche une recommandation explicable.

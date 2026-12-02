@@ -88,6 +88,22 @@ public class RecommendationEngine {
             }
         }
 
+        if (volumeLiters != null) {
+            if (facts.waterTankId() == null || facts.availableWaterLiters() == null || facts.waterMeasuredAt() == null) {
+                return insufficient("Le volume indicatif ne peut pas être proposé sans mesure du réservoir associé à cette ferme.");
+            }
+            if (policy.getMaximumWaterMeasurementAge() == null
+                    || policy.getMaximumWaterMeasurementAge().isNegative()) {
+                return insufficient("La durée maximale de validité de la mesure d'eau est mal configurée.");
+            }
+            if (facts.waterMeasuredAt().isAfter(now)
+                    || facts.waterMeasuredAt().plus(policy.getMaximumWaterMeasurementAge()).isBefore(now)) {
+                return insufficient("La mesure du réservoir est trop ancienne ou datée dans le futur.");
+            }
+            if (facts.availableWaterLiters() < volumeLiters) {
+                return insufficient("Le volume calculé dépasse l'eau disponible hors réserve de sécurité dans le réservoir associé.");
+            }
+        }
         String suggestion = volumeLiters == null
                 ? " Le volume et la durée restent non calculés tant que les paramètres hydriques validés ne sont pas configurés."
                 : " Volume indicatif : " + volumeLiters + " L."
@@ -117,8 +133,39 @@ public class RecommendationEngine {
     }
 
     private static String weatherContext(RecommendationDataSnapshot facts) {
-        if (!facts.weatherAvailable()) return " Aucune prévision météo exploitable n'a été récupérée.";
-        return " Prévision utilisée : " + facts.weatherSummary() + ".";
+        String weather = facts.weatherAvailable()
+                ? " Prévision utilisée : " + facts.weatherSummary() + "."
+                : " Aucune prévision météo exploitable n'a été récupérée.";
+        return weather + solarContext(facts) + cropContext(facts) + waterContext(facts);
+    }
+
+    private static String cropContext(RecommendationDataSnapshot facts) {
+        if (facts.cropName() == null) {
+            return " Aucune culture active n'est enregistrée sur cette parcelle ; aucun besoin propre à une culture n'est supposé.";
+        }
+        return " Culture active : " + facts.cropName() + " (" + facts.cropStatus() + ").";
+    }
+
+    private static String waterContext(RecommendationDataSnapshot facts) {
+        if (facts.waterTankId() == null || facts.availableWaterLiters() == null || facts.waterMeasuredAt() == null) {
+            return " Aucune mesure exploitable du réservoir associé n'a été récupérée.";
+        }
+        return " Réservoir " + facts.waterTankId() + " : " + facts.availableWaterLiters()
+                + " L disponibles hors réserve de sécurité, mesurés à " + facts.waterMeasuredAt() + ".";
+    }
+    private static String solarContext(RecommendationDataSnapshot facts) {
+        String status = facts.solarStatus() == null ? "UNAVAILABLE" : facts.solarStatus();
+        if ("AVAILABLE".equals(status) && facts.solarCurrentPowerWatts() != null) {
+            if (facts.solarCurrentPowerWatts() <= 0) {
+                return " Aucune production solaire instantanée n'a été mesurée au moment du calcul ; si la pompe dépend du solaire, privilégier un créneau de production, selon les contraintes agronomiques.";
+            }
+            return " Production solaire fraîche au moment du calcul : " + facts.solarCurrentPowerWatts()
+                    + " W. Cette valeur est un contexte de planification et ne valide pas à elle seule la puissance requise par la pompe.";
+        }
+        if ("STALE".equals(status)) return " Les relevés solaires sont périmés ; aucune disponibilité actuelle n'en est déduite.";
+        if ("PARTIAL".equals(status)) return " Les relevés solaires sont partiels ; la puissance disponible peut être incomplète.";
+        if ("NO_DATA".equals(status)) return " Aucune mesure solaire n'est disponible pour cette ferme.";
+        return " Le service solaire est indisponible ; la recommandation continue sans donnée énergétique.";
     }
 
     private static Decision insufficient(String reason) {

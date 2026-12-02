@@ -104,6 +104,10 @@ values and status remain available in the response.
 | Irrigation | Irrigation Service | `GET /api/irrigation/history?farmId=&page=&size=` (also filtered by status) |
 | Alerts | Notification Service | `GET /api/alerts?farmId={farmId}&size=5` |
 
+### Santé des microservices (admin)
+
+`GET /api/admin/services/health` retourne les états `UP`/`DOWN` des points `/actuator/health` configurés. Chaque sonde a un délai borné et échoue indépendamment. L'endpoint est réservé au rôle `ADMIN`; les URL sont configurables via `dashboard.health.services.*` (Compose: variables `*_SERVICE_URL`).
+
 ## Configuration and local run
 
 | Variable | Default | Purpose |

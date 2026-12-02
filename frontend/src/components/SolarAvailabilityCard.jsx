@@ -14,6 +14,7 @@ function valueOrNotAvailable(value, unit) {
 
 function SolarAvailabilityCard({ availability }) {
   const { unit, availableEnergy, calculationStatus } = availability;
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
   // On n'affiche une énergie nette que si le backend la fournit : aucun calcul côté front.
   const netText =
     availableEnergy === null || availableEnergy === undefined
@@ -24,8 +25,13 @@ function SolarAvailabilityCard({ availability }) {
     <article className="solar-card" aria-labelledby="solar-availability-title">
       <h2 id="solar-availability-title">Energy over the period</h2>
       <p className="field-hint">
-        {formatDateTime(availability.periodStart)} – {formatDateTime(availability.periodEnd)}
+        {formatDateTime(availability.periodStart)} – {formatDateTime(availability.periodEnd)} (browser local time: {timeZone})
       </p>
+      {availability.dataStatus && availability.dataStatus !== "AVAILABLE" && (
+        <p className="solar-note">Solar measurement status: {availability.dataStatus.toLowerCase().replaceAll("_", " ")}.
+          {availability.lastMeasuredAt ? ` Last reading: ${formatDateTime(availability.lastMeasuredAt)} (${timeZone}).` : ""}
+        </p>
+      )}
       <dl className="solar-stats">
         <div>
           <dt>Produced</dt>

@@ -41,7 +41,20 @@ public class SolarIngestService {
                 "Wh", event.timestamp(), eventId);
         saveIfNew(installation, power);
         saveIfNew(installation, energy);
-        return List.of(power, energy);
+        var result = new java.util.ArrayList<>(List.of(power, energy));
+        if (event.consumedEnergyWh() != null) {
+            var consumed = new SolarMeasurementEventDTO(event.systemId(), event.consumedEnergyWh(),
+                    MeasurementType.CONSUMPTION, "Wh", event.timestamp(), eventId);
+            saveIfNew(installation, consumed);
+            result.add(consumed);
+        }
+        if (event.storedEnergyWh() != null) {
+            var stored = new SolarMeasurementEventDTO(event.systemId(), event.storedEnergyWh(),
+                    MeasurementType.STORAGE, "Wh", event.timestamp(), eventId);
+            saveIfNew(installation, stored);
+            result.add(stored);
+        }
+        return List.copyOf(result);
     }
 
     private void saveIfNew(SolarInstallation installation, SolarMeasurementEventDTO dto) {
@@ -64,6 +77,10 @@ public class SolarIngestService {
                 || !Double.isFinite(event.powerWatts()) || !Double.isFinite(event.availableEnergyWh())
                 || event.powerWatts() < 0 || event.availableEnergyWh() < 0) {
             throw new InvalidSolarEventException("Solar power and energy must be finite and non-negative");
+        }
+        if ((event.consumedEnergyWh() != null && (!Double.isFinite(event.consumedEnergyWh()) || event.consumedEnergyWh() < 0))
+                || (event.storedEnergyWh() != null && (!Double.isFinite(event.storedEnergyWh()) || event.storedEnergyWh() < 0))) {
+            throw new InvalidSolarEventException("Solar consumption and storage must be finite and non-negative");
         }
     }
 

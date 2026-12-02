@@ -18,9 +18,11 @@ function SolarProductionChart({ points, unit }) {
       ? formatDayTick
       : (time) => formatTime(new Date(time).toISOString());
 
+  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "local time";
+
   return (
     <figure className="solar-chart" aria-label="Solar power over time">
-      <figcaption>Power ({unit})</figcaption>
+      <figcaption>Power ({unit}) · browser local time: {timeZone}</figcaption>
       <ResponsiveContainer width="100%" height={260}>
         <LineChart data={data} margin={{ top: 8, right: 16, bottom: 8, left: 8 }}>
           <CartesianGrid strokeDasharray="3 3" />

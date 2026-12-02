@@ -10,7 +10,10 @@ import com.aquasol.irrigation.repository.IrrigationScheduleRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -26,6 +29,7 @@ public class IrrigationScheduleExecutionService {
     private final PumpSimulator pumpSimulator;
     private final PumpStatusService pumpStatusService;
     private final Clock clock;
+    private IrrigationWaterEventPublisher alertPublisher;
 
     public IrrigationScheduleExecutionService(
             IrrigationScheduleRepository scheduleRepository,
@@ -40,6 +44,9 @@ public class IrrigationScheduleExecutionService {
         this.pumpStatusService = pumpStatusService;
         this.clock = clock;
     }
+
+    @Autowired
+    public void setAlertPublisher(IrrigationWaterEventPublisher publisher) { this.alertPublisher = publisher; }
 
     @Transactional
     public void executeSchedule(Long scheduleId) {
@@ -68,6 +75,7 @@ public class IrrigationScheduleExecutionService {
         if (alreadyRunning) {
             schedule.markAsFailed();
             scheduleRepository.save(schedule);
+            publishScheduleFailure(schedule, now, "Another irrigation is already running for this parcel.");
 
             log.warn(
                     "Schedule {} failed: another irrigation is running.",
@@ -99,6 +107,7 @@ public class IrrigationScheduleExecutionService {
 
             schedule.markAsFailed();
             scheduleRepository.save(schedule);
+            publishScheduleFailure(schedule, now, "Scheduled pump start command failed.");
 
             log.error(
                     "Pump start failed for schedule {}.",
@@ -122,6 +131,11 @@ public class IrrigationScheduleExecutionService {
                 scheduleId,
                 irrigationId
         );
+    }
+
+    private void publishScheduleFailure(IrrigationSchedule schedule, Instant now, String reason) {
+        if (alertPublisher != null) alertPublisher.publishScheduleFailure(schedule.getFarmId(), schedule.getParcelId(),
+                schedule.getId(), reason, now);
     }
 
     @Transactional
@@ -197,10 +211,15 @@ public class IrrigationScheduleExecutionService {
         );
 
         irrigation.complete();
-        irrigationRepository.save(irrigation);
+        Irrigation completed = irrigationRepository.save(irrigation);
 
         schedule.markAsCompleted(now);
         scheduleRepository.save(schedule);
+        if (alertPublisher != null && TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCommit() { alertPublisher.publishCompleted(completed); }
+            });
+        }
 
         log.info(
                 "Schedule {} completed successfully.",

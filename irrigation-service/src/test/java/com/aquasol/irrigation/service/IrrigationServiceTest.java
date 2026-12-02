@@ -34,6 +34,9 @@ class IrrigationServiceTest {
     @Mock
     private PumpStatusService pumpStatusService;
 
+    @Mock
+    private IrrigationWaterEventPublisher waterEventPublisher;
+
     private IrrigationService irrigationService;
 
     @BeforeEach
@@ -44,6 +47,7 @@ class IrrigationServiceTest {
                 pumpSimulator,
                 pumpStatusService
         );
+        irrigationService.setWaterEventPublisher(waterEventPublisher);
     }
 
     @Test
@@ -164,6 +168,7 @@ class IrrigationServiceTest {
         verify(pumpSimulator).stopPump(1L);
         verify(pumpStatusService).confirmStopped(1L, 2L, 10L);
         verify(irrigationRepository).save(irrigation);
+        verify(waterEventPublisher).publishCompleted(irrigation);
     }
 
     @Test
@@ -180,6 +185,7 @@ class IrrigationServiceTest {
 
         verify(pumpSimulator, never()).stopPump(any());
         verify(irrigationRepository, never()).save(any(Irrigation.class));
+        verify(waterEventPublisher, never()).publishCompleted(any());
     }
 
     @Test
@@ -224,6 +230,7 @@ class IrrigationServiceTest {
         );
         verify(pumpStatusService, never()).confirmStopped(any(), any(), any());
         verify(irrigationRepository, never()).save(any(Irrigation.class));
+        verify(waterEventPublisher, never()).publishCompleted(any());
     }
 
     private Irrigation createRunningIrrigation() {

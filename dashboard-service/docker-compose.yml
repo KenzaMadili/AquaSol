@@ -14,5 +14,8 @@ services:
       SOLAR_SERVICE_URL: ${SOLAR_SERVICE_URL:-http://host.docker.internal:8085}
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://host.docker.internal:8086}
       IRRIGATION_SERVICE_URL: ${IRRIGATION_SERVICE_URL:-http://host.docker.internal:8088}
+      USER_SERVICE_URL: ${USER_SERVICE_URL:-http://host.docker.internal:8081}
+      SIMULATION_SERVICE_URL: ${SIMULATION_SERVICE_URL:-http://host.docker.internal:8087}
+      API_GATEWAY_URL: ${API_GATEWAY_URL:-http://host.docker.internal:8080}
     extra_hosts:
       - "host.docker.internal:host-gateway"

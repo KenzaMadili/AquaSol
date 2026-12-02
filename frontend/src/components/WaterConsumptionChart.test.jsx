@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+﻿import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import WaterConsumptionChart from "./WaterConsumptionChart";
 
@@ -13,7 +13,7 @@ describe("WaterConsumptionChart", () => {
     render(<WaterConsumptionChart points={POINTS} />);
 
     expect(screen.getByRole("figure", { name: "Water consumption over time" })).toBeInTheDocument();
-    expect(screen.getByText("Consumption (L/h)")).toBeInTheDocument();
+    expect(screen.getByText(/Consumption \(L\/h\)/)).toBeInTheDocument();
   });
 
   it("draws the consumption line from the points", () => {

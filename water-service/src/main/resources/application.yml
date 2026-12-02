@@ -1,6 +1,12 @@
 server:
   port: 8083
 
+services:
+  farm:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+  simulation:
+    base-url: ${SIMULATION_SERVICE_URL:http://localhost:8087}
+
 spring:
   application:
     name: water-service
@@ -26,7 +32,19 @@ water:
   exchange: simulation.exchange
   routing-key: simulation.water
   queue: water.measurements     # queue propre au Water Service
-  critical-level-percent: ${WATER_CRITICAL_LEVEL_PERCENT:20}   # seuil critique (% du reservoir), renvoye par /api/water/level
+  irrigation-consumption-queue: water.irrigation-consumption
+  critical-level-percent: ${WATER_CRITICAL_LEVEL_PERCENT:30}   # seuil de remplissage manuel
+  alerts:
+    low-level-percent: ${WATER_ALERT_LOW_LEVEL_PERCENT:40}
+    critical-level-percent: ${WATER_ALERT_CRITICAL_LEVEL_PERCENT:30}
+    high-consumption-liters-per-hour: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:300}
+    irrigation-flow-liters-per-minute: ${WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE:10}
+    excessive-irrigation-multiplier: ${WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER:1.5}
+    sensor-stale-after: ${WATER_ALERT_SENSOR_STALE_AFTER:PT15M}
+    sensor-scan-interval-ms: ${WATER_ALERT_SENSOR_SCAN_INTERVAL_MS:300000}
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}
 
 management:
   endpoints:

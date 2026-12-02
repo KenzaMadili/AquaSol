@@ -49,6 +49,9 @@ function historyOf(points, { totalInPeriod = points.length, sampled = false } = 
 function mockWaterApi({ level = LEVEL, availability = AVAILABILITY, history = historyOf(POINTS) } = {}) {
   const historyRequests = [];
   server.use(
+    http.get("/api/farms", () => HttpResponse.json([{ id: 1, name: "Test farm" }])),
+    http.get("/api/water/reservoirs", () => HttpResponse.json([])),
+    http.get("/api/water/irrigation-consumption", () => HttpResponse.json([])),
     http.get("/api/water/level", () => HttpResponse.json(level)),
     http.get("/api/water/availability", () => HttpResponse.json(availability)),
     http.get("/api/water/history", ({ request }) => {
@@ -115,6 +118,17 @@ describe("Water management — data", () => {
 
     expect(await screen.findByText("60%")).toBeInTheDocument();
     expect(calls).toBe(2);
+  });
+
+  it("supports a seven-day analytics period using the latest sensor timestamp", async () => {
+    const requests = mockWaterApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Period"), "Last 7 days");
+    await screen.findByRole("table");
+    expect(requests.at(-1).searchParams.get("from")).toBe("2026-11-05T08:45:00.000Z");
+    expect(requests.at(-1).searchParams.get("to")).toBeNull();
   });
 });
 

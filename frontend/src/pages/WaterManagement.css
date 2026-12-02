@@ -127,6 +127,11 @@
   font-weight: bold;
 }
 
+.reservoir-settings { margin-bottom: 24px; }
+.reservoir-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items: end; gap: 14px; margin-top: 16px; }
+.reservoir-form label { display: grid; gap: 6px; color: #244d38; font-size: 14px; font-weight: bold; }
+.reservoir-form input, .reservoir-form select { width: 100%; min-height: 42px; padding: 8px 10px; border: 1px solid #dce5de; border-radius: 9px; background: white; }
+
 @media (prefers-reduced-motion: reduce) {
   .gauge-fill {
     transition: none;
