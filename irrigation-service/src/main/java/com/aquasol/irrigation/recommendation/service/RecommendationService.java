@@ -93,13 +93,13 @@ public class RecommendationService {
     public RecommendationResponse generate(GenerateRecommendationRequest request, Long userId, String authorization) {
         Instant now = Instant.now(clock);
         FarmServiceClient.ParcelInfo parcel = farmClient.findOwnedParcel(request.parcelId(), authorization);
-        if (parcel == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcelle introuvable ou inaccessible.");
+        if (parcel == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcelle introuvable.");
 
         SimulationServiceClient.SoilMoistureInfo soil = null;
         try {
             soil = simulationClient.getSoilMoisture(parcel.id());
             if (soil != null && !parcel.id().equals(soil.parcelId())) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Le service de sol a renvoyé une mesure pour une autre parcelle.");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Le capteur de sol a renvoyé la mesure d'une autre parcelle.");
             }
         } catch (ResponseStatusException exception) {
             if (exception.getStatusCode().value() != 404) throw exception;
@@ -112,17 +112,14 @@ public class RecommendationService {
                         .map(item -> new WeatherSnapshot(
                                 forecast.retrievedAt(), item.precipitationProbability(),
                                 item.precipitationAmountAsBigDecimal(), describe(item)))
-                        .orElse(new WeatherSnapshot(forecast.retrievedAt(), null, null, "Aucune échéance météo disponible")))
+                        .orElse(new WeatherSnapshot(forecast.retrievedAt(), null, null, "Aucune prévision disponible")))
                 .orElse(null);
 
         boolean soilValueAvailable = soil != null && Double.isFinite(soil.moisturePercent());
         SolarServiceClient.SolarAvailabilityInfo solar = solarClient == null ? null
                 : solarClient.getFarmAvailability(parcel.farmId(), authorization).orElse(null);
         ParcelCropServiceClient.ParcelCropInfo crop = cropClient == null ? null
-                : cropClient.getParcelCrops(parcel.farmId(), parcel.id(), authorization).stream()
-                        .filter(item -> "ACTIVE".equalsIgnoreCase(item.status()))
-                        .max(Comparator.comparing(item -> item.updatedAt() == null ? Instant.MIN : item.updatedAt()))
-                        .orElse(null);
+                : ParcelCropServiceClient.activeCrop(cropClient.getParcelCrops(parcel.farmId(), parcel.id(), authorization));
         WaterServiceClient.WaterAvailabilityInfo water = waterClient.getAvailability(parcel.farmId(), authorization).orElse(null);
         RecommendationDataSnapshot snapshot = new RecommendationDataSnapshot(
                 parcel.farmId(), parcel.id(), parcel.name(), parcel.areaHectares(),
@@ -148,10 +145,12 @@ public class RecommendationService {
         IrrigationRecommendation recommendation = repository.save(
                 new IrrigationRecommendation(userId, snapshot, decision, now));
         // Sol sous le seuil : l'agriculteur est aussi prevenu dans ses alertes.
+        // Seuil de la culture de la parcelle (Tomate 35 %, Olivier 20 %...), seuil general sinon.
+        RecommendationPolicyProperties cropPolicy = policy.forCrop(snapshot.cropName());
         if (alerts != null && decision.irrigationNeeded() && soilValueAvailable
-                && policy.getSoilMoistureThresholdPercent() != null) {
+                && cropPolicy.getSoilMoistureThresholdPercent() != null) {
             alerts.publishSoilTooDry(parcel.farmId(), parcel.id(), parcel.name(), soil.moisturePercent(),
-                    policy.getSoilMoistureThresholdPercent().doubleValue(),
+                    cropPolicy.getSoilMoistureThresholdPercent().doubleValue(),
                     soil.generatedAt() == null ? now : soil.generatedAt());
         }
         return RecommendationResponse.from(recommendation);
@@ -165,7 +164,7 @@ public class RecommendationService {
 
     public List<RecommendationResponse> list(Long parcelId, Long userId, String authorization) {
         if (parcelId != null && farmClient.findOwnedParcel(parcelId, authorization) == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcelle introuvable ou inaccessible.");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Parcelle introuvable.");
         }
         List<IrrigationRecommendation> recommendations = parcelId == null
                 ? repository.findByUserIdOrderByGeneratedAtDesc(userId)
@@ -196,12 +195,12 @@ public class RecommendationService {
         Integer duration = recommendation.getSuggestedDurationMinutes();
         if (duration == null || duration <= 0) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "Aucune durée validée n'est disponible pour appliquer cette recommandation.");
+                    "Cette recommandation n'a pas de durée à appliquer.");
         }
         Optional<WaterServiceClient.WaterAvailabilityInfo> water = waterClient.getAvailability(recommendation.getFarmId(), authorization);
         if (water.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
-                    "La disponibilité d'eau du réservoir associé à cette ferme ne peut pas être vérifiée.");
+                    "L'eau disponible dans la cuve de la ferme ne peut pas être vérifiée.");
         }
         WaterServiceClient.WaterAvailabilityInfo availability = water.get();
         Instant now = Instant.now(clock);
@@ -209,12 +208,12 @@ public class RecommendationService {
                 || availability.timestamp() == null || availability.timestamp().isAfter(now)
                 || availability.timestamp().plus(policy.getMaximumWaterMeasurementAge()).isBefore(now)) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
-                    "La mesure d'eau est absente, trop ancienne ou la durée de validité est mal configurée.");
+                    "La mesure d'eau est absente ou trop ancienne.");
         }
         if (recommendation.getSuggestedWaterVolumeLiters() != null
                 && availability.availableLiters() < recommendation.getSuggestedWaterVolumeLiters()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Le volume d'eau disponible est inférieur au volume recommandé.");
+                    "Pas assez d'eau pour le volume conseillé.");
         }
 
         Long irrigationId = null;
@@ -244,8 +243,8 @@ public class RecommendationService {
         return new ApplyRecommendationResponse(recommendationId, irrigationId, scheduleId,
                 recommendation.getStatus(), appliedAt, request.executionMode(),
                 request.executionMode() == ExecutionMode.IMMEDIATE
-                        ? "Irrigation démarrée après confirmation ; l'arrêt est prévu après la durée indiquée."
-                        : "Irrigation programmée après confirmation.");
+                        ? "Irrigation démarrée ; elle s'arrêtera après la durée conseillée."
+                        : "Irrigation programmée.");
     }
 
     private IrrigationRecommendation findOwned(Long id, Long userId) {
@@ -264,9 +263,9 @@ public class RecommendationService {
     }
 
     private static String describe(WeatherServiceClient.ForecastItem item) {
-        return "à " + item.forecastDateTime() + " : " + item.weatherCondition()
-                + ", probabilité de pluie " + item.precipitationProbability()
-                + " %, précipitations " + item.precipitationAmount() + " mm";
+        return item.weatherCondition() + " à "
+                + com.aquasol.irrigation.recommendation.engine.ReadableTime.of(item.forecastDateTime())
+                + ", pluie " + item.precipitationProbability() + " % (" + item.precipitationAmount() + " mm)";
     }
 
     private record WeatherSnapshot(Instant retrievedAt, Integer rainProbability, BigDecimal precipitationMm, String summary) {}

@@ -25,22 +25,26 @@ public class RecommendationEngine {
                 || facts.soilMeasurementAt() == null) {
             return insufficient("La dernière mesure d'humidité du sol est indisponible.");
         }
+        // Seuil et besoin en eau propres a la culture de la parcelle (reglages generaux si culture inconnue)
+        if (policy != null) {
+            policy = policy.forCrop(facts.cropName());
+        }
         if (policy == null || policy.getMaximumSoilMeasurementAge() == null
                 || policy.getMaximumSoilMeasurementAge().isNegative()) {
-            return insufficient("La durée maximale de validité de la mesure du sol est mal configurée.");
+            return insufficient("La durée de validité de la mesure du sol est mal configurée.");
         }
         if (facts.soilMeasurementAt().isAfter(now)
                 || facts.soilMeasurementAt().plus(policy.getMaximumSoilMeasurementAge()).isBefore(now)) {
             return insufficient("La mesure d'humidité du sol est trop ancienne ou datée dans le futur.");
         }
         if (policy.getSoilMoistureThresholdPercent() == null) {
-            return insufficient("Le seuil agronomique d'humidité n'est pas configuré ; il doit être validé par l'équipe.");
+            return insufficient("Le seuil d'humidité n'est pas configuré ; il doit être validé par l'équipe.");
         }
         if (!isPercent(facts.soilMoisturePercent()) || !isPercent(policy.getSoilMoistureThresholdPercent())) {
-            return insufficient("Les pourcentages d'humidité ou le seuil configuré sont invalides.");
+            return insufficient("L'humidité mesurée ou le seuil configuré est invalide.");
         }
         if (facts.areaHectares() == null || facts.areaHectares().signum() <= 0) {
-            return insufficient("La superficie de la parcelle est indisponible.");
+            return insufficient("La surface de la parcelle est indisponible.");
         }
 
         boolean rainfallRuleConfigured = policy.isRainfallRuleConfigured();
@@ -49,19 +53,19 @@ public class RecommendationEngine {
                 && (policy.getRainProbabilityThresholdPercent() < 0 || policy.getRainProbabilityThresholdPercent() > 100))
                 || (policy.getRainPrecipitationThresholdMm() != null
                 && policy.getRainPrecipitationThresholdMm().signum() < 0)) {
-            return insufficient("Les paramètres de fraîcheur ou de seuil météo sont invalides.");
+            return insufficient("Les réglages météo sont invalides.");
         }
         if (rainfallRuleConfigured && !isFreshForecast(facts, policy, now)) {
-            return insufficient("La prévision météo nécessaire à la règle de pluie est indisponible ou trop ancienne.");
+            return insufficient("La prévision météo est indisponible ou trop ancienne.");
         }
 
         boolean needed = facts.soilMoisturePercent().compareTo(policy.getSoilMoistureThresholdPercent()) < 0;
         String weatherContext = weatherContext(facts);
         if (!needed) {
             return new Decision(true, false, null, null,
-                    "L'humidité mesurée (" + facts.soilMoisturePercent()
-                            + " %) est au moins égale au seuil configuré ("
-                            + policy.getSoilMoistureThresholdPercent() + " %)." + weatherContext,
+                    "Humidité du sol : " + facts.soilMoisturePercent()
+                            + " %, au-dessus du seuil de "
+                            + thresholdText(policy, facts) + "." + weatherContext,
                     RecommendationStatus.READY);
         }
 
@@ -69,7 +73,7 @@ public class RecommendationEngine {
                 && facts.forecastPrecipitationProbabilityPercent() >= policy.getRainProbabilityThresholdPercent()
                 && facts.forecastPrecipitationAmountMm().compareTo(policy.getRainPrecipitationThresholdMm()) >= 0) {
             return new Decision(true, false, null, null,
-                    "L'humidité est sous le seuil, mais la prévision annonce une pluie atteignant les seuils configurés ; irrigation différée." + weatherContext,
+                    "Sol sous le seuil, mais de la pluie est prévue : irrigation différée." + weatherContext,
                     RecommendationStatus.READY);
         }
 
@@ -90,29 +94,29 @@ public class RecommendationEngine {
 
         if (volumeLiters != null) {
             if (facts.waterTankId() == null || facts.availableWaterLiters() == null || facts.waterMeasuredAt() == null) {
-                return insufficient("Le volume indicatif ne peut pas être proposé sans mesure du réservoir associé à cette ferme.");
+                return insufficient("Aucun volume ne peut être proposé sans mesure de la cuve de la ferme.");
             }
             if (policy.getMaximumWaterMeasurementAge() == null
                     || policy.getMaximumWaterMeasurementAge().isNegative()) {
-                return insufficient("La durée maximale de validité de la mesure d'eau est mal configurée.");
+                return insufficient("La durée de validité de la mesure d'eau est mal configurée.");
             }
             if (facts.waterMeasuredAt().isAfter(now)
                     || facts.waterMeasuredAt().plus(policy.getMaximumWaterMeasurementAge()).isBefore(now)) {
-                return insufficient("La mesure du réservoir est trop ancienne ou datée dans le futur.");
+                return insufficient("La mesure de la cuve est trop ancienne ou datée dans le futur.");
             }
             if (facts.availableWaterLiters() < volumeLiters) {
-                return insufficient("Le volume calculé dépasse l'eau disponible hors réserve de sécurité dans le réservoir associé.");
+                return insufficient("Le volume nécessaire dépasse l'eau disponible hors réserve.");
             }
         }
         String suggestion = volumeLiters == null
-                ? " Le volume et la durée restent non calculés tant que les paramètres hydriques validés ne sont pas configurés."
-                : " Volume indicatif : " + volumeLiters + " L."
-                + (durationMinutes == null ? " La durée reste non calculée faute de débit validé."
-                : " Durée indicative : " + durationMinutes + " min.");
+                ? " Volume et durée non calculés : réglages hydriques non configurés."
+                : " Volume conseillé : " + volumeLiters + " L."
+                + (durationMinutes == null ? " Durée non calculée : débit de pompe non configuré."
+                : " Durée conseillée : " + durationMinutes + " min.");
         return new Decision(true, true, durationMinutes, volumeLiters,
-                "L'humidité mesurée (" + facts.soilMoisturePercent()
-                        + " %) est inférieure au seuil configuré ("
-                        + policy.getSoilMoistureThresholdPercent() + " %). Une irrigation est suggérée, sans démarrage automatique."
+                "Humidité du sol : " + facts.soilMoisturePercent()
+                        + " %, sous le seuil de "
+                        + thresholdText(policy, facts) + ". Irrigation conseillée, sans démarrage automatique."
                         + suggestion + weatherContext,
                 RecommendationStatus.READY);
     }
@@ -128,44 +132,49 @@ public class RecommendationEngine {
                 && facts.forecastPrecipitationAmountMm() != null;
     }
 
+    /** "35 % (Tomate)" quand le seuil vient de la culture, sinon "30 %". */
+    private static String thresholdText(RecommendationPolicyProperties policy, RecommendationDataSnapshot facts) {
+        return policy.getSoilMoistureThresholdPercent() + " %"
+                + CropProfiles.find(facts.cropName()).map(profile -> " (" + profile.label() + ")").orElse("");
+    }
+
     private static boolean isPercent(BigDecimal value) {
         return value != null && value.signum() >= 0 && value.compareTo(new BigDecimal("100")) <= 0;
     }
 
     private static String weatherContext(RecommendationDataSnapshot facts) {
         String weather = facts.weatherAvailable()
-                ? " Prévision utilisée : " + facts.weatherSummary() + "."
-                : " Aucune prévision météo exploitable n'a été récupérée.";
+                ? " Météo : " + facts.weatherSummary() + "."
+                : " Pas de prévision météo.";
         return weather + solarContext(facts) + cropContext(facts) + waterContext(facts);
     }
 
     private static String cropContext(RecommendationDataSnapshot facts) {
         if (facts.cropName() == null) {
-            return " Aucune culture active n'est enregistrée sur cette parcelle ; aucun besoin propre à une culture n'est supposé.";
+            return " Aucune culture en cours.";
         }
-        return " Culture active : " + facts.cropName() + " (" + facts.cropStatus() + ").";
+        return " Culture : " + facts.cropName() + ".";
     }
 
     private static String waterContext(RecommendationDataSnapshot facts) {
         if (facts.waterTankId() == null || facts.availableWaterLiters() == null || facts.waterMeasuredAt() == null) {
-            return " Aucune mesure exploitable du réservoir associé n'a été récupérée.";
+            return " Pas de mesure de la cuve.";
         }
-        return " Réservoir " + facts.waterTankId() + " : " + facts.availableWaterLiters()
-                + " L disponibles hors réserve de sécurité, mesurés à " + facts.waterMeasuredAt() + ".";
+        return " Cuve " + facts.waterTankId() + " : " + Math.round(facts.availableWaterLiters())
+                + " L disponibles hors réserve (" + ReadableTime.of(facts.waterMeasuredAt()) + ").";
     }
     private static String solarContext(RecommendationDataSnapshot facts) {
         String status = facts.solarStatus() == null ? "UNAVAILABLE" : facts.solarStatus();
         if ("AVAILABLE".equals(status) && facts.solarCurrentPowerWatts() != null) {
             if (facts.solarCurrentPowerWatts() <= 0) {
-                return " Aucune production solaire instantanée n'a été mesurée au moment du calcul ; si la pompe dépend du solaire, privilégier un créneau de production, selon les contraintes agronomiques.";
+                return " Pas de production solaire en ce moment : préférez irriguer en journée.";
             }
-            return " Production solaire fraîche au moment du calcul : " + facts.solarCurrentPowerWatts()
-                    + " W. Cette valeur est un contexte de planification et ne valide pas à elle seule la puissance requise par la pompe.";
+            return " Solaire : " + facts.solarCurrentPowerWatts() + " W.";
         }
-        if ("STALE".equals(status)) return " Les relevés solaires sont périmés ; aucune disponibilité actuelle n'en est déduite.";
-        if ("PARTIAL".equals(status)) return " Les relevés solaires sont partiels ; la puissance disponible peut être incomplète.";
-        if ("NO_DATA".equals(status)) return " Aucune mesure solaire n'est disponible pour cette ferme.";
-        return " Le service solaire est indisponible ; la recommandation continue sans donnée énergétique.";
+        if ("STALE".equals(status)) return " Données solaires périmées.";
+        if ("PARTIAL".equals(status)) return " Données solaires partielles.";
+        if ("NO_DATA".equals(status)) return " Pas de donnée solaire pour cette ferme.";
+        return " Service solaire indisponible.";
     }
 
     private static Decision insufficient(String reason) {
