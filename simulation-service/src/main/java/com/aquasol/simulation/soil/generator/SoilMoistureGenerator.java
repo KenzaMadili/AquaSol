@@ -70,7 +70,15 @@ public class SoilMoistureGenerator {
      * @param irrigating true while an irrigation is running on this parcel:
      *                   moisture then rises instead of drying.
      */
-    public synchronized SoilMoistureReading generate(Long parcelId, boolean irrigating) {
+    public SoilMoistureReading generate(Long parcelId, boolean irrigating) {
+        return generate(parcelId, irrigating, null);
+    }
+
+    /**
+     * @param gainOverride remontee propre a cet arrosage (surface et culture de la parcelle),
+     *                     ou null pour la vitesse par defaut.
+     */
+    public synchronized SoilMoistureReading generate(Long parcelId, boolean irrigating, Double gainOverride) {
         if (parcelId == null) {
             throw new IllegalArgumentException("parcelId must not be null");
         }
@@ -80,7 +88,8 @@ public class SoilMoistureGenerator {
                 : Math.max(0, Duration.between(previousAt, now).toMillis() / 3_600_000d) * speed;
 
         double moisture = currentMoisture.compute(parcelId,
-                (id, previous) -> previous == null ? initialValue() : nextValue(previous, hours, irrigating));
+                (id, previous) -> previous == null ? initialValue()
+                        : nextValue(previous, hours, irrigating, gainOverride));
 
         return new SoilMoistureReading(parcelId, roundToOneDecimal(moisture), now);
     }
@@ -89,14 +98,15 @@ public class SoilMoistureGenerator {
         return INITIAL_MIN + random.nextDouble() * (INITIAL_MAX - INITIAL_MIN);
     }
 
-    private double nextValue(double previous, double hours, boolean irrigating) {
+    private double nextValue(double previous, double hours, boolean irrigating, Double gainOverride) {
         if (hours <= 0) {
             return previous; // no time has passed: nothing has changed
         }
         double variation = 0.7 + random.nextDouble() * 0.6; // +/- 30 % around the nominal rate
         if (irrigating) {
             // Water reaches the roots while the pump runs
-            return clamp(previous + irrigationGainPercentPerHour * hours * variation);
+            double gain = gainOverride != null && gainOverride > 0 ? gainOverride : irrigationGainPercentPerHour;
+            return clamp(previous + gain * hours * variation);
         }
         double change = -dryingPercentPerHour * hours * variation;
         // Rain: probability of at least one shower during the elapsed time

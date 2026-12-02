@@ -54,7 +54,8 @@ public class SoilMoistureSimulationService {
      */
     public SoilMoistureEventDTO generateAndPublish(Long parcelId) {
         boolean irrigating = irrigations != null && irrigations.isIrrigating(parcelId);
-        SoilMoistureReading reading = generator.generate(parcelId, irrigating);
+        Double gain = irrigating ? irrigations.soilGainFor(parcelId) : null;
+        SoilMoistureReading reading = generator.generate(parcelId, irrigating, gain);
         SoilMoistureEventDTO event = toEvent(reading);
 
         // Store first, so the REST API still has data if RabbitMQ is unavailable

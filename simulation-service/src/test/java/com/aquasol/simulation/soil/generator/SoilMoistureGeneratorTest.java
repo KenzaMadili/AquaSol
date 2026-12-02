@@ -85,6 +85,18 @@ class SoilMoistureGeneratorTest {
     }
 
     @Test
+    void theParcelGainSentByIrrigationReplacesTheDefaultSpeed() {
+        generator.generate(4L);
+        double before = generator.generate(4L).moisturePercent();
+
+        clock.advance(Duration.ofHours(1));
+        double after = generator.generate(4L, true, 3.0).moisturePercent();
+
+        // 3 points par heure (+/- 30 %) : entre 2,1 et 3,9 points en une heure, et non plus ~60
+        assertThat(after - before).isBetween(2.0, 4.0);
+    }
+
+    @Test
     void valuesAlwaysStayWithinBounds() {
         generator.setSpeed(180);
         for (int i = 0; i < 5_000; i++) {
