@@ -37,6 +37,12 @@ public class ActiveIrrigations {
         return parcelId != null && running.values().stream().anyMatch(command -> parcelId.equals(command.parcelId()));
     }
 
+    /** Parcelles en cours d'irrigation. */
+    public java.util.Set<Long> parcelIds() {
+        return running.values().stream().map(IrrigationCommand::parcelId)
+                .collect(java.util.stream.Collectors.toUnmodifiableSet());
+    }
+
     public int count() {
         return running.size();
     }

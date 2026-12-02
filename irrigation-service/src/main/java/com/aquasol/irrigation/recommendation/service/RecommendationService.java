@@ -37,6 +37,10 @@ public class RecommendationService {
     private final SolarServiceClient solarClient;
     private final ParcelCropServiceClient cropClient;
     private final Clock clock;
+    private com.aquasol.irrigation.service.IrrigationWaterEventPublisher alerts;
+
+    @Autowired(required = false)
+    public void setAlerts(com.aquasol.irrigation.service.IrrigationWaterEventPublisher alerts) { this.alerts = alerts; }
 
     @Autowired
     public RecommendationService(
@@ -143,6 +147,13 @@ public class RecommendationService {
         RecommendationEngine.Decision decision = engine.evaluate(snapshot, policy, now);
         IrrigationRecommendation recommendation = repository.save(
                 new IrrigationRecommendation(userId, snapshot, decision, now));
+        // Sol sous le seuil : l'agriculteur est aussi prevenu dans ses alertes.
+        if (alerts != null && decision.irrigationNeeded() && soilValueAvailable
+                && policy.getSoilMoistureThresholdPercent() != null) {
+            alerts.publishSoilTooDry(parcel.farmId(), parcel.id(), parcel.name(), soil.moisturePercent(),
+                    policy.getSoilMoistureThresholdPercent().doubleValue(),
+                    soil.generatedAt() == null ? now : soil.generatedAt());
+        }
         return RecommendationResponse.from(recommendation);
     }
 

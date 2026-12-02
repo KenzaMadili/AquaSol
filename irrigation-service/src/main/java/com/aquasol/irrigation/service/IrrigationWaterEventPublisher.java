@@ -44,6 +44,31 @@ public class IrrigationWaterEventPublisher {
         }
     }
 
+    /**
+     * Sol trop sec sur une parcelle. eventId par parcelle et par heure : le Notification Service
+     * ignore les doublons, donc l'agriculteur recoit au plus une alerte par heure et par parcelle.
+     */
+    public void publishSoilTooDry(Long farmId, Long parcelId, String parcelName, double moisturePercent,
+                                  double thresholdPercent, java.time.Instant measuredAt) {
+        try {
+            String hour = measuredAt.truncatedTo(java.time.temporal.ChronoUnit.HOURS).toString();
+            String name = parcelName == null || parcelName.isBlank() ? "parcel " + parcelId : parcelName;
+            byte[] body = mapper.writeValueAsBytes(Map.of(
+                    "eventId", "soil:" + parcelId + ":" + hour, "farmId", farmId,
+                    "sourceService", "irrigation-service", "alertType", "SOIL_TOO_DRY", "severity", "HIGH",
+                    "message", "Soil too dry on " + name + ": " + moisturePercent + " % (threshold "
+                            + thresholdPercent + " %). An irrigation recommendation is available.",
+                    "occurredAt", measuredAt.toString(),
+                    "metadata", Map.of("parcelId", parcelId.toString(),
+                            "moisturePercent", String.valueOf(moisturePercent),
+                            "thresholdPercent", String.valueOf(thresholdPercent))));
+            rabbit.send(alertsExchange, "alert.irrigation.soil_too_dry",
+                    MessageBuilder.withBody(body).setContentType(MessageProperties.CONTENT_TYPE_JSON).build());
+        } catch (Exception exception) {
+            log.error("Could not publish dry soil alert for parcel {}", parcelId, exception);
+        }
+    }
+
     /** Pompe demarree : le simulateur retire ce debit de la cuve et humidifie la parcelle. */
     public void publishPumpStarted(Irrigation irrigation, double flowLitersPerMinute) {
         try {

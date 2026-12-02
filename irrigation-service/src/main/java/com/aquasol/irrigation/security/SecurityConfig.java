@@ -36,7 +36,8 @@ public class SecurityConfig {
                                 "/api/irrigations/**",
                                 "/api/irrigation/pumps/**",
                                 "/api/irrigation/history/**",
-                                "/api/irrigation/recommendations/**"
+                                "/api/irrigation/recommendations/**",
+                                "/api/irrigation/soil/**"
                         ).hasRole("AGRICULTEUR")
                         .anyRequest().authenticated()
                 )
