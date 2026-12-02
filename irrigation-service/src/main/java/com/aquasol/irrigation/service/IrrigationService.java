@@ -25,6 +25,7 @@ public class IrrigationService {
     private final PumpStatusService pumpStatusService;
     private IrrigationWaterEventPublisher waterEventPublisher;
     private WaterServiceClient waterServiceClient;
+    private SoilEffect soilEffect;
     @Value("${alerts.irrigation.pump-flow-liters-per-minute:10}") private double pumpFlowLitersPerMinute = 10;
 
     public IrrigationService(
@@ -44,6 +45,9 @@ public class IrrigationService {
 
     @Autowired
     public void setWaterServiceClient(WaterServiceClient client) { this.waterServiceClient = client; }
+
+    @Autowired(required = false)
+    public void setSoilEffect(SoilEffect soilEffect) { this.soilEffect = soilEffect; }
 
     @Transactional
     public Irrigation startIrrigation(
@@ -89,9 +93,12 @@ public class IrrigationService {
 
         pumpStatusService.verifyStartAvailable(farmId, parcelId, userId);
 
-        Irrigation irrigation = irrigationRepository.save(
-                new Irrigation(farmId, parcelId, userId, plannedDurationMinutes)
-        );
+        Irrigation newIrrigation = new Irrigation(farmId, parcelId, userId, plannedDurationMinutes);
+        // Vitesse de remontee de l'humidite d'apres la surface et la culture (meme calcul que la recommandation)
+        if (soilEffect != null) {
+            newIrrigation.setSoilGainPercentPerHour(soilEffect.forParcel(farmId, parcelId, authorizationHeader));
+        }
+        Irrigation irrigation = irrigationRepository.save(newIrrigation);
 
         boolean started = pumpSimulator.startPump(irrigation.getId());
 

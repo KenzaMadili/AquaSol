@@ -84,13 +84,13 @@ public class IrrigationScheduleExecutionService {
             return;
         }
 
-        Irrigation irrigation = irrigationRepository.save(
-                new Irrigation(
-                        schedule.getFarmId(),
-                        schedule.getParcelId(),
-                        schedule.getUserId()
-                )
+        Irrigation newIrrigation = new Irrigation(
+                schedule.getFarmId(),
+                schedule.getParcelId(),
+                schedule.getUserId()
         );
+        newIrrigation.setSoilGainPercentPerHour(schedule.getSoilGainPercentPerHour());
+        Irrigation irrigation = irrigationRepository.save(newIrrigation);
 
         Long irrigationId = irrigation.getId();
 
