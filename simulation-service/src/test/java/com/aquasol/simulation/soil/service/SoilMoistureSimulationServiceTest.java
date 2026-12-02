@@ -10,6 +10,9 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.Random;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -86,6 +89,15 @@ class SoilMoistureSimulationServiceTest {
 
     @Test
     void irrigatedParcelIsTrackedAndItsMoistureRises() {
+        // Horloge qui avance de 5 minutes a chaque lecture : l'humidite depend du temps ecoule.
+        Clock ticking = new Clock() {
+            private Instant now = Instant.parse("2026-12-02T10:00:00Z");
+            @Override public ZoneId getZone() { return ZoneOffset.UTC; }
+            @Override public Clock withZone(ZoneId zone) { return this; }
+            @Override public Instant instant() { now = now.plusSeconds(300); return now; }
+        };
+        service = new SoilMoistureSimulationService(new SoilMoistureGenerator(ticking, new Random(42)),
+                publisher, List.of(1L, 2L, 3L));
         ActiveIrrigations irrigations = new ActiveIrrigations();
         service.setActiveIrrigations(irrigations);
         double before = service.getOrStartTracking(7L).moisturePercent();

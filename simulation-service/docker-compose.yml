@@ -30,6 +30,8 @@ services:
       WATER_TICK_INTERVAL_MS: ${WATER_TICK_INTERVAL_MS:-60000}
       WATER_STEP_MINUTES: ${WATER_STEP_MINUTES:-1}
       WATER_ACCELERATED: ${WATER_ACCELERATED:-false}
+      # Vitesse du sol : 1 = temps reel (environ 0,4 point d'humidite perdu par heure), 180 = demo acceleree
+      SIMULATION_SOIL_SPEED: ${SOIL_SPEED:-1}
     depends_on:
       rabbitmq:
         condition: service_healthy
