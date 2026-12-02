@@ -5,7 +5,7 @@ import { formatMeasure } from "../../utils/measure";
 // Unités du contrat water-service : litres et litres par heure.
 function WaterSummaryCard({ section }) {
   return (
-    <DashboardCard title="Water" icon={<DropIcon />} tone="water" section={section} link={{ to: "/water", label: "Open water management" }}>
+    <DashboardCard title="Water" icon={<DropIcon />} tone="water" section={section} link={{ to: "/water", label: "Water" }}>
       {(data) => {
         const critical = data.belowCriticalLevel === true;
         const level = Number(data.levelPercent);
@@ -16,9 +16,10 @@ function WaterSummaryCard({ section }) {
                 Critical water level
               </p>
             )}
-            <p className={`dashboard-big ${critical ? "is-critical" : ""}`}>
-              {formatMeasure(data.levelPercent, "%")}
-            </p>
+            <div className="dashboard-big-row">
+              <p className={`dashboard-big ${critical ? "is-critical" : ""}`}>{formatMeasure(data.levelPercent, "%")}</p>
+              <span className="dashboard-unit">of {formatMeasure(data.capacityLiters, "L")}</span>
+            </div>
             {Number.isFinite(level) && (
               <div
                 className={`dashboard-gauge ${critical ? "is-critical" : ""}`}
@@ -34,16 +35,14 @@ function WaterSummaryCard({ section }) {
             <dl className="dashboard-stats">
               <div>
                 <dt>In the tank</dt>
-                <dd>
-                  {formatMeasure(data.levelLiters, "L")} of {formatMeasure(data.capacityLiters, "L")}
-                </dd>
+                <dd>{formatMeasure(data.levelLiters, "L")}</dd>
               </div>
               <div>
                 <dt>Available</dt>
                 <dd>{formatMeasure(data.availableLiters, "L")}</dd>
               </div>
               <div>
-                <dt>Consumption</dt>
+                <dt>Use</dt>
                 <dd>{formatMeasure(data.consumptionLitersPerHour, "L/h")}</dd>
               </div>
             </dl>

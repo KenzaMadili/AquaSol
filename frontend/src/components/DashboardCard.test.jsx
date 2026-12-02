@@ -21,7 +21,7 @@ describe("DashboardCard", () => {
 
     expect(screen.getByRole("article", { name: "Weather" })).toBeInTheDocument();
     expect(screen.getByText("21 °C")).toBeInTheDocument();
-    expect(screen.getByText("Up to date")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Up to date" })).toBeInTheDocument(); // point vert, sans texte
     expect(screen.getByRole("link", { name: /Open weather/ })).toHaveAttribute("href", "/weather");
   });
 
@@ -56,7 +56,7 @@ describe("DashboardCard", () => {
     expect(screen.getByText("42%")).toBeInTheDocument();
     expect(screen.getByText("Partial")).toBeInTheDocument();
     expect(screen.getByText("The water tank is not linked to this farm yet.")).toBeInTheDocument();
-    expect(screen.getByText(/As of/)).toBeInTheDocument();
+    expect(screen.getByTitle(/As of/)).toBeInTheDocument();
   });
 
   it("treats a missing section as unavailable", () => {

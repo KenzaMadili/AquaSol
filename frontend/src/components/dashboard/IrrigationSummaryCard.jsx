@@ -14,7 +14,7 @@ function count(value) {
 
 function IrrigationSummaryCard({ section }) {
   return (
-    <DashboardCard title="Irrigation" icon={<SprinklerIcon />} tone="irrigation" section={section} link={{ to: "/irrigation", label: "Open irrigation" }}>
+    <DashboardCard title="Irrigation" icon={<SprinklerIcon />} tone="irrigation" section={section} link={{ to: "/irrigation", label: "Irrigation" }}>
       {(data) => (
         <>
           <dl className="dashboard-stats">

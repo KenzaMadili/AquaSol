@@ -9,7 +9,7 @@ const VISIBLE_ALERTS = 3;
 // Aucune alerte est un état normal (liste vide), pas une erreur. Les alertes CRITICAL sont mises en avant.
 function AlertsCard({ section }) {
   return (
-    <DashboardCard title="Recent alerts" icon={<BellIcon />} tone="alerts" section={section} link={{ to: "/alerts", label: "See all alerts" }}>
+    <DashboardCard title="Recent alerts" icon={<BellIcon />} tone="alerts" section={section} link={{ to: "/alerts", label: "All alerts" }}>
       {(alerts) => {
         const criticalCount = alerts.filter(isUnreadCritical).length;
         if (alerts.length === 0) return <p className="dashboard-empty">No recent alerts.</p>;

@@ -183,9 +183,9 @@ describe("Dashboard page", () => {
 
     await screen.findByText("77 %");
     expect(screen.getByRole("link", { name: /Manage parcels/ })).toHaveAttribute("href", "/farms/1");
-    expect(screen.getByRole("link", { name: /Open water management/ })).toHaveAttribute("href", "/water");
-    expect(screen.getByRole("link", { name: /Open solar energy/ })).toHaveAttribute("href", "/solar");
-    expect(screen.getByRole("link", { name: /Open weather/ })).toHaveAttribute("href", "/weather");
+    expect(screen.getByRole("link", { name: "Water" })).toHaveAttribute("href", "/water");
+    expect(screen.getByRole("link", { name: "Solar" })).toHaveAttribute("href", "/solar");
+    expect(screen.getByRole("link", { name: "Forecast" })).toHaveAttribute("href", "/weather");
   });
 
   it("summarises what needs attention, with the soil of each parcel", async () => {

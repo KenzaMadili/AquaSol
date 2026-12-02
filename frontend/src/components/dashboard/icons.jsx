@@ -8,3 +8,6 @@ export const SproutIcon = () => (<svg {...common}><path d="M12 20v-8" /><path d=
 export const SprinklerIcon = () => (<svg {...common}><path d="M12 21v-7" /><path d="M8 14h8" /><path d="M5 9c1.5-2 4-3.5 7-3.5S17.5 7 19 9" /><path d="M8 11c1-1 2.4-1.6 4-1.6s3 .6 4 1.6" /></svg>);
 export const BellIcon = () => (<svg {...common}><path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" /><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" /></svg>);
 export const PinIcon = () => (<svg {...common} width={16} height={16}><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z" /><circle cx="12" cy="9" r="2.5" /></svg>);
+export const ClockIcon = () => (<svg {...common} width={14} height={14}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></svg>);
+export const RefreshIcon = () => (<svg {...common} width={16} height={16}><path d="M21 12a9 9 0 0 1-15.5 6.3L3 16" /><path d="M3 12a9 9 0 0 1 15.5-6.3L21 8" /><path d="M21 3v5h-5M3 21v-5h5" /></svg>);
+export const ArrowIcon = () => (<svg {...common} width={14} height={14}><path d="M5 12h14M13 6l6 6-6 6" /></svg>);

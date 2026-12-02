@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { SproutIcon } from "./icons";
+import { ArrowIcon, SproutIcon } from "./icons";
 
 // Humidité du sol par parcelle (irrigation-service). Elle ne fait pas partie du résumé du dashboard-service :
 // la page la charge à part, et un échec ici n'empêche pas les autres cartes de s'afficher.
@@ -7,7 +7,7 @@ function SoilSummaryCard({ soil }) {
   const parcels = soil.parcels ?? [];
   const dry = parcels.filter((parcel) => parcel.status === "DRY").length;
   const status = soil.error ? "unavailable" : dry > 0 ? "partial" : "available";
-  const label = soil.error ? "Unavailable" : dry > 0 ? `${dry} too dry` : soil.loaded ? "OK" : "…";
+  const label = soil.error ? "Unavailable" : dry > 0 ? `${dry} too dry` : null;
 
   return (
     <article className={`dashboard-card tone-soil status-${status}`} aria-label="Soil moisture">
@@ -16,7 +16,7 @@ function SoilSummaryCard({ soil }) {
           <span className="dashboard-icon"><SproutIcon /></span>
           <h2>Soil moisture</h2>
         </div>
-        <span className="dashboard-status">{label}</span>
+        {label ? <span className="dashboard-status">{label}</span> : <span className="dashboard-live" role="img" aria-label="Up to date" title="Up to date" />}
       </header>
       <div className="dashboard-card-body">
         {!soil.loaded && !soil.error && <p className="dashboard-empty">Loading...</p>}
@@ -44,8 +44,8 @@ function SoilSummaryCard({ soil }) {
         )}
       </div>
       <footer className="dashboard-card-footer">
-        <span className="dashboard-asof">{parcels[0]?.thresholdPercent != null ? `Too dry below ${parcels[0].thresholdPercent} %` : ""}</span>
-        <Link className="dashboard-link" to="/soil">Open soil →</Link>
+        <span className="dashboard-asof">{parcels[0]?.thresholdPercent != null ? `Threshold ${parcels[0].thresholdPercent} %` : ""}</span>
+        <Link className="dashboard-link" to="/soil">Soil <ArrowIcon /></Link>
       </footer>
     </article>
   );

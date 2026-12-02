@@ -40,7 +40,7 @@ describe("Dashboard cards", () => {
 
     expect(screen.getByText("4,200 W")).toBeInTheDocument();
     expect(screen.getByText("70 Wh")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Open solar energy/ })).toHaveAttribute("href", "/solar");
+    expect(screen.getByRole("link", { name: "Solar" })).toHaveAttribute("href", "/solar");
   });
 
   it("shows the weather with its real source and dashes for missing fields", () => {
@@ -63,7 +63,7 @@ describe("Dashboard cards", () => {
     );
 
     expect(screen.getByText("18.1 °C")).toBeInTheDocument();
-    expect(screen.getByText(/Real data from WeatherAPI.com/)).toBeInTheDocument();
+    expect(screen.getByText(/WeatherAPI.com/)).toBeInTheDocument();
     expect(screen.getAllByText("—")).toHaveLength(2);
   });
 
@@ -81,7 +81,7 @@ describe("Dashboard cards", () => {
     inRouter(<AlertsCard section={{ status: "AVAILABLE", data: [] }} />);
 
     expect(screen.getByText("No recent alerts.")).toBeInTheDocument();
-    expect(screen.getByText("Up to date")).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Up to date" })).toBeInTheDocument();
   });
 
   it("puts critical alerts forward", () => {

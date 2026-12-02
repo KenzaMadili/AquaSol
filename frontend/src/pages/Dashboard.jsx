@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import AlertsCard from "../components/dashboard/AlertsCard";
-import { PinIcon } from "../components/dashboard/icons";
+import { PinIcon, RefreshIcon } from "../components/dashboard/icons";
 import IrrigationSummaryCard from "../components/dashboard/IrrigationSummaryCard";
 import SolarSummaryCard from "../components/dashboard/SolarSummaryCard";
 import WaterSummaryCard from "../components/dashboard/WaterSummaryCard";
@@ -10,7 +10,7 @@ import SoilSummaryCard from "../components/dashboard/SoilSummaryCard";
 import { getDashboard } from "../services/dashboardApi";
 import { getFarms } from "../services/farmApi";
 import { getSoilMoisture } from "../services/soilApi";
-import { formatDateTime } from "../utils/format";
+import { formatTime } from "../utils/format";
 import { isUnreadCritical } from "../utils/dashboard";
 import "./Dashboard.css";
 
@@ -134,7 +134,6 @@ function Dashboard() {
     <main className="page-content dashboard-page">
       <section className="dashboard-hero" aria-label="Farm overview">
         <div className="dashboard-hero-text">
-          <p className="page-eyebrow">Dashboard</p>
           <h1>{dashboard?.farmSummary?.name ?? "My farm"}</h1>
           {dashboard?.farmSummary && (
             <p className="dashboard-hero-meta">
@@ -148,11 +147,7 @@ function Dashboard() {
               <Link to={`/farms/${dashboard.farmSummary.id}`}>Manage parcels →</Link>
             </p>
           )}
-          {dashboard?.generatedAt && (
-            <p className="field-hint">
-              Updated {formatDateTime(dashboard.generatedAt, { withSeconds: true })} · refreshes every minute
-            </p>
-          )}
+          {dashboard?.generatedAt && <p className="dashboard-updated">Updated {formatTime(dashboard.generatedAt)}</p>}
         </div>
         <div className="dashboard-actions">
           {farms.list.length > 1 && (
@@ -173,7 +168,7 @@ function Dashboard() {
             onClick={() => setRefreshKey((key) => key + 1)}
             disabled={loading}
           >
-            {loading ? "Refreshing..." : "Refresh"}
+            <RefreshIcon /> {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
         {dashboard && (
@@ -216,8 +211,7 @@ function Dashboard() {
         <>
           {incomplete > 0 && (
             <p className="dashboard-notice">
-              {incomplete === 1 ? "1 section is" : `${incomplete} sections are`} incomplete or unavailable. The
-              other information is shown normally.
+              {incomplete === 1 ? "1 section is" : `${incomplete} sections are`} incomplete or unavailable.
             </p>
           )}
           <div className="dashboard-grid">
