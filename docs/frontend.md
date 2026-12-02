@@ -6,7 +6,9 @@ Dossier : `frontend/`.
 ## Lancer en local
 
 1. Démarrer les services nécessaires (chacun avec son fichier `.env`, jamais commité), avec `docker compose up -d`
-   dans leur dossier. Tous doivent utiliser **le même `JWT_SECRET`** que le User Service.
+   dans leur dossier. Tous doivent utiliser **exactement le même `JWT_SECRET`** que le User Service. La gateway
+   valide le JWT à l'entrée, puis le Water Service le valide à nouveau; un secret différent au Water Service
+   produit un 401 vide sur les endpoints protégés.
 
    | Service | Port | Nécessaire pour |
    |---------|------|-----------------|

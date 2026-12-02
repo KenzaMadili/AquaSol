@@ -37,8 +37,7 @@ function ProfileForm({ profile, onUpdated }) {
 
   return (
     <form className="profile-form" onSubmit={handleSubmit} noValidate>
-      <h2>Personal information</h2>
-      <p className="form-hint">Your email address can only be changed by an administrator.</p>
+      <h2>Name</h2>
 
       <div className="form-row">
         <div className="form-field">

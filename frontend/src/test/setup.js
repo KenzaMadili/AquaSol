@@ -1,5 +1,8 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup } from "@testing-library/react";
+import { cleanup, configure } from "@testing-library/react";
+
+// Machines plus lentes (et CI) : on laisse 5 s aux findBy* au lieu de 1 s, sinon des tests échouent au hasard.
+configure({ asyncUtilTimeout: 5000 });
 import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { server } from "./server";
 

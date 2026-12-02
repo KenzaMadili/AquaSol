@@ -18,6 +18,7 @@ public class WeatherSimulationService {
 
     private final WeatherGenerator weatherGenerator;
     private final WeatherEventPublisher eventPublisher;
+    private volatile WeatherEventDTO latest;
 
     @Value("${simulation.weather.enabled:true}")
     private boolean simulationEnabled;
@@ -43,9 +44,12 @@ public class WeatherSimulationService {
                 data.generatedAt()
         );
 
+        latest = event;
         eventPublisher.publish(event);
         return event;
     }
+
+    public WeatherEventDTO latest() { return latest; }
 
     /**
      * Runs repeatedly while enabled. Interval is configurable in application.yml.

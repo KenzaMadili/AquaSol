@@ -31,6 +31,7 @@ public class SecurityConfig {
                         // d exploitation (le Farm Service lui refuse /api/farms) : il n y accede pas.
                         // Aucune creation par l API : les alertes naissent des evenements RabbitMQ.
                         .requestMatchers(HttpMethod.GET, "/api/alerts", "/api/alerts/**").hasRole("AGRICULTEUR")
+                        .requestMatchers(HttpMethod.PATCH, "/api/alerts/*/status").hasRole("AGRICULTEUR")
                         .anyRequest().denyAll())
                 // Pas de token ou token invalide -> 401 (et non 403)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

@@ -2,6 +2,7 @@ package com.aquasol.notification.alert;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -220,6 +221,33 @@ class AlertApiTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/alerts")
                         .header("Authorization", farmerToken())
                         .contentType("application/json").content("{}"))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void ownerCanMarkAlertAsReadAndChangeIsPersisted() throws Exception {
+        farms.farmIds = List.of(5L);
+        Alert alert = repository.save(new Alert("status-event", 5L, "water-service",
+                AlertType.WATER_LEVEL_CRITICAL, AlertSeverity.WARNING, "Niveau bas",
+                Instant.parse("2026-11-20T10:00:00Z"), null));
+
+        mockMvc.perform(patch("/api/alerts/{id}/status", alert.getId()).header("Authorization", farmerToken())
+                        .contentType("application/json").content("{\"status\":\"READ\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("READ"));
+
+        assertThat(repository.findById(alert.getId()).orElseThrow().getStatus()).isEqualTo(AlertStatus.READ);
+    }
+
+    @Test
+    void cannotChangeAlertStatusForAnotherFarm() throws Exception {
+        farms.farmIds = List.of(5L);
+        Alert alert = repository.save(new Alert("foreign-status-event", 6L, "water-service",
+                AlertType.WATER_LEVEL_CRITICAL, AlertSeverity.WARNING, "Niveau bas",
+                Instant.parse("2026-11-20T10:00:00Z"), null));
+
+        mockMvc.perform(patch("/api/alerts/{id}/status", alert.getId()).header("Authorization", farmerToken())
+                        .contentType("application/json").content("{\"status\":\"READ\"}"))
                 .andExpect(status().isForbidden());
     }
 }

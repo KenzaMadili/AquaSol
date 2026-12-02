@@ -25,6 +25,10 @@ function mockFarmApi({ parcels = PARCELS } = {}) {
     http.get("/api/farms/1/parcels/:parcelId/crops", ({ params }) =>
       HttpResponse.json(params.parcelId === "10" ? CROPS_P1 : []),
     ),
+    http.get("/api/irrigation/soil", () => HttpResponse.json([
+      { parcelId: 10, parcelName: "P1", moisturePercent: 18.5, thresholdPercent: 30, status: "DRY" },
+      { parcelId: 11, parcelName: "P2", moisturePercent: 41, thresholdPercent: 30, status: "OK" },
+    ])),
   );
 }
 
@@ -51,9 +55,11 @@ describe("Farm details — display", () => {
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
     expect(screen.getByText("Nord · 4 ha")).toBeInTheDocument();
     expect(await screen.findByText(/Tomate/)).toBeInTheDocument();
-    expect(screen.getByText(/harvest expected 1 Jul 2026/)).toBeInTheDocument();
-    expect(screen.getByText("Past crops: Blé")).toBeInTheDocument();
-    expect(await screen.findByText("No crop yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Expected harvest:\s*1 Jul 2026/)).toBeInTheDocument();
+    // Les cultures récoltées sont maintenant listées dans « Crop history ».
+    expect(screen.getByRole("heading", { name: "Crop history" })).toBeInTheDocument();
+    expect(screen.getByText("Blé")).toBeInTheDocument();
+    expect(await screen.findByText("No active crop.")).toBeInTheDocument(); // P2 n'a aucune culture en cours
   });
 
   it("shows a message when the farm has no parcel", async () => {
@@ -201,5 +207,16 @@ describe("Farm details — parcel management", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Suppression impossible");
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
+  });
+});
+
+describe("Farm details — irrigation shortcuts", () => {
+  it("shows the soil moisture of each parcel and links to its irrigation", async () => {
+    mockFarmApi();
+    renderFarmDetails();
+
+    expect(await screen.findByText(/18.5 % · needs water/)).toBeInTheDocument();
+    expect(screen.getByText(/41 %/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Irrigate P1" })).toHaveAttribute("href", "/irrigation?farmId=1&parcelId=10");
   });
 });

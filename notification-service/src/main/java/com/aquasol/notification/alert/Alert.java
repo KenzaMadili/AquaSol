@@ -90,4 +90,6 @@ public class Alert {
     public Instant getCreatedAt() { return createdAt; }
     public AlertStatus getStatus() { return status; }
     public String getMetadata() { return metadata; }
+
+    public void setStatus(AlertStatus status) { this.status = status; }
 }

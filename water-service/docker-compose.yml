@@ -8,7 +8,7 @@ services:
       POSTGRES_USER: ${DB_USER:-water}
       POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, copiez .env.example vers .env}
     ports:
-      - "5435:5432"
+      - "5438:5432"
     volumes:
       - water-db-data:/var/lib/postgresql/data
     healthcheck:
@@ -28,10 +28,19 @@ services:
       DB_USER: ${DB_USER:-water}
       DB_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant, copiez .env.example vers .env}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant, demandez-le a Kenza en prive}
+      FARM_SERVICE_URL: ${FARM_SERVICE_URL:-http://host.docker.internal:8082}
+      SIMULATION_SERVICE_URL: ${SIMULATION_SERVICE_URL:-http://host.docker.internal:8087}
       RABBITMQ_HOST: host.docker.internal
       RABBITMQ_PORT: 5672
       RABBITMQ_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      WATER_ALERT_LOW_LEVEL_PERCENT: ${WATER_ALERT_LOW_LEVEL_PERCENT:-40}
+      WATER_ALERT_CRITICAL_LEVEL_PERCENT: ${WATER_ALERT_CRITICAL_LEVEL_PERCENT:-30}
+      WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:-900}
+      WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE: ${WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE:-10}
+      WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER: ${WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER:-1.5}
+      WATER_ALERT_SENSOR_STALE_AFTER: ${WATER_ALERT_SENSOR_STALE_AFTER:-PT15M}
+      WATER_ALERT_SENSOR_SCAN_INTERVAL_MS: ${WATER_ALERT_SENSOR_SCAN_INTERVAL_MS:-300000}
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:

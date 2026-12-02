@@ -11,6 +11,7 @@ import java.time.Instant;
 
 import com.aquasol.water.measurement.WaterMeasurement;
 import com.aquasol.water.measurement.WaterMeasurementRepository;
+import com.aquasol.water.reservoir.WaterReservoirRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -25,6 +26,8 @@ class WaterIngestServiceTest {
 
     @Mock
     private WaterMeasurementRepository repository;
+    @Mock
+    private WaterReservoirRepository reservoirs;
     @InjectMocks
     private WaterIngestService service;
 
@@ -35,6 +38,7 @@ class WaterIngestServiceTest {
     @Test
     void savesValidMeasurement() {
         when(repository.existsByTankIdAndRecordedAt("tank-1", T)).thenReturn(false);
+        when(reservoirs.findByTankId("tank-1")).thenReturn(java.util.Optional.empty());
 
         assertThat(service.ingest(valid())).isTrue();
 

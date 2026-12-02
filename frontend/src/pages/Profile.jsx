@@ -15,7 +15,7 @@ function formatDate(value) {
   if (Number.isNaN(date.getTime())) return "—";
   return date.toLocaleDateString("en-GB", {
     day: "numeric",
-    month: "long",
+    month: "short",
     year: "numeric",
   });
 }
@@ -49,65 +49,33 @@ function Profile() {
   }, []);
 
   return (
-    <main className="profile-content">
-      <p className="profile-eyebrow">ACCOUNT</p>
-      <h1>My profile</h1>
+    <main className="page-content profile-page">
+      <section className="page-hero profile-hero" aria-label="Profile overview">
+        {profile ? (
+          <div className="profile-identity">
+            <div className="profile-avatar" aria-hidden="true">{getInitials(profile)}</div>
+            <div>
+              <h1 id="profile-name">{profile.firstName} {profile.lastName}</h1>
+              <p className="profile-chips">
+                <span>{profile.email}</span>
+                <span>{ROLE_LABELS[profile.role] ?? profile.role}</span>
+                <span>Since {formatDate(profile.createdAt)}</span>
+              </p>
+            </div>
+          </div>
+        ) : (
+          <h1>My profile</h1>
+        )}
+      </section>
 
-      {loading && (
-        <p className="profile-status" role="status">
-          Loading your profile...
-        </p>
-      )}
-
-      {error && (
-        <div className="profile-error" role="alert">
-          {error}
-        </div>
-      )}
+      {loading && <p className="page-status" role="status">Loading your profile...</p>}
+      {error && <div className="profile-error" role="alert">{error}</div>}
 
       {profile && (
-        <>
-          <section className="profile-card" aria-labelledby="profile-name">
-            <div className="profile-identity">
-              <div className="profile-avatar" aria-hidden="true">
-                {getInitials(profile)}
-              </div>
-              <div>
-                <h2 id="profile-name">
-                  {profile.firstName} {profile.lastName}
-                </h2>
-                <p className="profile-email">{profile.email}</p>
-              </div>
-            </div>
-
-            <dl className="profile-details">
-              <div>
-                <dt>Role</dt>
-                <dd>
-                  <span className="role-badge">
-                    {ROLE_LABELS[profile.role] ?? profile.role}
-                  </span>
-                </dd>
-              </div>
-              <div>
-                <dt>Account status</dt>
-                <dd>{profile.active ? "Active" : "Inactive"}</dd>
-              </div>
-              <div>
-                <dt>Member since</dt>
-                <dd>{formatDate(profile.createdAt)}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <section className="profile-card profile-section">
-            <ProfileForm profile={profile} onUpdated={setProfile} />
-          </section>
-
-          <section className="profile-card profile-section">
-            <PasswordForm />
-          </section>
-        </>
+        <div className="profile-grid">
+          <section className="profile-card"><ProfileForm profile={profile} onUpdated={setProfile} /></section>
+          <section className="profile-card"><PasswordForm /></section>
+        </div>
       )}
     </main>
   );

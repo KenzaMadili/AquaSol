@@ -34,3 +34,13 @@ export function isAuthenticated() {
     return false;
   }
 }
+
+
+
+// Page d'accueil selon le rôle : le Dashboard pour l'agriculteur, l'administration pour l'admin.
+export function homePath() {
+  const role = getRole();
+  if (role === "AGRICULTEUR") return "/dashboard";
+  if (role === "ADMIN") return "/admin";
+  return "/profile";
+}

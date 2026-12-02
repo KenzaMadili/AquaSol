@@ -54,6 +54,7 @@
 
 .app-nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-right: auto;
 }
@@ -152,3 +153,16 @@
     width: 100%;
   }
 }
+
+/* En-tête vert commun à toutes les pages (même couleur partout) */
+.page-hero {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 1.5rem;
+  margin-bottom: 1.1rem; padding: 1.5rem 1.8rem; border-radius: 22px; color: #fff;
+  background:
+    radial-gradient(circle at 95% -10%, rgba(255, 220, 120, 0.28), transparent 38%),
+    linear-gradient(135deg, #0d4f37 0%, #13704c 55%, #1f8f63 100%);
+  box-shadow: 0 16px 36px rgba(13, 79, 55, 0.25);
+}
+.page-content .page-hero h1 { margin: 0; color: #fff; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.page-hero-button { padding: 0.55rem 1.15rem; border: 0; border-radius: 999px; background: #fff; color: #13704c; font: inherit; font-weight: 700; cursor: pointer; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12); }
+.page-hero-button:disabled { opacity: 0.6; cursor: default; }

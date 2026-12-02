@@ -105,9 +105,15 @@ public class DashboardService {
 
         // Tous les appels partent en meme temps (une seule attente, pas une somme d attentes).
         CompletableFuture<Outcome<List<ParcelDTO>>> parcelsCall = async(() -> farmClient.parcels(authorization, farmId));
-        CompletableFuture<Outcome<WaterLevelDTO>> levelCall = async(() -> waterClient.level(authorization));
-        CompletableFuture<Outcome<WaterAvailabilityDTO>> availabilityCall =
-                async(() -> waterClient.availability(authorization));
+        // Eau : d'abord la cuve rattachee a la ferme ; sans cuve rattachee, on garde l'ancien comportement
+        // (cuve de la mesure la plus recente, section PARTIAL "TANK_NOT_FARM_SCOPED").
+        CompletableFuture<String> farmTankCall = async(() -> waterClient.reservoirs(authorization, farmId))
+                .thenApply(DashboardService::firstTank);
+        CompletableFuture<Outcome<WaterLevelDTO>> levelCall = farmTankCall.thenCompose(tank ->
+                async(() -> tank == null ? waterClient.level(authorization) : waterClient.level(authorization, tank)));
+        CompletableFuture<Outcome<WaterAvailabilityDTO>> availabilityCall = farmTankCall.thenCompose(tank ->
+                async(() -> tank == null ? waterClient.availability(authorization)
+                        : waterClient.availability(authorization, tank)));
         Instant now = clock.instant();
         CompletableFuture<Section<SolarSummaryDTO>> solarCall = solarSectionAsync(authorization, farmId, now);
         CompletableFuture<Outcome<WeatherCurrentDTO>> weatherCall =
@@ -116,7 +122,8 @@ public class DashboardService {
                 async(() -> alertsClient.recent(authorization, farmId, settings.alertsLimit()));
         CompletableFuture<Section<IrrigationSummaryDTO>> irrigationCall = irrigationSectionAsync(authorization, farmId);
         Section<List<ParcelSummaryDTO>> parcels = parcelsSection(parcelsCall.join());
-        Section<WaterSummaryDTO> water = waterSection(levelCall.join(), availabilityCall.join(), now);
+        Section<WaterSummaryDTO> water = waterSection(levelCall.join(), availabilityCall.join(), now,
+                farmTankCall.join() != null);
         Section<SolarSummaryDTO> solar = solarCall.join();
         Section<WeatherSummaryDTO> weather = weatherSection(weatherCall.join(), now);
         Section<IrrigationSummaryDTO> irrigation = irrigationCall.join();
@@ -176,8 +183,17 @@ public class DashboardService {
         return Section.available(parcels, null);
     }
 
+    private static String firstTank(Outcome<java.util.List<com.aquasol.dashboard.client.WaterReservoirDTO>> outcome) {
+        if (outcome == null || !outcome.ok() || outcome.value() == null) return null;
+        return outcome.value().stream().filter(Objects::nonNull)
+                .map(com.aquasol.dashboard.client.WaterReservoirDTO::tankId)
+                .filter(tank -> tank != null && !tank.isBlank())
+                .sorted().findFirst().orElse(null);
+    }
+
     private Section<WaterSummaryDTO> waterSection(Outcome<WaterLevelDTO> level,
-                                                  Outcome<WaterAvailabilityDTO> availability, Instant now) {
+                                                  Outcome<WaterAvailabilityDTO> availability, Instant now,
+                                                  boolean farmScoped) {
         if (!level.ok() || level.value() == null) {
             return failure(level);
         }
@@ -187,17 +203,18 @@ public class DashboardService {
                 l.capacityLiters(), l.criticalLevelPercent(), l.belowCriticalLevel(),
                 a == null ? null : a.availableLiters(), a == null ? null : a.consumptionLitersPerHour());
         Instant asOf = oldest(l.timestamp(), a == null ? null : a.timestamp());
+        String scope = farmScoped ? "" : "_AND_TANK_NOT_FARM_SCOPED";
         if (a == null) {
             String reason = availability.kind() == Outcome.Kind.NOT_FOUND || availability.ok()
-                    ? "AVAILABILITY_NO_DATA_AND_TANK_NOT_FARM_SCOPED"
-                    : "AVAILABILITY_" + availability.kind().name() + "_AND_TANK_NOT_FARM_SCOPED";
+                    ? "AVAILABILITY_NO_DATA" + scope
+                    : "AVAILABILITY_" + availability.kind().name() + scope;
             return Section.partial(data, asOf, reason);
         }
         if (isStale(asOf, now, settings.staleWaterMinutes())) {
-            return Section.stale(data, asOf, "OLDER_THAN_" + settings.staleWaterMinutes()
-                    + "_MINUTES_AND_TANK_NOT_FARM_SCOPED");
+            return Section.stale(data, asOf, "OLDER_THAN_" + settings.staleWaterMinutes() + "_MINUTES" + scope);
         }
-        return Section.partial(data, asOf, "TANK_NOT_FARM_SCOPED");
+        // Cuve rattachee a la ferme : la donnee est complete.
+        return farmScoped ? Section.available(data, asOf) : Section.partial(data, asOf, "TANK_NOT_FARM_SCOPED");
     }
 
     private CompletableFuture<Section<SolarSummaryDTO>> solarSectionAsync(String authorization, long farmId,

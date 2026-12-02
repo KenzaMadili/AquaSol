@@ -120,8 +120,8 @@ class DashboardServiceTest {
     private void stubAllHealthy() {
         when(farmClient.farms(AUTH)).thenReturn(List.of(farm(5)));
         when(farmClient.parcels(AUTH, 5)).thenReturn(List.of(new ParcelDTO(1L, "Parcelle 1", new BigDecimal("3.2"))));
-        when(waterClient.level(AUTH)).thenReturn(level(RECENT));
-        when(waterClient.availability(AUTH)).thenReturn(availability(RECENT));
+        org.mockito.Mockito.lenient().when(waterClient.level(AUTH)).thenReturn(level(RECENT));
+        org.mockito.Mockito.lenient().when(waterClient.availability(AUTH)).thenReturn(availability(RECENT));
         when(solarClient.installations(AUTH)).thenReturn(List.of(new SolarInstallationDTO("solar-system-1", 5L, RECENT)));
         when(solarClient.production(AUTH, "solar-system-1")).thenReturn(production(RECENT));
         when(weatherClient.current(AUTH, 5)).thenReturn(weather(RECENT));
@@ -136,6 +136,31 @@ class DashboardServiceTest {
     }
 
     // ---------------------------------------------------------------- agregation
+
+    @Test
+    void waterIsCompleteWhenTheTankIsLinkedToTheFarm() {
+        stubAllHealthy();
+        when(waterClient.reservoirs(AUTH, 5)).thenReturn(List.of(
+                new com.aquasol.dashboard.client.WaterReservoirDTO("tank-1", 5L)));
+        when(waterClient.level(AUTH, "tank-1")).thenReturn(level(RECENT));
+        when(waterClient.availability(AUTH, "tank-1")).thenReturn(availability(RECENT));
+
+        DashboardResponseDTO r = service().build(AUTH, null);
+
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.waterSummary().reason()).isNull();
+        assertThat(r.waterSummary().data().availableLiters()).isEqualTo(380.0);
+    }
+
+    @Test
+    void waterStaysPartialWhileNoTankIsLinkedToTheFarm() {
+        stubAllHealthy(); // aucune cuve rattachee : le faux client renvoie une liste vide
+
+        DashboardResponseDTO r = service().build(AUTH, null);
+
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.PARTIAL);
+        assertThat(r.waterSummary().reason()).isEqualTo("TANK_NOT_FARM_SCOPED");
+    }
 
     @Test
     void aggregatesEverySourceIntoOneResponse() {

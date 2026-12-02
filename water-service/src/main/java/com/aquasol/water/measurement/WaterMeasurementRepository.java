@@ -13,6 +13,8 @@ public interface WaterMeasurementRepository extends JpaRepository<WaterMeasureme
 
     Optional<WaterMeasurement> findFirstByTankIdOrderByRecordedAtDesc(String tankId);
 
+    Optional<WaterMeasurement> findFirstByTankIdAndRecordedAtBeforeOrderByRecordedAtDesc(String tankId, Instant recordedAt);
+
     boolean existsByTankIdAndRecordedAt(String tankId, Instant recordedAt);
 
     /** Nombre de mesures de la periode (pour echantillonner l'historique). */

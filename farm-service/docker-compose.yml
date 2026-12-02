@@ -26,6 +26,15 @@ services:
       DB_USER: "${DB_USER:-farm}"
       DB_PASSWORD: "${DB_PASSWORD:?DB_PASSWORD manquant, copiez .env.example vers .env}"
       JWT_SECRET: "${JWT_SECRET:?JWT_SECRET manquant, demandez-le a Kenza en message prive}"
+      RABBITMQ_HOST: "${RABBITMQ_HOST:-host.docker.internal}"
+      RABBITMQ_PORT: "${RABBITMQ_PORT:-5672}"
+      RABBITMQ_USER: "${RABBITMQ_USER:-guest}"
+      RABBITMQ_PASSWORD: "${RABBITMQ_PASSWORD:-guest}"
+      FARM_ALERT_HARVEST_APPROACHING_DAYS: "${FARM_ALERT_HARVEST_APPROACHING_DAYS:-7}"
+      FARM_ALERT_MIN_AVAILABLE_AREA_HECTARES: "${FARM_ALERT_MIN_AVAILABLE_AREA_HECTARES:-1}"
+      FARM_ALERT_SCAN_INTERVAL_MS: "${FARM_ALERT_SCAN_INTERVAL_MS:-1800000}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     depends_on:
       farm-db:
         condition: service_healthy

@@ -32,7 +32,7 @@ public class SolarMeasurement {
     private double value;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "measurement_type", nullable = false, length = 12)
+    @Column(name = "measurement_type", nullable = false, length = 16)
     private MeasurementType measurementType;
 
     @Column(nullable = false, length = 8)

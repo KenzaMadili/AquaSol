@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
 import SolarProductionChart from "./SolarProductionChart";
 
-// Une matinée simulée : 0 W au lever du soleil, puis production croissante.
+// Une matinée : 0 W au lever du soleil, puis production croissante.
 const points = [0, 1200, 2600, 3900].map((value, index) => ({
   measurementId: `POWER-${index}`,
   value,
@@ -15,12 +15,12 @@ describe("SolarProductionChart", () => {
     const { container } = render(<SolarProductionChart points={points} unit="W" />);
 
     expect(screen.getByRole("figure", { name: "Solar power over time" })).toBeInTheDocument();
-    expect(container.querySelector(".recharts-line-curve")).not.toBeNull();
+    expect(container.querySelector(".recharts-area-curve")).not.toBeNull();
   });
 
   it("labels the chart with the unit returned by the backend", () => {
     render(<SolarProductionChart points={points} unit="kW" />);
 
-    expect(screen.getByText("Power (kW)")).toBeInTheDocument();
+    expect(screen.getByText(/Power \(kW\)/)).toBeInTheDocument();
   });
 });
