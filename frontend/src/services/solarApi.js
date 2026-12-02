@@ -55,12 +55,13 @@ export function getSolarAvailability(installationId, { from, to } = {}) {
 // Une seule page d'historique (mesures POWER et ENERGY mélangées).
 export function getSolarHistoryPage(
     installationId,
-    { from, to, page = 0, size = HISTORY_PAGE_SIZE, sort = "measuredAt,desc" } = {},
+    { from, to, type, page = 0, size = HISTORY_PAGE_SIZE, sort = "measuredAt,desc" } = {},
 ) {
   return apiRequest(
       withQuery(`${installationPath(installationId)}/history`, {
         from,
         to,
+        type,
         page,
         size,
         sort,
@@ -69,14 +70,15 @@ export function getSolarHistoryPage(
 }
 
 // Charge plusieurs pages, les plus récentes d'abord, puis renvoie l'ordre chronologique.
-export async function getSolarHistory(installationId, { from, to } = {}) {
+// type (POWER, ENERGY…) limite aux mesures utiles : 24 h de puissance = 1440 points au lieu de 5760.
+export async function getSolarHistory(installationId, { from, to, type } = {}) {
   const byId = new Map();
   let page = 0;
   let totalPages = 1;
   let totalElements = 0;
 
   while (page < totalPages && page < MAX_HISTORY_PAGES) {
-    const result = await getSolarHistoryPage(installationId, { from, to, page });
+    const result = await getSolarHistoryPage(installationId, { from, to, type, page });
     result.measurements.forEach((item) => byId.set(item.measurementId, item));
     totalPages = result.totalPages;
     totalElements = result.totalElements;

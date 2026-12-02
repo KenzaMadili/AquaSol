@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
@@ -13,18 +13,19 @@ const installations = [{ installationId: "solar-system-1", farmId: 1, firstSeenA
 const production = {
   installationId: "solar-system-1",
   currentPower: 4820.5,
-  energyProduced: 1205.1,
+  energyProduced: 80.3,
   powerUnit: "W",
   energyUnit: "Wh",
   measuredAt: "2026-11-22T12:00:00Z",
+  dataStatus: "AVAILABLE",
 };
 
 const availability = {
   installationId: "solar-system-1",
   producedEnergy: 24000,
-  consumedEnergy: null,
-  storedEnergy: null,
-  availableEnergy: null,
+  consumedEnergy: 150,
+  storedEnergy: 18000,
+  availableEnergy: 18000,
   unit: "Wh",
   periodStart: "2026-11-21T12:00:00Z",
   periodEnd: "2026-11-22T12:00:00Z",
@@ -42,12 +43,7 @@ function point(minutesBefore, type, value) {
   };
 }
 
-const measurements = [
-  point(15, "POWER", 3000),
-  point(15, "ENERGY", 750),
-  point(0, "POWER", 3500),
-  point(0, "ENERGY", 875),
-];
+const measurements = [point(1, "POWER", 3000), point(0, "POWER", 3500)];
 
 // Le backend renvoie les mesures de la plus récente à la plus ancienne (sort=measuredAt,desc).
 function historyPage(items) {
@@ -85,27 +81,54 @@ function mockSolarApi({
 }
 
 describe("SolarEnergy page", () => {
-  it("shows production, availability and history from the APIs", async () => {
+  // Seule l'horloge est figée (à midi) : les promesses et MSW restent réels.
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOON);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  it("shows the figures and the power curve of the last 24 hours", async () => {
     let availabilityParams;
-    mockSolarApi({ onAvailability: (params) => (availabilityParams = params) });
+    let historyParams;
+    mockSolarApi({
+      onAvailability: (params) => (availabilityParams = params),
+      onHistory: (params) => (historyParams = params),
+    });
 
     render(<SolarEnergy />);
 
     expect(await screen.findByText("4,820.5 W")).toBeInTheDocument();
-    expect(await screen.findByText("24,000 Wh")).toBeInTheDocument();
-    expect(screen.getByText(/Not calculable/)).toBeInTheDocument();
-    expect(screen.getByRole("figure", { name: "Solar power over time" })).toBeInTheDocument();
-    expect(screen.getByRole("table", { name: "Solar measurement history" })).toBeInTheDocument();
-    expect(screen.getByText("3,500 W")).toBeInTheDocument();
-    expect(screen.getByText("875 Wh")).toBeInTheDocument();
+    expect(await screen.findByText("24 kWh")).toBeInTheDocument();
+    expect(screen.getByText("18 kWh")).toBeInTheDocument();
+    expect(screen.getByText("150 Wh")).toBeInTheDocument();
+    expect(screen.getByText("Live")).toBeInTheDocument();
+    expect(await screen.findByRole("figure", { name: "Solar power over time" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "24 h" })).toHaveAttribute("aria-pressed", "true");
-    // La période se compte depuis la dernière mesure, pas depuis l'horloge réelle.
-    expect(availabilityParams.get("to")).toBe(production.measuredAt); // la date du backend, sans conversion
+    // Temps réel : la période se compte depuis maintenant, et seules les mesures de puissance sont chargées.
+    expect(availabilityParams.get("to")).toBe("2026-11-22T12:00:00.000Z");
     expect(availabilityParams.get("from")).toBe("2026-11-21T12:00:00.000Z");
+    expect(historyParams.get("type")).toBe("POWER");
   });
 
-  it("lists the installations returned by the backend", async () => {
-    mockSolarApi();
+  it("warns when the last reading is old", async () => {
+    mockSolarApi({ productionResponse: () => HttpResponse.json({ ...production, dataStatus: "STALE" }) });
+
+    render(<SolarEnergy />);
+
+    expect(await screen.findByText(/No reading since/)).toBeInTheDocument();
+  });
+
+  it("says when there is no sun", async () => {
+    mockSolarApi({ productionResponse: () => HttpResponse.json({ ...production, currentPower: 0 }) });
+
+    render(<SolarEnergy />);
+
+    expect(await screen.findByText("No sun right now")).toBeInTheDocument();
+  });
+
+  it("shows the installation selector only when there are several installations", async () => {
+    mockSolarApi({ installationList: [...installations, { installationId: "solar-system-2", farmId: 1 }] });
 
     render(<SolarEnergy />);
 
@@ -160,54 +183,38 @@ describe("SolarEnergy page", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(/do not have permission/);
   });
 
-  it("refreshes the data and reloads the period from the new measurement", async () => {
+  it("refreshes the latest reading and the period", async () => {
     let calls = 0;
     const historyCalls = [];
     mockSolarApi({
       productionResponse: () => {
         calls += 1;
-        return HttpResponse.json(
-          calls === 1
-            ? production
-            : { ...production, currentPower: 2500, measuredAt: "2026-11-22T12:15:00Z" },
-        );
+        return HttpResponse.json(calls === 1 ? production : { ...production, currentPower: 2500 });
       },
-      onHistory: (params) => historyCalls.push(params.get("to")),
+      onHistory: () => historyCalls.push(calls),
     });
     const user = userEvent.setup();
 
     render(<SolarEnergy />);
     await screen.findByText("4,820.5 W");
+    await waitFor(() => expect(historyCalls).toHaveLength(1));
     await user.click(screen.getByRole("button", { name: "Refresh" }));
 
     expect(await screen.findByText("2,500 W")).toBeInTheDocument();
-    await waitFor(() => expect(historyCalls).toContain("2026-11-22T12:15:00Z"));
+    await waitFor(() => expect(historyCalls).toHaveLength(2));
   });
 
-  it("reloads the history when another period is chosen", async () => {
+  it("reloads the curve when another period is chosen", async () => {
     const fromValues = [];
     mockSolarApi({ onHistory: (params) => fromValues.push(params.get("from")) });
     const user = userEvent.setup();
 
     render(<SolarEnergy />);
-    await screen.findByRole("table", { name: "Solar measurement history" });
+    await screen.findByRole("figure", { name: "Solar power over time" });
     await user.click(screen.getByRole("button", { name: "6 h" }));
 
     await waitFor(() => expect(fromValues).toContain("2026-11-22T06:00:00.000Z"));
     expect(screen.getByRole("button", { name: "6 h" })).toHaveAttribute("aria-pressed", "true");
-  });
-
-  it("keeps the backend precision for the end of the period", async () => {
-    let historyParams;
-    mockSolarApi({
-      productionResponse: () =>
-        HttpResponse.json({ ...production, measuredAt: "2026-11-22T12:00:00.345678Z" }),
-      onHistory: (params) => (historyParams = params),
-    });
-
-    render(<SolarEnergy />);
-
-    // Une conversion en Date JS donnerait ".345Z", soit une borne juste avant la dernière mesure.
-    await waitFor(() => expect(historyParams.get("to")).toBe("2026-11-22T12:00:00.345678Z"));
+    expect(screen.getByText("Produced · 6 h")).toBeInTheDocument();
   });
 });
