@@ -1,6 +1,7 @@
 package com.aquasol.simulation.water;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -10,6 +11,9 @@ import java.time.ZoneOffset;
 import java.util.Random;
 
 import org.junit.jupiter.api.Test;
+
+import com.aquasol.simulation.solar.SolarProperties;
+import com.aquasol.simulation.solar.SolarSimulator;
 
 class WaterSimulatorTest {
 
@@ -68,13 +72,42 @@ class WaterSimulatorTest {
     }
 
     @Test
-    void pumpRefillsTankWhenLevelIsLow() {
-        WaterSimulator sim = simulator(1000, 6); // 10 % : sous le seuil de demarrage de la pompe
+    void tankIsNotRefilledWithoutFarmerAction() {
+        // Depuis le sprint 4, la pompe ne demarre plus toute seule : seul l'agriculteur la lance.
+        WaterSimulator sim = simulator(1000, 6);
         double max = 0;
         for (int i = 0; i < 100; i++) {
             max = Math.max(max, sim.tick().levelLiters());
         }
-        assertTrue(max > 5000, "la pompe aurait du remonter le niveau, max=" + max);
+        assertTrue(max <= 1000, "le niveau n'aurait pas du remonter sans action, max=" + max);
+        assertFalse(sim.isPumping());
+    }
+
+    @Test
+    void pumpStartedByFarmerRefillsTankWithSolarEnergy() {
+        // Panneaux a midi en mode accelere : chaque tick stocke environ 1 200 Wh.
+        SolarSimulator solar = new SolarSimulator(
+                new SolarProperties(15, "solar-1", 5_000, 1L, true),
+                Clock.fixed(Instant.parse("2026-11-04T11:00:00Z"), ZoneOffset.UTC), new Random(7));
+        for (int i = 0; i < 20; i++) {
+            solar.tick();
+        }
+        WaterSimulator sim = simulator(1000, 6);
+        sim.setSolarSimulator(solar);
+
+        assertTrue(sim.startPump(), "la pompe doit demarrer : energie solaire stockee suffisante");
+        double level = 1000;
+        for (int i = 0; i < 30; i++) {
+            level = sim.tick().levelLiters();
+        }
+        assertTrue(level > 2000, "la pompe aurait du remonter le niveau, niveau=" + level);
+    }
+
+    @Test
+    void pumpRefusesToStartWithoutSolarEnergy() {
+        WaterSimulator sim = simulator(1000, 8); // aucun simulateur solaire branche
+        assertFalse(sim.startPump());
+        assertEquals("Not enough stored solar energy to start the pump.", sim.pumpReadiness());
     }
 
     @Test

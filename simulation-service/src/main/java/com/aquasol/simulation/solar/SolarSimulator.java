@@ -34,9 +34,11 @@ public class SolarSimulator {
 
     /** Advances simulated time by one configured interval and returns the new reading. */
     public synchronized SolarReading tick() {
-        // Keep persisted measurement timestamps on wall time. The generated energy uses
-        // the accelerated simulation interval configured by stepMinutes.
-        simulatedTime = clock.instant();
+        // Real-time mode (default): timestamps stay on wall time, so solar, weather and irrigation
+        // share one timeline. Accelerated mode (demo): simulated time jumps by stepMinutes.
+        simulatedTime = properties.accelerated()
+                ? simulatedTime.plus(Duration.ofMinutes(properties.stepMinutes()))
+                : clock.instant();
         SolarReading reading = readingAt(simulatedTime);
         storedEnergyWh = Math.min(20_000.0, storedEnergyWh + reading.availableEnergyWh());
         reading = new SolarReading(reading.systemId(), reading.farmId(), reading.powerWatts(),

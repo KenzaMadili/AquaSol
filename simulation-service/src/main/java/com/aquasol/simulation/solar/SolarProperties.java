@@ -8,7 +8,11 @@ public record SolarProperties(
         int stepMinutes,
         String systemId,
         double peakPowerWatts,
-        Long farmId) {
+        Long farmId,
+        // false (default): measurements are stamped with the real clock, one tick = real time.
+        // true (demo only): simulated time advances by stepMinutes at every tick, so a whole
+        // day of production can be shown in a few minutes (timestamps then run ahead of real time).
+        boolean accelerated) {
 
     public SolarProperties {
         if (stepMinutes <= 0) {
