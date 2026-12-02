@@ -55,6 +55,17 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
+      - name: Set up Node for complete frontend dependency analysis
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
       - name: Set up Java for Maven dependency resolution
         uses: actions/setup-java@v4
         with:
@@ -160,6 +171,7 @@ jobs:
             --scan /src/weather-service/target/dependency \
             --scan /src/frontend/package.json \
             --scan /src/frontend/package-lock.json \
+            --suppression /src/.github/dependency-check-suppressions.xml \
             --format ALL \
             --out /report \
             --failOnCVSS 7 \
