@@ -2,6 +2,9 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { createFarm, getFarms } from "../services/farmApi";
+import { getParcels } from "../services/parcelApi";
+import { getSoilMoisture } from "../services/soilApi";
+import { ArrowIcon, PinIcon, SproutIcon } from "../components/dashboard/icons";
 import { formatArea } from "../utils/format";
 import "./Farms.css";
 
@@ -10,6 +13,29 @@ const INITIAL_FORM = {
   location: "",
   areaHectares: "",
 };
+
+// Occupation de la ferme et état du sol, d'après ses parcelles.
+function FarmUsage({ farm, details }) {
+  if (!details || details.parcelCount === null) return null;
+  const total = Number(farm.areaHectares) || 0;
+  const used = Math.round((details.usedArea ?? 0) * 100) / 100;
+  const percent = total > 0 ? Math.min(100, (used / total) * 100) : 0;
+  return (
+      <div className="farm-usage">
+        <div className="farm-usage-row">
+          <span>{details.parcelCount} parcel{details.parcelCount === 1 ? "" : "s"}</span>
+          <span>{formatArea(used)} used</span>
+        </div>
+        <div className="farm-usage-bar" aria-hidden="true"><span style={{ width: `${percent}%` }} /></div>
+        {details.dryCount > 0 && (
+            <span className="farm-soil is-dry">
+              {details.dryCount} parcel{details.dryCount > 1 ? "s" : ""} need{details.dryCount > 1 ? "" : "s"} water
+            </span>
+        )}
+        {details.dryCount === 0 && details.parcelCount > 0 && <span className="farm-soil">Soil OK</span>}
+      </div>
+  );
+}
 
 function Farms() {
   const [farms, setFarms] = useState([]);
@@ -22,6 +48,8 @@ function Farms() {
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState("");
+  // Résumé par ferme (parcelles, surface utilisée, sol) : chargé à part, une erreur n'empêche pas la liste.
+  const [details, setDetails] = useState({});
 
   useEffect(() => {
     let ignore = false;
@@ -41,6 +69,35 @@ function Farms() {
       ignore = true;
     };
   }, []);
+
+  const farmIds = farms.map((farm) => farm.id).join(",");
+
+  useEffect(() => {
+    if (!farmIds) return undefined;
+    const request = { active: true }; // objet muté au nettoyage (pas de variable réassignée)
+    const ids = farmIds.split(",");
+    Promise.all(ids.map((id) => Promise.allSettled([getParcels(id), getSoilMoisture(id)])))
+        .then((results) => {
+          if (!request.active) return;
+          const next = {};
+          results.forEach(([parcels, soil], index) => {
+            const list = parcels.status === "fulfilled" ? parcels.value ?? [] : null;
+            const readings = soil.status === "fulfilled" ? soil.value ?? [] : null;
+            next[ids[index]] = {
+              parcelCount: list ? list.length : null,
+              usedArea: list ? list.reduce((sum, parcel) => sum + Number(parcel.areaHectares || 0), 0) : null,
+              dryCount: readings ? readings.filter((reading) => reading.status === "DRY").length : null,
+            };
+          });
+          setDetails(next);
+        });
+    return () => {
+      request.active = false;
+    };
+  }, [farmIds]);
+
+  const totalArea = farms.reduce((sum, farm) => sum + Number(farm.areaHectares || 0), 0);
+  const totalParcels = Object.values(details).reduce((sum, item) => sum + (item.parcelCount ?? 0), 0);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -134,16 +191,22 @@ function Farms() {
   }
 
   return (
-      <main className="page-content">
-        <p className="page-eyebrow">FARMS</p>
-
-        <div className="farms-page-header">
-          <h1>My farms</h1>
-
+      <main className="page-content farms-page">
+        <section className="farms-hero" aria-label="My farms overview">
+          <div>
+            <h1>My farms</h1>
+            {farms.length > 0 && (
+                <p className="farms-hero-stats">
+                  <span>{farms.length} farm{farms.length > 1 ? "s" : ""}</span>
+                  <span>{formatArea(Math.round(totalArea * 100) / 100)} in total</span>
+                  {totalParcels > 0 && <span>{totalParcels} parcel{totalParcels > 1 ? "s" : ""}</span>}
+                </p>
+            )}
+          </div>
           {!showForm && (
               <button
                   type="button"
-                  className="primary-button"
+                  className="farms-hero-button"
                   onClick={() => {
                     setShowForm(true);
                     setNotice("");
@@ -153,7 +216,7 @@ function Farms() {
                 + Create farm
               </button>
           )}
-        </div>
+        </section>
 
         {loading && (
             <p className="page-status" role="status">
@@ -296,14 +359,18 @@ function Farms() {
               {farms.map((farm) => (
                   <li key={farm.id}>
                     <Link to={`/farms/${farm.id}`} className="farm-card">
-                      <h2>{farm.name}</h2>
+                      <div className="farm-card-top">
+                        <span className="farm-card-icon"><SproutIcon /></span>
+                        <h2>{farm.name}</h2>
+                      </div>
                       <p className="farm-location">
-                        <span aria-hidden="true">📍</span> {farm.location}
+                        <PinIcon /> {farm.location}
                       </p>
                       <p className="farm-area">
                         {formatArea(farm.areaHectares)}
                       </p>
-                      <span className="farm-link">View parcels →</span>
+                      <FarmUsage farm={farm} details={details[farm.id]} />
+                      <span className="farm-link">Open farm <ArrowIcon /></span>
                     </Link>
                   </li>
               ))}

@@ -12,7 +12,7 @@ describe("Farm creation", () => {
         let receivedBody;
 
         server.use(
-            http.get("/api/farms", () => HttpResponse.json([])),
+            http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json([])),
             http.post("/api/farms", async ({ request }) => {
                 receivedBody = await request.json();
 
@@ -59,7 +59,7 @@ describe("Farm creation", () => {
         const user = userEvent.setup();
 
         server.use(
-            http.get("/api/farms", () => HttpResponse.json([])),
+            http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json([])),
         );
 
         render(
@@ -81,7 +81,7 @@ describe("Farm creation", () => {
 
     it("displays validation errors returned by the backend", async () => {
         server.use(
-            http.get("/api/farms", () => HttpResponse.json([])),
+            http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json([])),
             http.post("/api/farms", () =>
                 HttpResponse.json(
                     {

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
@@ -20,7 +20,7 @@ function renderFarms() {
 
 describe("Farms page", () => {
   it("lists the farms of the user with a link to each one", async () => {
-    server.use(http.get("/api/farms", () => HttpResponse.json(FARMS)));
+    server.use(http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json(FARMS)));
     renderFarms();
 
     expect(await screen.findByRole("heading", { name: "Ferme Nord" })).toBeInTheDocument();
@@ -30,7 +30,7 @@ describe("Farms page", () => {
   });
 
   it("shows a message when the user has no farm", async () => {
-    server.use(http.get("/api/farms", () => HttpResponse.json([])));
+    server.use(http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json([])));
     renderFarms();
 
     expect(await screen.findByText("No farm yet")).toBeInTheDocument();
@@ -38,7 +38,7 @@ describe("Farms page", () => {
 
   it("shows the backend error message", async () => {
     server.use(
-      http.get("/api/farms", () =>
+      http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () =>
         HttpResponse.json({ message: "Service temporarily unavailable" }, { status: 503 }),
       ),
     );
@@ -48,7 +48,7 @@ describe("Farms page", () => {
   });
 
   it("explains a 403 (role not allowed)", async () => {
-    server.use(http.get("/api/farms", () => HttpResponse.json({ message: "Forbidden" }, { status: 403 })));
+    server.use(http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => HttpResponse.json({ message: "Forbidden" }, { status: 403 })));
     renderFarms();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("You do not have permission");
@@ -56,10 +56,24 @@ describe("Farms page", () => {
 
   it("ends the session on a 401", async () => {
     localStorage.setItem("token", "expired-token");
-    server.use(http.get("/api/farms", () => new HttpResponse(null, { status: 401 })));
+    server.use(http.get("/api/farms/:id/parcels", () => HttpResponse.json([{ id: 9, areaHectares: 4 }])), http.get("/api/irrigation/soil", () => HttpResponse.json([])), http.get("/api/farms", () => new HttpResponse(null, { status: 401 })));
     renderFarms();
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Your session has expired");
     expect(localStorage.getItem("token")).toBeNull();
+  });
+
+  it("summarises each farm: parcels, used area and dry soil", async () => {
+    server.use(
+      http.get("/api/farms", () => HttpResponse.json([FARMS[0]])),
+      http.get("/api/farms/1/parcels", () => HttpResponse.json([{ id: 10, areaHectares: 4 }, { id: 11, areaHectares: 3 }])),
+      http.get("/api/irrigation/soil", () => HttpResponse.json([{ parcelId: 10, status: "DRY" }, { parcelId: 11, status: "OK" }])),
+    );
+    renderFarms();
+
+    const card = await screen.findByRole("link", { name: /Ferme Nord/ });
+    expect(await within(card).findByText("2 parcels")).toBeInTheDocument();
+    expect(within(card).getByText("7 ha used")).toBeInTheDocument();
+    expect(within(card).getByText("1 parcel needs water")).toBeInTheDocument();
   });
 });
