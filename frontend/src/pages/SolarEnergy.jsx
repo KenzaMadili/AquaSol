@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import SolarProductionChart from "../components/SolarProductionChart";
+import SolarReadingsTable from "../components/SolarReadingsTable";
 import { getFarms } from "../services/farmApi";
 import {
   createSolarInstallation,
@@ -127,10 +128,10 @@ function SolarEnergy() {
       getSolarHistory(installationId, { ...range, type: "POWER" }),
     ])
       .then(([availability, history]) => {
-        if (request.active) setPeriodResult({ key: periodKey, installationId, availability, history, error: "" });
+        if (request.active) setPeriodResult({ key: periodKey, installationId, range, availability, history, error: "" });
       })
       .catch((error) => {
-        if (request.active) setPeriodResult({ key: periodKey, installationId, availability: null, history: null, error: error.message });
+        if (request.active) setPeriodResult({ key: periodKey, installationId, range, availability: null, history: null, error: error.message });
       });
     return () => { request.active = false; };
   }, [installationId, period, periodKey]);
@@ -227,7 +228,7 @@ function SolarEnergy() {
               </select>
             </label>
           )}
-          <button type="button" className="solar-ghost-button" onClick={openForm} disabled={!canAdd}>+ Installation</button>
+          <button type="button" className="solar-ghost-button" onClick={openForm} disabled={!canAdd}>+ Add installation</button>
           <button type="button" className="page-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={installationId === null || loading}>
             {loading ? "Refreshing…" : "Refresh"}
           </button>
@@ -326,8 +327,14 @@ function SolarEnergy() {
             {periodResult.error && <p className="page-error" role="alert">{periodResult.error}</p>}
             {periodLoading && !history && <p className="page-status">Loading…</p>}
             {history && powerPoints.length === 0 && <p className="solar-muted">No measurements in this period.</p>}
-            {powerPoints.length > 0 && <SolarProductionChart points={powerPoints} unit={powerPoints[0].unit} />}
+            {powerPoints.length > 0 && (
+              <SolarProductionChart points={powerPoints} unit={powerPoints[0].unit} from={periodResult.range.from} to={periodResult.range.to} />
+            )}
           </section>
+
+          {periodResult.range && powerPoints.length > 0 && (
+            <SolarReadingsTable key={periodResult.key} installationId={installationId} range={periodResult.range} />
+          )}
         </>
       )}
     </main>

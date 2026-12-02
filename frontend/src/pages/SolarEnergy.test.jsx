@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { server } from "../test/server";
@@ -93,7 +93,7 @@ describe("SolarEnergy page", () => {
     let historyParams;
     mockSolarApi({
       onAvailability: (params) => (availabilityParams = params),
-      onHistory: (params) => (historyParams = params),
+      onHistory: (params) => { if (params.get("type")) historyParams = params; },
     });
 
     render(<SolarEnergy />);
@@ -109,6 +109,25 @@ describe("SolarEnergy page", () => {
     expect(availabilityParams.get("to")).toBe("2026-11-22T12:00:00.000Z");
     expect(availabilityParams.get("from")).toBe("2026-11-21T12:00:00.000Z");
     expect(historyParams.get("type")).toBe("POWER");
+  });
+
+  it("lists the readings of the period, newest first, one row per time", async () => {
+    const tableParams = [];
+    mockSolarApi({
+      history: [point(1, "POWER", 3000), point(1, "STORAGE", 900), point(0, "POWER", 3500), point(0, "ENERGY", 58.3)],
+      onHistory: (params) => { if (!params.get("type")) tableParams.push(params); },
+    });
+
+    render(<SolarEnergy />);
+
+    const table = await screen.findByRole("table", { name: "Solar readings" });
+    const rows = within(table).getAllByRole("row");
+    expect(rows).toHaveLength(3); // en-tête + 2 relevés
+    expect(rows[1]).toHaveTextContent("3,500 W");
+    expect(rows[1]).toHaveTextContent("58.3 Wh");
+    expect(rows[2]).toHaveTextContent("900 Wh");
+    expect(tableParams[0].get("size")).toBe("40");
+    expect(tableParams[0].get("sort")).toBe("measuredAt,desc");
   });
 
   it("warns when the last reading is old", async () => {
@@ -191,7 +210,7 @@ describe("SolarEnergy page", () => {
         calls += 1;
         return HttpResponse.json(calls === 1 ? production : { ...production, currentPower: 2500 });
       },
-      onHistory: () => historyCalls.push(calls),
+      onHistory: (params) => { if (params.get("type")) historyCalls.push(calls); },
     });
     const user = userEvent.setup();
 
