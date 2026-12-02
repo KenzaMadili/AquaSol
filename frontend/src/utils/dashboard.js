@@ -36,3 +36,8 @@ export function reasonMessages(reason) {
     return "Some data could not be loaded."; // code inconnu : message générique, jamais le code brut
   });
 }
+
+// Une alerte critique déjà lue ou traitée reste dans l'historique, mais ne réclame plus d'attention.
+export function isUnreadCritical(alert) {
+  return alert?.severity === "CRITICAL" && (!alert.status || alert.status === "NEW");
+}

@@ -1,10 +1,11 @@
 import DashboardCard from "../DashboardCard";
+import { SunIcon } from "./icons";
 import { formatMeasure } from "../../utils/measure";
 
 // Totaux de la ferme : le backend les laisse à null si une installation manque (jamais d'addition partielle).
 function SolarSummaryCard({ section }) {
   return (
-    <DashboardCard title="Solar" section={section} link={{ to: "/solar", label: "Open solar energy" }}>
+    <DashboardCard title="Solar" icon={<SunIcon />} tone="solar" section={section} link={{ to: "/solar", label: "Open solar energy" }}>
       {(data) => (
         <>
           <p className="dashboard-big">{formatMeasure(data.currentPower, data.powerUnit)}</p>

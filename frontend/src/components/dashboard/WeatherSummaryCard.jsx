@@ -1,11 +1,12 @@
 import DashboardCard from "../DashboardCard";
+import { CloudIcon } from "./icons";
 import { formatDateTime } from "../../utils/format";
 import { formatMeasure } from "../../utils/measure";
 
 // Unités du contrat weather-service (README) : °C, %, km/h, mm.
 function WeatherSummaryCard({ section }) {
   return (
-    <DashboardCard title="Weather" section={section} link={{ to: "/weather", label: "Open weather" }}>
+    <DashboardCard title="Weather" icon={<CloudIcon />} tone="weather" section={section} link={{ to: "/weather", label: "Open weather" }}>
       {(data) => (
         <>
           <p className="dashboard-big">

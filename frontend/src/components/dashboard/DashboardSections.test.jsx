@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import FarmSummaryCard from "./FarmSummaryCard";
 import WaterSummaryCard from "./WaterSummaryCard";
 import SolarSummaryCard from "./SolarSummaryCard";
 import WeatherSummaryCard from "./WeatherSummaryCard";
@@ -11,25 +10,6 @@ import AlertsCard from "./AlertsCard";
 const inRouter = (ui) => render(<MemoryRouter>{ui}</MemoryRouter>);
 
 describe("Dashboard cards", () => {
-  it("summarises the farm and links to its parcels", () => {
-    inRouter(
-      <FarmSummaryCard
-        farm={{
-          id: 1,
-          name: "Ferme Nord",
-          location: "Marrakech",
-          areaHectares: 12.5,
-          parcels: { status: "AVAILABLE", data: [{ id: 1 }, { id: 2 }] },
-        }}
-      />,
-    );
-
-    expect(screen.getByText("Ferme Nord")).toBeInTheDocument();
-    expect(screen.getByText("12.5 ha")).toBeInTheDocument();
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Manage parcels/ })).toHaveAttribute("href", "/farms/1");
-  });
-
   it("highlights a critical water level and explains the partial section", () => {
     inRouter(
       <WaterSummaryCard
@@ -121,5 +101,19 @@ describe("Dashboard cards", () => {
     const items = within(screen.getByRole("list", { name: "Recent alerts" })).getAllByRole("listitem");
     expect(items[0]).toHaveClass("is-critical");
     expect(items[1]).not.toHaveClass("is-critical");
+  });
+
+  it("no longer highlights a critical alert once it has been read", () => {
+    inRouter(
+      <AlertsCard
+        section={{
+          status: "AVAILABLE",
+          data: [{ id: 1, severity: "CRITICAL", message: "Water level below 30%", createdAt: "2026-11-25T08:00:00Z", status: "READ" }],
+        }}
+      />,
+    );
+
+    expect(screen.queryByText(/critical alert/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("list", { name: "Recent alerts" })).getByRole("listitem")).not.toHaveClass("is-critical");
   });
 });

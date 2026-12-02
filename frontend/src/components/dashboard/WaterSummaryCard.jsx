@@ -1,10 +1,11 @@
 import DashboardCard from "../DashboardCard";
+import { DropIcon } from "./icons";
 import { formatMeasure } from "../../utils/measure";
 
 // Unités du contrat water-service : litres et litres par heure.
 function WaterSummaryCard({ section }) {
   return (
-    <DashboardCard title="Water" section={section} link={{ to: "/water", label: "Open water management" }}>
+    <DashboardCard title="Water" icon={<DropIcon />} tone="water" section={section} link={{ to: "/water", label: "Open water management" }}>
       {(data) => {
         const critical = data.belowCriticalLevel === true;
         const level = Number(data.levelPercent);

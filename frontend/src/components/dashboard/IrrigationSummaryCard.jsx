@@ -1,4 +1,5 @@
 import DashboardCard from "../DashboardCard";
+import { SprinklerIcon } from "./icons";
 
 // Les dates d'irrigation sont des LocalDateTime SANS fuseau (contrat AQUA-39) :
 // on les affiche telles quelles au lieu de les convertir, pour ne pas inventer un décalage.
@@ -13,7 +14,7 @@ function count(value) {
 
 function IrrigationSummaryCard({ section }) {
   return (
-    <DashboardCard title="Irrigation" section={section} link={{ to: "/irrigation", label: "Open irrigation" }}>
+    <DashboardCard title="Irrigation" icon={<SprinklerIcon />} tone="irrigation" section={section} link={{ to: "/irrigation", label: "Open irrigation" }}>
       {(data) => (
         <>
           <dl className="dashboard-stats">

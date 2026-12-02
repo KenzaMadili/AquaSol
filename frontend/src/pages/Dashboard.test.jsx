@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { http, HttpResponse } from "msw";
@@ -64,10 +64,11 @@ const fullDashboard = {
 const farms = [{ id: 1, name: "Ferme Nord" }];
 
 // Faux backend : fermes + tableau de bord ; on garde les farmId demandés.
-function mockApi({ dashboard = () => HttpResponse.json(fullDashboard), farmList = farms } = {}) {
+function mockApi({ dashboard = () => HttpResponse.json(fullDashboard), farmList = farms, soil = () => HttpResponse.json([]) } = {}) {
   const requestedFarmIds = [];
   server.use(
     http.get("/api/farms", () => HttpResponse.json(farmList)),
+    http.get("/api/irrigation/soil", soil),
     http.get("/api/dashboard", ({ request }) => {
       requestedFarmIds.push(new URL(request.url).searchParams.get("farmId"));
       return dashboard();
@@ -185,5 +186,41 @@ describe("Dashboard page", () => {
     expect(screen.getByRole("link", { name: /Open water management/ })).toHaveAttribute("href", "/water");
     expect(screen.getByRole("link", { name: /Open solar energy/ })).toHaveAttribute("href", "/solar");
     expect(screen.getByRole("link", { name: /Open weather/ })).toHaveAttribute("href", "/weather");
+  });
+
+  it("summarises what needs attention, with the soil of each parcel", async () => {
+    mockApi({
+      dashboard: () => HttpResponse.json({
+        ...fullDashboard,
+        recentAlerts: { status: "AVAILABLE", data: [{ id: 3, alertType: "WATER_LEVEL_CRITICAL", severity: "CRITICAL", message: "Tank low", createdAt: "2026-11-25T08:00:00Z", status: "NEW" }] },
+      }),
+      soil: () => HttpResponse.json([
+        { parcelId: 1, parcelName: "P1", moisturePercent: 18.5, measuredAt: "2026-11-25T09:00:00Z", thresholdPercent: 30, status: "DRY" },
+        { parcelId: 2, parcelName: "P2", moisturePercent: 42, measuredAt: "2026-11-25T09:00:00Z", thresholdPercent: 30, status: "OK" },
+      ]),
+    });
+    renderPage();
+
+    const attention = await screen.findByRole("list", { name: "Needs your attention" });
+    expect(await within(attention).findByRole("link", { name: "1 parcel needs water" })).toHaveAttribute("href", "/soil");
+    expect(within(attention).getByRole("link", { name: "1 critical alert to review" })).toHaveAttribute("href", "/alerts");
+    const soilCard = screen.getByRole("article", { name: "Soil moisture" });
+    expect(within(soilCard).getByText("18.5 %")).toBeInTheDocument();
+    expect(within(soilCard).getByText("1 too dry")).toBeInTheDocument();
+  });
+
+  it("says everything looks good when nothing needs attention", async () => {
+    mockApi();
+    renderPage();
+
+    expect(await screen.findByText("Everything looks good")).toBeInTheDocument();
+  });
+
+  it("keeps the dashboard when the soil cannot be loaded", async () => {
+    mockApi({ soil: () => HttpResponse.json({ message: "down" }, { status: 503 }) });
+    renderPage();
+
+    expect(await screen.findByText("Soil moisture is unavailable right now.")).toBeInTheDocument();
+    expect(screen.getByText("77 %")).toBeInTheDocument();
   });
 });
