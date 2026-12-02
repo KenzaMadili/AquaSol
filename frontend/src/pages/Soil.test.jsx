@@ -36,6 +36,7 @@ describe("Soil page", () => {
     expect(screen.getByText("41 %")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("1 parcel is below the moisture threshold.");
     expect(screen.getByRole("link", { name: "Open irrigation recommendations" })).toHaveAttribute("href", "/irrigation");
+    expect(screen.getByRole("link", { name: "Irrigate P1" })).toHaveAttribute("href", "/irrigation?farmId=1&parcelId=4");
   });
 
   it("loads the soil of the farm chosen in the selector", async () => {

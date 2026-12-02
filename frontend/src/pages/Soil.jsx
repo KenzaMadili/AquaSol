@@ -2,12 +2,13 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { getFarms } from "../services/farmApi";
 import { getSoilMoisture } from "../services/soilApi";
-import { formatDateTime } from "../utils/format";
+import { formatTime } from "../utils/format";
+import { DropIcon, SproutIcon } from "../components/dashboard/icons";
 import "./Soil.css";
 
 const statusLabels = {
   DRY: "Too dry",
-  OK: "OK",
+  OK: "Good",
   NO_DATA: "No measurement yet",
   NO_THRESHOLD: "No threshold configured",
 };
@@ -48,10 +49,27 @@ function Soil() {
 
   return (
     <main className="page-content soil-page">
-      <div className="soil-heading">
-        <div><p className="page-eyebrow">Sensors</p><h1>Soil moisture</h1></div>
-        <button type="button" className="secondary-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading || !farmId}>Refresh</button>
-      </div>
+      <section className="soil-hero" aria-label="Soil overview">
+        <div>
+          <h1>Soil moisture</h1>
+          {!loading && result.parcels.length > 0 && (
+            <p className="soil-hero-chips">
+              <span>{result.parcels.length} parcel{result.parcels.length > 1 ? "s" : ""}</span>
+              {result.parcels[0]?.thresholdPercent != null && <span>Threshold {result.parcels[0].thresholdPercent} %</span>}
+            </p>
+          )}
+        </div>
+        <div className="soil-hero-actions">
+          {farms?.length > 1 && (
+            <label className="soil-farm-select">Farm
+              <select value={farmId} onChange={(event) => setFarmId(event.target.value)}>
+                {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" className="soil-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading || !farmId}>Refresh</button>
+        </div>
+      </section>
 
       {farmsError && <p className="page-error" role="alert">{farmsError}</p>}
       {farms === null && !farmsError && <p className="page-status">Loading...</p>}
@@ -59,13 +77,6 @@ function Soil() {
         <section className="empty-state"><h2>No farm yet</h2><p>Create a farm and its parcels in <Link to="/farms">My farms</Link>.</p></section>
       )}
 
-      {farms?.length > 0 && (
-        <label className="soil-farm-select">Farm
-          <select value={farmId} onChange={(event) => setFarmId(event.target.value)}>
-            {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
-          </select>
-        </label>
-      )}
 
       {result.error && <p className="page-error" role="alert">{result.error}</p>}
       {loading && <p className="page-status">Loading soil moisture...</p>}
@@ -88,6 +99,7 @@ function Soil() {
           return (
             <article key={parcel.parcelId} className={`soil-card soil-${parcel.status.toLowerCase()}`}>
               <div className="soil-card-top">
+                <span className="soil-card-icon"><SproutIcon /></span>
                 <h2>{parcel.parcelName || `Parcel #${parcel.parcelId}`}</h2>
                 <span className="soil-status">{statusLabels[parcel.status] ?? parcel.status}</span>
               </div>
@@ -98,17 +110,16 @@ function Soil() {
                   <span className="soil-gauge-threshold" style={{ left: `${parcel.thresholdPercent}%` }} />
                 )}
               </div>
-              <small>
-                {parcel.thresholdPercent !== null && parcel.thresholdPercent !== undefined
-                  ? `Too dry below ${parcel.thresholdPercent} %`
-                  : "Threshold not configured"}
-                {parcel.measuredAt && ` · measured ${formatDateTime(parcel.measuredAt)}`}
-              </small>
+              <div className="soil-card-bottom">
+                <small>{parcel.measuredAt ? formatTime(parcel.measuredAt) : ""}</small>
+                <Link className={`soil-irrigate ${parcel.status === "DRY" ? "is-urgent" : ""}`} to={`/irrigation?farmId=${farmId}&parcelId=${parcel.parcelId}`} aria-label={`Irrigate ${parcel.parcelName || `parcel ${parcel.parcelId}`}`}>
+                  <DropIcon /> Irrigate
+                </Link>
+              </div>
             </article>
           );
         })}
       </section>
-      <p className="soil-note">Simulated sensors: moisture slowly decreases (evaporation) and rises during an irrigation or after rain.</p>
     </main>
   );
 }
