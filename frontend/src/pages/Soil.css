@@ -1,0 +1,20 @@
+.soil-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.soil-farm-select { display: grid; gap: 6px; max-width: 320px; margin: 8px 0 18px; color: #4c5d54; font-weight: 600; }
+.soil-farm-select select { padding: 9px 10px; border: 1px solid #c9dccf; border-radius: 9px; background: white; }
+.soil-banner { padding: 12px 16px; border: 1px solid #f3d2a2; border-radius: 12px; background: #fff7ea; color: #7a4b07; }
+.soil-banner a { color: #07583b; font-weight: 700; }
+.soil-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+.soil-card { display: grid; gap: 10px; padding: 18px; border: 1px solid #d9e9de; border-radius: 14px; background: rgba(255,255,255,.9); }
+.soil-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.soil-card h2 { margin: 0; font-size: 18px; color: #104b34; }
+.soil-status { padding: 4px 9px; border-radius: 99px; background: #edf5ef; color: #245d40; font-size: 12px; font-weight: 700; }
+.soil-dry { border-color: #f0c4bd; }
+.soil-dry .soil-status { background: #fff0ed; color: #a33122; }
+.soil-no_data .soil-status, .soil-no_threshold .soil-status { background: #f1f3f2; color: #5b6560; }
+.soil-value { margin: 0; font-size: 30px; font-weight: 800; color: #104b34; }
+.soil-gauge { position: relative; height: 10px; border-radius: 99px; background: #e7efe9; overflow: visible; }
+.soil-gauge-fill { display: block; height: 100%; border-radius: 99px; background: #2f8f62; }
+.soil-dry .soil-gauge-fill { background: #d4553f; }
+.soil-gauge-threshold { position: absolute; top: -4px; width: 2px; height: 18px; background: #7a4b07; }
+.soil-card small, .soil-note { color: #718078; }
+.soil-note { margin-top: 18px; font-size: 13px; }

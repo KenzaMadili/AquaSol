@@ -5,6 +5,7 @@ import "./AppLayout.css";
 function AppLayout() {
   const navigate = useNavigate();
   const isFarmer = getRole() === "AGRICULTEUR";
+  const isAdmin = getRole() === "ADMIN";
 
   const handleLogout = () => {
     clearSession();
@@ -18,11 +19,13 @@ function AppLayout() {
         <nav className="app-nav" aria-label="Main navigation">
           {isFarmer && <NavLink to="/dashboard">Dashboard</NavLink>}
           {isFarmer && <NavLink to="/farms">My farms</NavLink>}
-          <NavLink to="/water">Water</NavLink>
+          {isFarmer && <NavLink to="/water">Water</NavLink>}
+          {isFarmer && <NavLink to="/soil">Soil</NavLink>}
           {isFarmer && <NavLink to="/irrigation">Irrigation</NavLink>}
           {isFarmer && <NavLink to="/alerts">Alerts</NavLink>}
           {isFarmer && <NavLink to="/solar">Solar</NavLink>}
           {isFarmer && <NavLink to="/weather">Weather</NavLink>}
+          {isAdmin && <NavLink to="/admin">Administration</NavLink>}
           <NavLink to="/profile">My profile</NavLink>
         </nav>
         <button type="button" className="logout-button" onClick={handleLogout}>Log out</button>

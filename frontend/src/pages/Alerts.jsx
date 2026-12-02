@@ -27,6 +27,7 @@ const alertLabels = {
   CROP_READY_FOR_HARVEST: "Crop ready for harvest",
   EMPTY_PARCEL: "Parcel has no active crop",
   INSUFFICIENT_AVAILABLE_AREA: "Insufficient available area",
+  SOIL_TOO_DRY: "Soil too dry",
 };
 
 function Alerts() {

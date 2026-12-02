@@ -9,15 +9,23 @@ import {
 } from "recharts";
 import { formatDateTime, formatFlow, formatTime } from "../utils/format";
 
+// Axe du temps numérique : chaque point est placé à sa vraie date, un trou de mesures reste visible
+// (même principe que la courbe solaire).
 function WaterConsumptionChart({ points }) {
+  const data = points
+    .map((point) => ({ ...point, time: Date.parse(point.timestamp) }))
+    .filter((point) => Number.isFinite(point.time));
   return (
     <figure className="water-chart" aria-label="Water consumption over time">
       <figcaption>Consumption (L/h) · times shown in your local time zone</figcaption>
       <ResponsiveContainer width="100%" height={260}>
-        <LineChart data={points} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
+        <LineChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e3eef4" />
           <XAxis
-            dataKey="timestamp"
+            dataKey="time"
+            type="number"
+            scale="time"
+            domain={["dataMin", "dataMax"]}
             tickFormatter={formatTime}
             minTickGap={40}
             stroke="#84918a"

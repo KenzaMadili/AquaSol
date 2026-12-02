@@ -14,6 +14,8 @@ const WaterManagement = lazy(() => import("./pages/WaterManagement"));
 const SolarEnergy = lazy(() => import("./pages/SolarEnergy"));
 const Irrigation = lazy(() => import("./pages/Irrigation"));
 const Alerts = lazy(() => import("./pages/Alerts"));
+const Soil = lazy(() => import("./pages/Soil"));
+const Admin = lazy(() => import("./pages/Admin"));
 const pageFallback = <p className="page-status page-content">Loading...</p>;
 
 function App() {
@@ -32,6 +34,8 @@ function App() {
             <Route path="/solar" element={<Suspense fallback={pageFallback}><SolarEnergy /></Suspense>} />
             <Route path="/irrigation" element={<Suspense fallback={pageFallback}><Irrigation /></Suspense>} />
             <Route path="/alerts" element={<Suspense fallback={pageFallback}><Alerts /></Suspense>} />
+            <Route path="/soil" element={<Suspense fallback={pageFallback}><Soil /></Suspense>} />
+            <Route path="/admin" element={<Suspense fallback={pageFallback}><Admin /></Suspense>} />
           </Route>
         </Route>
         <Route path="*" element={<Navigate to={homePath()} replace />} />

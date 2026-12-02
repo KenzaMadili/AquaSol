@@ -21,4 +21,10 @@ describe("WaterConsumptionChart", () => {
 
     expect(container.querySelector(".recharts-line")).not.toBeNull();
   });
+
+  it("ignores points without a valid date instead of misplacing them", () => {
+    const { container } = render(<WaterConsumptionChart points={[...POINTS, { timestamp: "not a date", consumptionLitersPerHour: 99 }]} />);
+
+    expect(container.querySelector(".recharts-line")).not.toBeNull();
+  });
 });

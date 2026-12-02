@@ -37,8 +37,10 @@ export function isAuthenticated() {
 
 
 
-// Page d'accueil selon le rôle : le Dashboard n'accepte que les agriculteurs.
-
+// Page d'accueil selon le rôle : le Dashboard pour l'agriculteur, l'administration pour l'admin.
 export function homePath() {
-  return getRole() === "AGRICULTEUR" ? "/dashboard" : "/profile";
+  const role = getRole();
+  if (role === "AGRICULTEUR") return "/dashboard";
+  if (role === "ADMIN") return "/admin";
+  return "/profile";
 }

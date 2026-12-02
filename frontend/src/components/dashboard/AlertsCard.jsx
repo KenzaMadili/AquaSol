@@ -4,7 +4,7 @@ import { formatDateTime } from "../../utils/format";
 // Aucune alerte est un état normal (liste vide), pas une erreur. Les alertes CRITICAL sont mises en avant.
 function AlertsCard({ section }) {
   return (
-    <DashboardCard title="Recent alerts" section={section}>
+    <DashboardCard title="Recent alerts" section={section} link={{ to: "/alerts", label: "See all alerts" }}>
       {(alerts) => {
         const criticalCount = alerts.filter((alert) => alert.severity === "CRITICAL").length;
         if (alerts.length === 0) return <p className="dashboard-empty">No recent alerts.</p>;
