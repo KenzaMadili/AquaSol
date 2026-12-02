@@ -1,7 +1,8 @@
+import { BulbIcon } from "./dashboard/icons";
 function IrrigationRecommendations({ recommendations, details, busy, onGenerate, onDetails, onApply }) {
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-recommendations-title">
-      <div className="irrigation-section-heading"><div><h2 id="irrigation-recommendations-title">Recommendations</h2></div><button type="button" className="secondary-button" disabled={busy} onClick={onGenerate}>Generate recommendation</button></div>
+      <div className="irrigation-section-heading"><div className="irrigation-heading-title"><span className="irrigation-icon"><BulbIcon /></span><h2 id="irrigation-recommendations-title">Recommendations</h2></div><button type="button" className="secondary-button" disabled={busy} onClick={onGenerate}>Generate recommendation</button></div>
       {recommendations.length === 0 ? <p className="irrigation-muted">No recommendation yet.</p> : (
         <ul className="irrigation-list">
           {recommendations.map((recommendation) => <li key={recommendation.id}>

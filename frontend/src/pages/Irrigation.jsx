@@ -177,38 +177,42 @@ function Irrigation() {
 
   return (
     <main className="page-content irrigation-page">
-      <section className="page-hero" aria-label="Irrigation overview">
+      <section className="page-hero irrigation-hero" aria-label="Irrigation overview">
         <h1>Irrigation</h1>
         <button type="button" className="page-hero-button" onClick={refresh} disabled={loadingData || !parcelId}>{loadingData ? "Refreshing…" : "Refresh"}</button>
-      </section>
-      {loadErrors.map((message, index) => <div className="page-error irrigation-message" role="alert" key={`${index}-${message}`}>{message}</div>)}
-      {notice && <div className="page-success irrigation-message" role="status">{notice}</div>}
-      {actionError && !dialogAction && <div className="page-error irrigation-message" role="alert">{actionError}</div>}
-
-      {farms.length === 0 ? <div className="empty-state"><h2>No farm available</h2><p>Create a farm and parcel before managing irrigation.</p></div> : <>
-        <section className="irrigation-selector irrigation-card" aria-label="Farm and parcel selection">
+        {farms.length > 0 && (
+          <div className="irrigation-hero-selects" aria-label="Farm and parcel selection">
           <label>Farm<select value={farmId} onChange={(event) => { setFarmId(event.target.value); setParcels([]); setParcelsForFarm(null); setParcelId(""); setLoadErrors([]); setNotice(""); }}>
             {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
           </select></label>
           <label>Parcel<select value={parcelId} onChange={(event) => { setParcelId(event.target.value); setNotice(""); }} disabled={loadingParcels || parcels.length === 0}>
             {parcels.map((parcel) => <option key={parcel.id} value={parcel.id}>{parcel.name}</option>)}
           </select></label>
-        </section>
+        </div>
+        )}
+      </section>
+      {loadErrors.map((message, index) => <div className="page-error irrigation-message" role="alert" key={`${index}-${message}`}>{message}</div>)}
+      {notice && <div className="page-success irrigation-message" role="status">{notice}</div>}
+      {actionError && !dialogAction && <div className="page-error irrigation-message" role="alert">{actionError}</div>}
+
+      {farms.length === 0 ? <div className="empty-state"><h2>No farm available</h2><p>Create a farm and parcel before managing irrigation.</p></div> : <>
         {loadingParcels && <p className="page-status" role="status">Loading parcels…</p>}
         {!loadingParcels && parcels.length === 0 && <div className="empty-state"><h2>No parcel in this farm</h2><p>Add a parcel to view its irrigation data.</p></div>}
         {parcelId && <>
           {loadingData && <p className="page-status" role="status">Loading irrigation data…</p>}
+          <div className="irrigation-top">
           <IrrigationControls farmId={farmId} parcelId={parcelId} pumps={currentData.pumps} activeOperation={activeOperation} busy={busy} onStart={() => { setActionError(""); setDialogAction({ type: "start" }); }} onStop={(irrigationId) => { setActionError(""); setDialogAction({ type: "stop", irrigationId }); }} onSchedule={handleSchedule} />
-          <div className="irrigation-grid">
-            <IrrigationSchedules schedules={currentData.schedules} busy={busy} onCancel={(scheduleId) => { setActionError(""); setDialogAction({ type: "cancel", scheduleId }); }} />
-            <IrrigationHistory history={currentData.history} waterConsumption={currentData.waterConsumption} waterConsumptionError={currentData.analyticsError} />
-          </div>
-          <IrrigationAnalytics history={currentData.history} consumption={currentData.waterConsumption} error={currentData.analyticsError} loadedAt={currentData.loadedAt} />
           <IrrigationRecommendations recommendations={currentData.recommendations} details={selectedRecommendation} busy={busy} onGenerate={handleGenerate} onDetails={handleDetails} onApply={(recommendation, executionMode) => {
             setActionError("");
             setScheduledApplyAt("");
             setDialogAction({ type: "apply", recommendation, executionMode });
           }} />
+          </div>
+          <div className="irrigation-grid">
+            <IrrigationSchedules schedules={currentData.schedules} busy={busy} onCancel={(scheduleId) => { setActionError(""); setDialogAction({ type: "cancel", scheduleId }); }} />
+            <IrrigationHistory history={currentData.history} waterConsumption={currentData.waterConsumption} waterConsumptionError={currentData.analyticsError} />
+          </div>
+          <IrrigationAnalytics history={currentData.history} consumption={currentData.waterConsumption} error={currentData.analyticsError} loadedAt={currentData.loadedAt} />
         </>}
       </>}
       {dialogAction && <ConfirmDialog

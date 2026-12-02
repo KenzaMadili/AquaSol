@@ -1,3 +1,4 @@
+import { SprinklerIcon } from "./dashboard/icons";
 import { formatIrrigationDateTime, getLocalDateTimeMinimum } from "../utils/dateTime";
 
 function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, onStart, onStop, onSchedule }) {
@@ -7,7 +8,7 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-controls-title">
       <div className="irrigation-section-heading">
-        <div><h2 id="irrigation-controls-title">Irrigation control</h2></div>
+        <div className="irrigation-heading-title"><span className="irrigation-icon"><SprinklerIcon /></span><h2 id="irrigation-controls-title">Irrigation control</h2></div>
         <span className={`irrigation-status-badge ${pump?.status === "RUNNING" ? "is-running" : ""}`}>
           Pump: {pump?.status || "IDLE"}{pump?.stale ? " · status may be outdated" : ""}
         </span>

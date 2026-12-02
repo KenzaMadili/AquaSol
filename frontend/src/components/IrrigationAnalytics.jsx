@@ -1,3 +1,4 @@
+import { ChartIcon } from "./dashboard/icons";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 
@@ -49,7 +50,7 @@ function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt =
   return (
     <section className="irrigation-card irrigation-analytics" aria-labelledby="irrigation-analytics-title">
       <div className="irrigation-section-heading">
-        <div><h2 id="irrigation-analytics-title">Irrigation analytics</h2></div>
+        <div className="irrigation-heading-title"><span className="irrigation-icon"><ChartIcon /></span><h2 id="irrigation-analytics-title">Irrigation analytics</h2></div>
         <label className="irrigation-period">Period<select value={period} onChange={(event) => setPeriod(event.target.value)}>
           {periods.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></label>

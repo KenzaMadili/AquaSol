@@ -176,13 +176,58 @@
 .irrigation-analytics-chart { width: 100%; height: 230px; margin: 0.75rem 0; }
 @media (max-width: 640px) { .irrigation-analytics-metrics { grid-template-columns: 1fr; } }
 
-/* ===================== Look harmonisé (même vert, cartes arrondies) ===================== */
-.page-content.irrigation-page { max-width: 1100px; }
-.irrigation-page .irrigation-card { border: 1px solid #e6eee9; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(20, 60, 40, 0.06); }
-.irrigation-page .irrigation-card h2 { color: #104b34; }
-.irrigation-page .primary-button { border-radius: 999px; background: linear-gradient(135deg, #13704c, #1f8f63); box-shadow: 0 8px 18px rgba(19, 112, 76, 0.25); }
-.irrigation-page .secondary-button, .irrigation-page .danger-button { border-radius: 999px; }
-.irrigation-page .irrigation-status-badge { border-radius: 999px; }
-.irrigation-page table th { color: #4f6a5b; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.03em; }
+/* ===================== Nouveau look (même vert que le reste de l'application) ===================== */
+.page-content.irrigation-page { max-width: 1140px; display: grid; gap: 1.1rem; align-content: start; }
+.irrigation-page .page-hero { margin-bottom: 0; }
+
+/* Sélection ferme / parcelle dans l'en-tête */
+.irrigation-hero-selects { flex-basis: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
+.irrigation-hero-selects label { display: grid; gap: 0.3rem; color: rgba(255, 255, 255, 0.85); font-size: 0.8rem; font-weight: 600; }
+.irrigation-hero-selects select { padding: 0.6rem 0.75rem; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.95); color: #13402d; font: inherit; font-weight: 600; }
+
+/* Cartes */
+.irrigation-page .irrigation-card {
+  display: grid; gap: 0.9rem; align-content: start; margin: 0; padding: 1.25rem 1.35rem;
+  border: 1px solid #e6eee9; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(20, 60, 40, 0.06);
+}
+.irrigation-top { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 1.1rem; align-items: start; }
+.irrigation-page .irrigation-grid { gap: 1.1rem; }
+.irrigation-page .irrigation-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
+.irrigation-heading-title { display: flex; align-items: center; gap: 0.65rem; }
+.irrigation-page .irrigation-card h2 { margin: 0; color: #18382a; font-size: 1.05rem; }
+.irrigation-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; flex: none; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #13704c, #3fae78); box-shadow: 0 6px 14px rgba(19, 112, 76, 0.28); }
+.irrigation-page .irrigation-muted { margin: 0; color: #7b8a82; font-size: 0.9rem; }
+
+/* État de la pompe */
+.irrigation-page .irrigation-status-badge { padding: 0.25rem 0.75rem; border-radius: 999px; background: #eef1ef; color: #4f5d56; font-size: 0.78rem; font-weight: 700; white-space: nowrap; }
+.irrigation-page .irrigation-status-badge.is-running { background: #dff5e8; color: #157a44; }
+.irrigation-page .irrigation-status-badge.is-running::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 0.4rem; border-radius: 50%; background: #2fbf71; animation: irrigation-pulse 1.4s ease-in-out infinite; }
+.irrigation-page .irrigation-active-operation { display: grid; gap: 0.5rem; padding: 0.9rem 1rem; border-radius: 14px; background: #e9f7ef; }
+.irrigation-page .irrigation-active-operation p { margin: 0; }
+
+/* Boutons */
+.irrigation-page .primary-button { padding: 0.65rem 1.3rem; border: 0; border-radius: 999px; background: linear-gradient(135deg, #13704c, #1f8f63); color: #fff; font-weight: 700; box-shadow: 0 8px 18px rgba(19, 112, 76, 0.25); }
+.irrigation-page .secondary-button { border-radius: 999px; }
+.irrigation-page .danger-button { justify-self: start; border-radius: 999px; }
+
+/* Programmation : panneau teinté */
+.irrigation-page .irrigation-schedule-form { padding: 1rem; border: 0; border-radius: 14px; background: #f4f9f5; }
+.irrigation-page .irrigation-schedule-form h3 { margin: 0 0 0.4rem; font-size: 0.95rem; color: #2c4a3a; }
+.irrigation-page .irrigation-schedule-form input { border-radius: 10px; }
+
+/* Tableaux et statistiques */
+.irrigation-page table th { color: #4f6a5b; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.04em; }
 .irrigation-page table tbody tr:nth-child(even) { background: #f6faf7; }
-.irrigation-page .irrigation-analytics-metrics article { border-radius: 14px; background: #f1f8f3; }
+.irrigation-page .irrigation-analytics-metrics { gap: 0.7rem; }
+.irrigation-page .irrigation-analytics-metrics article { padding: 0.8rem 0.9rem; border: 0; border-radius: 14px; background: #eef7f1; }
+.irrigation-page .irrigation-analytics-metrics span { color: #3f7a5a; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; }
+.irrigation-page .irrigation-analytics-metrics strong { color: #13704c; font-size: 1.5rem; }
+
+@keyframes irrigation-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (max-width: 900px) { .irrigation-top { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .irrigation-hero-selects { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .irrigation-page .irrigation-status-badge.is-running::before { animation: none; } }
+.irrigation-page .irrigation-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 0; }
+.irrigation-page .irrigation-top, .irrigation-page .irrigation-analytics { margin: 0; }
+.irrigation-page .irrigation-schedule-form { align-items: end; }
+@media (max-width: 900px) { .irrigation-page .irrigation-grid { grid-template-columns: 1fr; } }

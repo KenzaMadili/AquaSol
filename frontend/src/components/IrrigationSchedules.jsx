@@ -1,7 +1,8 @@
+import { CalendarIcon } from "./dashboard/icons";
 function IrrigationSchedules({ schedules, busy, onCancel }) {
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-schedules-title">
-      <div className="irrigation-section-heading"><div><h2 id="irrigation-schedules-title">Scheduled operations</h2></div></div>
+      <div className="irrigation-section-heading"><div className="irrigation-heading-title"><span className="irrigation-icon"><CalendarIcon /></span><h2 id="irrigation-schedules-title">Scheduled operations</h2></div></div>
       {schedules.length === 0 ? <p className="irrigation-muted">Nothing scheduled.</p> : (
         <ul className="irrigation-list">
           {schedules.map((schedule) => <li key={schedule.id}>

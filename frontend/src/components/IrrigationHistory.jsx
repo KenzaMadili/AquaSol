@@ -1,3 +1,4 @@
+import { ListIcon } from "./dashboard/icons";
 import { formatIrrigationDateTime } from "../utils/dateTime";
 
 function IrrigationHistory({ history, waterConsumption = [], waterConsumptionError = "" }) {
@@ -19,7 +20,7 @@ function IrrigationHistory({ history, waterConsumption = [], waterConsumptionErr
 
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-history-title">
-      <div className="irrigation-section-heading"><div><h2 id="irrigation-history-title">Irrigation history</h2></div><span className="irrigation-muted">{history?.totalElements ?? 0} operations</span></div>
+      <div className="irrigation-section-heading"><div className="irrigation-heading-title"><span className="irrigation-icon"><ListIcon /></span><h2 id="irrigation-history-title">Irrigation history</h2></div><span className="irrigation-muted">{history?.totalElements ?? 0} operations</span></div>
       {operations.length === 0 ? <p className="irrigation-muted">No irrigation yet.</p> : (
         <div className="irrigation-table-scroll"><table className="irrigation-table"><thead><tr><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Water</th></tr></thead>
           <tbody>{operations.map((operation, index) => <tr key={operation.irrigationId ?? operation.scheduleId ?? index}>
