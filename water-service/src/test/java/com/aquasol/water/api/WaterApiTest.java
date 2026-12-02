@@ -81,10 +81,11 @@ class WaterApiTest {
     }
 
     @Test
-    void adminCanReadButOnlyRead() throws Exception {
+    void adminHasNoAccessToFarmWaterData() throws Exception {
         seed();
         String admin = "Bearer " + TestTokens.token(9, "ADMIN");
-        mockMvc.perform(get("/api/water/level").header("Authorization", admin)).andExpect(status().isOk());
+        // Moindre privilege : l'administrateur gere les comptes, pas les donnees agricoles.
+        mockMvc.perform(get("/api/water/level").header("Authorization", admin)).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/water/level").header("Authorization", admin)).andExpect(status().isForbidden());
     }
 

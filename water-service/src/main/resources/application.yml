@@ -37,7 +37,8 @@ water:
   alerts:
     low-level-percent: ${WATER_ALERT_LOW_LEVEL_PERCENT:40}
     critical-level-percent: ${WATER_ALERT_CRITICAL_LEVEL_PERCENT:30}
-    high-consumption-liters-per-hour: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:300}
+    # Au-dessus du debit normal d'une irrigation (600 L/h) + consommation de fond, sinon chaque irrigation declenche une alerte
+    high-consumption-liters-per-hour: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:900}
     irrigation-flow-liters-per-minute: ${WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE:10}
     excessive-irrigation-multiplier: ${WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER:1.5}
     sensor-stale-after: ${WATER_ALERT_SENSOR_STALE_AFTER:PT15M}

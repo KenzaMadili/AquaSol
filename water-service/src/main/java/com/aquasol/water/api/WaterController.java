@@ -15,8 +15,9 @@ import com.aquasol.water.consumption.IrrigationConsumptionQueryService;
 import com.aquasol.water.consumption.IrrigationConsumptionResponse;
 
 /**
- * Lecture seule (matrice de permissions : AGRICULTEUR et ADMIN peuvent consulter l'eau).
+ * Donnees d'eau de l'agriculteur (l'administrateur n'y a pas acces : moindre privilege).
  * Le parametre tankId est facultatif : sans lui, on prend le reservoir de la mesure la plus recente.
+ * Dans tous les cas, TankAccessGuard verifie que la cuve appartient bien a une ferme de l'utilisateur.
  */
 @RestController
 @RequestMapping("/api/water")
@@ -25,6 +26,14 @@ public class WaterController {
     private final WaterQueryService service;
     private final IrrigationConsumptionQueryService irrigationConsumption;
     private final org.springframework.web.client.RestClient simulationClient;
+    private TankAccessGuard guard;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setGuard(TankAccessGuard guard) { this.guard = guard; }
+
+    private String checked(String tankId, String authorization) {
+        return guard == null ? tankId : guard.verify(tankId, authorization);
+    }
 
     @org.springframework.beans.factory.annotation.Autowired
     public WaterController(WaterQueryService service, IrrigationConsumptionQueryService irrigationConsumption,
@@ -43,14 +52,16 @@ public class WaterController {
 
     /** AQUA-19 : niveau du reservoir */
     @GetMapping("/level")
-    public WaterLevelResponse level(@RequestParam(required = false) String tankId) {
-        return service.level(tankId);
+    public WaterLevelResponse level(@RequestParam(required = false) String tankId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return service.level(checked(tankId, authorization));
     }
 
     /** AQUA-20 : eau disponible et consommation */
     @GetMapping("/availability")
-    public WaterAvailabilityResponse availability(@RequestParam(required = false) String tankId) {
-        return service.availability(tankId);
+    public WaterAvailabilityResponse availability(@RequestParam(required = false) String tankId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return service.availability(checked(tankId, authorization));
     }
 
     /** AQUA-21 : historique (from / to au format ISO-8601, ex. 2026-11-12T08:00:00Z) */
@@ -59,8 +70,9 @@ public class WaterController {
             @RequestParam(required = false) String tankId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to,
-            @RequestParam(required = false) Integer limit) {
-        return service.history(tankId, from, to, limit);
+            @RequestParam(required = false) Integer limit,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return service.history(checked(tankId, authorization), from, to, limit);
     }
 
     @GetMapping("/irrigation-consumption")
@@ -71,7 +83,9 @@ public class WaterController {
 
     @PostMapping("/pump/start")
     public org.springframework.http.ResponseEntity<com.aquasol.water.ingest.WaterMessage> startPump(
-            @RequestParam(required = false) String tankId) {
+            @RequestParam(required = false) String tankId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        checked(tankId, authorization); // seul le proprietaire de la cuve peut lancer la pompe
         var response = simulationClient.post().uri("/api/simulation/water/pump/start")
                 .retrieve().onStatus(org.springframework.http.HttpStatusCode::isError, (request, upstream) -> {
                     throw new org.springframework.web.server.ResponseStatusException(
@@ -87,7 +101,10 @@ public class WaterController {
     }
 
     @PostMapping("/pump/stop")
-    public org.springframework.http.ResponseEntity<Void> stopPump() {
+    public org.springframework.http.ResponseEntity<Void> stopPump(
+            @RequestParam(required = false) String tankId,
+            @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        checked(tankId, authorization);
         var response = simulationClient.post().uri("/api/simulation/water/pump/stop")
                 .retrieve().onStatus(org.springframework.http.HttpStatusCode::isError, (request, upstream) -> {
                     throw new org.springframework.web.server.ResponseStatusException(
