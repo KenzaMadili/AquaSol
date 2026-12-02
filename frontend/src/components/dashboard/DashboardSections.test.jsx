@@ -116,4 +116,23 @@ describe("Dashboard cards", () => {
     expect(screen.queryByText(/critical alert/)).not.toBeInTheDocument();
     expect(within(screen.getByRole("list", { name: "Recent alerts" })).getByRole("listitem")).not.toHaveClass("is-critical");
   });
+
+  it("shows an unread critical alert even when it is older than the three latest", () => {
+    inRouter(
+      <AlertsCard
+        section={{
+          status: "AVAILABLE",
+          data: [
+            { id: 1, severity: "INFO", message: "a", createdAt: "2026-11-25T09:00:00Z", status: "NEW" },
+            { id: 2, severity: "INFO", message: "b", createdAt: "2026-11-25T08:00:00Z", status: "NEW" },
+            { id: 3, severity: "INFO", message: "c", createdAt: "2026-11-25T07:00:00Z", status: "NEW" },
+            { id: 4, severity: "CRITICAL", message: "Tank critical", createdAt: "2026-11-25T06:00:00Z", status: "NEW" },
+          ],
+        }}
+      />,
+    );
+
+    const items = within(screen.getByRole("list", { name: "Recent alerts" })).getAllByRole("listitem");
+    expect(items[0]).toHaveTextContent("Tank critical");
+  });
 });

@@ -3,7 +3,7 @@ import { BellIcon } from "./icons";
 import { formatDateTime } from "../../utils/format";
 import { isUnreadCritical } from "../../utils/dashboard";
 
-// On montre les 3 plus récentes pour garder la carte lisible ; la page Alerts a la liste complète.
+// Critiques non lues en premier, puis les plus récentes ; on en montre 3 pour garder la carte lisible ; la page Alerts a la liste complète.
 const VISIBLE_ALERTS = 3;
 
 // Aucune alerte est un état normal (liste vide), pas une erreur. Les alertes CRITICAL sont mises en avant.
@@ -21,7 +21,7 @@ function AlertsCard({ section }) {
               </p>
             )}
             <ul className="dashboard-list" aria-label="Recent alerts">
-              {alerts.slice(0, VISIBLE_ALERTS).map((alert, index) => (
+              {[...alerts].sort((a, b) => Number(isUnreadCritical(b)) - Number(isUnreadCritical(a))).slice(0, VISIBLE_ALERTS).map((alert, index) => (
                 <li key={alert.id ?? index} className={isUnreadCritical(alert) ? "is-critical" : ""}>
                   <span className="dashboard-tag">{alert.severity || "—"}</span>
                   <span>{alert.message || alert.alertType || "—"}</span>
