@@ -56,19 +56,20 @@ if (-not $farm) {
 
 # 5. Parcelles et culture
 $existing = @(Invoke-Api GET "/farms/$($farm.id)/parcels" $null $token)
-foreach ($p in @(@{ name = "Parcelle Nord"; area = 4 }, @{ name = "Parcelle Sud"; area = 3 })) {
+# Deux cultures aux besoins differents : la tomate (seuil 35 %) et l'olivier (seuil 20 %)
+foreach ($p in @(@{ name = "Parcelle Nord"; area = 4; crop = "Tomate" }, @{ name = "Parcelle Sud"; area = 3; crop = "Olivier" })) {
     $parcel = $existing | Where-Object { $_.name -eq $p.name } | Select-Object -First 1
     if (-not $parcel) {
         $parcel = Invoke-Api POST "/farms/$($farm.id)/parcels" @{ name = $p.name; location = "Marrakech"; areaHectares = $p.area } $token
         Write-Host "Parcelle creee : $($p.name) (id $($parcel.id))" -ForegroundColor Green
     }
-    if ($p.name -eq "Parcelle Nord") {
+    if ($p.crop) {
         try {
             Invoke-Api POST "/farms/$($farm.id)/parcels/$($parcel.id)/crops" @{
-                cropName = "Tomate"; plantingDate = (Get-Date).AddDays(-30).ToString("yyyy-MM-dd")
+                cropName = $p.crop; plantingDate = (Get-Date).AddDays(-30).ToString("yyyy-MM-dd")
                 expectedHarvestDate = (Get-Date).AddDays(60).ToString("yyyy-MM-dd")
             } $token | Out-Null
-            Write-Host "Culture ajoutee : Tomate sur $($p.name)" -ForegroundColor Green
+            Write-Host "Culture ajoutee : $($p.crop) sur $($p.name)" -ForegroundColor Green
         } catch { Write-Host "Culture deja presente sur $($p.name) : on la garde." }
     }
 }

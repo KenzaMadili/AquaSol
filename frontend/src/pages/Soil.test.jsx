@@ -22,7 +22,7 @@ describe("Soil page", () => {
       http.get("/api/irrigation/soil", ({ request }) => {
         expect(new URL(request.url).searchParams.get("farmId")).toBe("1");
         return HttpResponse.json([
-          { parcelId: 4, parcelName: "P1", moisturePercent: 18.5, measuredAt: "2026-12-02T10:00:00Z", thresholdPercent: 30, status: "DRY" },
+          { parcelId: 4, parcelName: "P1", moisturePercent: 18.5, measuredAt: "2026-12-02T10:00:00Z", thresholdPercent: 35, status: "DRY", cropName: "Tomate" },
           { parcelId: 5, parcelName: "P2", moisturePercent: 41, measuredAt: "2026-12-02T10:00:00Z", thresholdPercent: 30, status: "OK" },
         ]);
       }),
@@ -34,6 +34,9 @@ describe("Soil page", () => {
     expect(screen.getByText("18.5 %")).toBeInTheDocument();
     expect(screen.getByText("Too dry")).toBeInTheDocument();
     expect(screen.getByText("41 %")).toBeInTheDocument();
+    // Seuil propre a la culture de chaque parcelle
+    expect(screen.getByText("Tomate · threshold 35 %")).toBeInTheDocument();
+    expect(screen.getByText("No crop · threshold 30 %")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent("1 parcel is below the moisture threshold.");
     expect(screen.getByRole("link", { name: "Open irrigation recommendations" })).toHaveAttribute("href", "/irrigation");
     expect(screen.getByRole("link", { name: "Irrigate P1" })).toHaveAttribute("href", "/irrigation?farmId=1&parcelId=4");

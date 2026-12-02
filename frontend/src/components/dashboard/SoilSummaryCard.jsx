@@ -30,7 +30,7 @@ function SoilSummaryCard({ soil }) {
               return (
                 <li key={parcel.parcelId} className={parcel.status === "DRY" ? "is-dry" : ""}>
                   <div className="dashboard-soil-row">
-                    <span>{parcel.parcelName || `Parcel #${parcel.parcelId}`}</span>
+                    <span>{parcel.parcelName || `Parcel #${parcel.parcelId}`}{parcel.cropName && <small> · {parcel.cropName}</small>}</span>
                     <strong>{known ? `${value} %` : "—"}</strong>
                   </div>
                   <div className="dashboard-soil-bar" aria-hidden="true">
@@ -44,7 +44,7 @@ function SoilSummaryCard({ soil }) {
         )}
       </div>
       <footer className="dashboard-card-footer">
-        <span className="dashboard-asof">{parcels[0]?.thresholdPercent != null ? `Threshold ${parcels[0].thresholdPercent} %` : ""}</span>
+        <span className="dashboard-asof">Mark = threshold of the crop</span>
         <Link className="dashboard-link" to="/soil">Soil <ArrowIcon /></Link>
       </footer>
     </article>
