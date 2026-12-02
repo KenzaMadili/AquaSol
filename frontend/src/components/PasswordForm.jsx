@@ -54,7 +54,7 @@ function PasswordForm() {
 
   return (
     <form className="profile-form" onSubmit={handleSubmit} noValidate>
-      <h2>Change password</h2>
+      <h2>Password</h2>
 
       <div className="form-field">
         <label htmlFor="currentPassword">Current password</label>
@@ -76,7 +76,7 @@ function PasswordForm() {
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             autoComplete="new-password"
-            aria-describedby="password-rule"
+            placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
           />
         </div>
 
@@ -91,10 +91,6 @@ function PasswordForm() {
           />
         </div>
       </div>
-
-      <p id="password-rule" className="form-hint">
-        At least {MIN_PASSWORD_LENGTH} characters.
-      </p>
 
       {error && <div className="profile-error" role="alert">{error}</div>}
       {success && <div className="profile-success" role="status">{success}</div>}
