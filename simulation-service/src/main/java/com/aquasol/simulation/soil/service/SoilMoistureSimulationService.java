@@ -1,5 +1,7 @@
 package com.aquasol.simulation.soil.service;
 
+import com.aquasol.simulation.irrigation.ActiveIrrigations;
+import org.springframework.beans.factory.annotation.Autowired;
 import com.aquasol.simulation.soil.dto.SoilMoistureEventDTO;
 import com.aquasol.simulation.soil.generator.SoilMoistureGenerator;
 import com.aquasol.simulation.soil.messaging.SoilMoistureEventPublisher;
@@ -28,6 +30,8 @@ public class SoilMoistureSimulationService {
     /** Last event generated for each parcel (parcelId -> event). */
     private final Map<Long, SoilMoistureEventDTO> latestEvents = new ConcurrentHashMap<>();
 
+    private ActiveIrrigations irrigations;
+
     @Value("${simulation.soil.enabled:true}")
     private boolean simulationEnabled;
 
@@ -43,7 +47,8 @@ public class SoilMoistureSimulationService {
      * Generates one measurement for the given parcel, stores it and publishes it.
      */
     public SoilMoistureEventDTO generateAndPublish(Long parcelId) {
-        SoilMoistureReading reading = generator.generate(parcelId);
+        boolean irrigating = irrigations != null && irrigations.isIrrigating(parcelId);
+        SoilMoistureReading reading = generator.generate(parcelId, irrigating);
         SoilMoistureEventDTO event = toEvent(reading);
 
         // Store first, so the REST API still has data if RabbitMQ is unavailable
@@ -76,6 +81,11 @@ public class SoilMoistureSimulationService {
         if (simulationEnabled) {
             generateAndPublishAll();
         }
+    }
+
+    @Autowired(required = false)
+    public void setActiveIrrigations(ActiveIrrigations irrigations) {
+        this.irrigations = irrigations;
     }
 
     public List<SoilMoistureEventDTO> getLatestEvents() {

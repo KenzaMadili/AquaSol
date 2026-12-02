@@ -76,7 +76,7 @@ class WaterApiTest {
                 .andExpect(jsonPath("$.capacityLiters").value(1000.0))
                 .andExpect(jsonPath("$.levelLiters").value(550.0))
                 .andExpect(jsonPath("$.levelPercent").value(55.0))
-                .andExpect(jsonPath("$.criticalLevelPercent").value(20.0))
+                .andExpect(jsonPath("$.criticalLevelPercent").value(30.0)) // seuil par defaut depuis le sprint 4
                 .andExpect(jsonPath("$.belowCriticalLevel").value(false));
     }
 

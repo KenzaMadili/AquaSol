@@ -13,5 +13,8 @@ public record WaterProperties(
         double baseConsumptionLitersPerHour,
         double pumpRateLitersPerHour,
         double pumpStartPercent,
-        double pumpStopPercent) {
+        double pumpStopPercent,
+        // false (defaut) : temps reel, la mesure porte l'heure reelle (regler tick 60000 ms / step 1 min).
+        // true (demo) : chaque tick avance le temps simule de stepMinutes.
+        boolean accelerated) {
 }

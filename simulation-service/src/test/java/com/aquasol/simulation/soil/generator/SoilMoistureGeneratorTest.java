@@ -88,4 +88,16 @@ class SoilMoistureGeneratorTest {
         assertThatThrownBy(() -> generator.generate(null))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+    @Test
+    void moistureRisesWhileTheParcelIsIrrigated() {
+        double before = generator.generate(3L).moisturePercent();
+
+        double after = before;
+        for (int i = 0; i < 3; i++) {
+            after = generator.generate(3L, true).moisturePercent();
+        }
+
+        assertThat(after).isGreaterThanOrEqualTo(Math.min(before + 6.0, SoilMoistureGenerator.MAX_MOISTURE));
+        assertThat(after).isLessThanOrEqualTo(SoilMoistureGenerator.MAX_MOISTURE);
+    }
 }

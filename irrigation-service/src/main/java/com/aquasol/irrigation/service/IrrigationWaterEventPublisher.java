@@ -44,6 +44,30 @@ public class IrrigationWaterEventPublisher {
         }
     }
 
+    /** Pompe demarree : le simulateur retire ce debit de la cuve et humidifie la parcelle. */
+    public void publishPumpStarted(Irrigation irrigation, double flowLitersPerMinute) {
+        try {
+            byte[] body = mapper.writeValueAsBytes(Map.of(
+                    "irrigationId", irrigation.getId(), "farmId", irrigation.getFarmId(),
+                    "parcelId", irrigation.getParcelId(), "flowLitersPerMinute", flowLitersPerMinute));
+            Message message = MessageBuilder.withBody(body).setContentType(MessageProperties.CONTENT_TYPE_JSON).build();
+            rabbit.send(exchange, "irrigation.started", message);
+        } catch (Exception exception) {
+            log.error("Could not publish pump start for irrigation {}", irrigation.getId(), exception);
+        }
+    }
+
+    /** Pompe arretee : le simulateur cesse de retirer de l'eau pour cette irrigation. */
+    public void publishPumpStopped(Long irrigationId) {
+        try {
+            byte[] body = mapper.writeValueAsBytes(Map.of("irrigationId", irrigationId));
+            Message message = MessageBuilder.withBody(body).setContentType(MessageProperties.CONTENT_TYPE_JSON).build();
+            rabbit.send(exchange, "irrigation.stopped", message);
+        } catch (Exception exception) {
+            log.error("Could not publish pump stop for irrigation {}", irrigationId, exception);
+        }
+    }
+
     public void publishStartFailure(Long farmId, Long parcelId, Long irrigationId, String reason) {
         try {
             String eventId = "irrigation:start-failed:" + (irrigationId == null ? farmId + ":" + parcelId : irrigationId);

@@ -25,7 +25,7 @@ public class WaterIngestService {
     private com.aquasol.water.alert.AlertEventPublisher alertPublisher;
     @Value("${water.alerts.low-level-percent:40}") private double lowLevelPercent;
     @Value("${water.alerts.critical-level-percent:30}") private double criticalLevelPercent;
-    @Value("${water.alerts.high-consumption-liters-per-hour:300}") private double highConsumptionLitersPerHour;
+    @Value("${water.alerts.high-consumption-liters-per-hour:900}") private double highConsumptionLitersPerHour;
 
     public WaterIngestService(WaterMeasurementRepository repository, WaterReservoirRepository reservoirs) {
         this.repository = repository;

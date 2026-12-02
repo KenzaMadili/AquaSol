@@ -34,13 +34,22 @@ public class SoilMoistureGenerator {
         this.random = random;
     }
 
-    public synchronized SoilMoistureReading generate(Long parcelId) {
+    public SoilMoistureReading generate(Long parcelId) {
+        return generate(parcelId, false);
+    }
+
+    /**
+     * @param irrigating true while an irrigation is running on this parcel:
+     *                   moisture then rises at every measurement instead of drying.
+     */
+    public synchronized SoilMoistureReading generate(Long parcelId, boolean irrigating) {
         if (parcelId == null) {
             throw new IllegalArgumentException("parcelId must not be null");
         }
 
         double moisture = currentMoisture.compute(parcelId,
-                (id, previous) -> previous == null ? initialValue() : nextValue(previous));
+                (id, previous) -> previous == null ? initialValue()
+                        : irrigating ? irrigatedValue(previous) : nextValue(previous));
 
         return new SoilMoistureReading(parcelId, roundToOneDecimal(moisture), clock.instant());
     }
@@ -49,11 +58,16 @@ public class SoilMoistureGenerator {
         return INITIAL_MIN + random.nextDouble() * (INITIAL_MAX - INITIAL_MIN);
     }
 
+    private double irrigatedValue(double previous) {
+        // Water reaches the roots: +2 to +4 points per measurement while the pump runs
+        return clamp(previous + 2.0 + random.nextDouble() * 2.0);
+    }
+
     private double nextValue(double previous) {
         double change;
 
         if (random.nextDouble() < REWETTING_PROBABILITY) {
-            // Rain or irrigation: moisture rises sharply
+            // Rain (real irrigations are handled by irrigatedValue)
             change = 5.0 + random.nextDouble() * 10.0;
         } else {
             // Evaporation plus small sensor noise

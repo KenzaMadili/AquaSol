@@ -32,6 +32,10 @@ public class RabbitConfig {
     public static final String SOIL_DEBUG_QUEUE = "simulation.soil.debug";
     public static final String WEATHER_ROUTING_KEY = "simulation.weather";
     public static final String WEATHER_DEBUG_QUEUE = "simulation.weather.debug";
+    // Messages recus de l'irrigation-service (pompe d'irrigation demarree / arretee)
+    public static final String IRRIGATION_STARTED_KEY = "irrigation.started";
+    public static final String IRRIGATION_STOPPED_KEY = "irrigation.stopped";
+    public static final String IRRIGATION_COMMANDS_QUEUE = "simulation.irrigation-commands";
 
     @Bean
     public TopicExchange simulationExchange() {
@@ -89,6 +93,21 @@ public class RabbitConfig {
         return BindingBuilder.bind(weatherDebugQueue())
                 .to(simulationExchange())
                 .with(WEATHER_ROUTING_KEY);
+    }
+
+    @Bean
+    public Queue irrigationCommandsQueue() {
+        return QueueBuilder.durable(IRRIGATION_COMMANDS_QUEUE).build();
+    }
+
+    @Bean
+    public Binding irrigationStartedBinding() {
+        return BindingBuilder.bind(irrigationCommandsQueue()).to(simulationExchange()).with(IRRIGATION_STARTED_KEY);
+    }
+
+    @Bean
+    public Binding irrigationStoppedBinding() {
+        return BindingBuilder.bind(irrigationCommandsQueue()).to(simulationExchange()).with(IRRIGATION_STOPPED_KEY);
     }
 
     @Bean
