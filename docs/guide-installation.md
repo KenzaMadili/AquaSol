@@ -107,8 +107,8 @@ Le script pose deux questions (rien ne s'affiche quand vous tapez, c'est normal)
 
 Le script crée :
 - le compte agriculteur `farmer@aquasol.com` ;
-- la ferme **Ferme Demo Marrakech** (10 ha) ;
-- deux parcelles : **Parcelle Nord** (4 ha) avec de la **Tomate**, et **Parcelle Sud** (3 ha) avec de l'**Olivier** ;
+- la ferme **Ferme Demo Marrakech** (2 ha) ;
+- deux petites parcelles : **Parcelle Nord** (0,02 ha = 200 m²) avec de la **Tomate**, et **Parcelle Sud** (0,03 ha = 300 m²) avec de l'**Olivier** ;
 - le rattachement de la cuve simulée `tank-1` à la ferme (10 000 L, réserve de sécurité 1 000 L).
 
 > Si le script affiche **« Cuve non rattachée »**, le simulateur n'a pas encore envoyé de mesure : attendez une minute et relancez la même commande. Elle peut être relancée sans risque, elle ne crée pas de doublons.

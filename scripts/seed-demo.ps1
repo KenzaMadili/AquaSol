@@ -50,14 +50,15 @@ $token = $farmer.token
 $farmName = "Ferme Demo Marrakech"
 $farm = @(Invoke-Api GET "/farms" $null $token) | Where-Object { $_.name -eq $farmName } | Select-Object -First 1
 if (-not $farm) {
-    $farm = Invoke-Api POST "/farms" @{ name = $farmName; location = "Marrakech"; areaHectares = 10 } $token
+    $farm = Invoke-Api POST "/farms" @{ name = $farmName; location = "Marrakech"; areaHectares = 2 } $token
     Write-Host "Ferme creee : $farmName (id $($farm.id))" -ForegroundColor Green
 } else { Write-Host "Ferme existante : $farmName (id $($farm.id))" }
 
 # 5. Parcelles et culture
 $existing = @(Invoke-Api GET "/farms/$($farm.id)/parcels" $null $token)
-# Deux cultures aux besoins differents : la tomate (seuil 35 %) et l'olivier (seuil 20 %)
-foreach ($p in @(@{ name = "Parcelle Nord"; area = 4; crop = "Tomate" }, @{ name = "Parcelle Sud"; area = 3; crop = "Olivier" })) {
+# Deux cultures aux besoins differents : la tomate (seuil 35 %) et l'olivier (seuil 20 %).
+# Petites parcelles (200 et 300 m2) : leurs besoins tiennent dans la cuve de 10 000 L avec une pompe de 10 L/min.
+foreach ($p in @(@{ name = "Parcelle Nord"; area = 0.02; crop = "Tomate" }, @{ name = "Parcelle Sud"; area = 0.03; crop = "Olivier" })) {
     $parcel = $existing | Where-Object { $_.name -eq $p.name } | Select-Object -First 1
     if (-not $parcel) {
         $parcel = Invoke-Api POST "/farms/$($farm.id)/parcels" @{ name = $p.name; location = "Marrakech"; areaHectares = $p.area } $token

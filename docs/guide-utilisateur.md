@@ -21,8 +21,8 @@ Une vraie ferme aurait des capteurs dans la terre, un capteur dans la cuve et de
 
 | Élément | Valeur |
 |---|---|
-| Ferme | Ferme Demo Marrakech (10 ha) |
-| Parcelles | Parcelle Nord (4 ha) et Parcelle Sud (3 ha) |
+| Ferme | Ferme Demo Marrakech (2 ha) |
+| Parcelles | Parcelle Nord (200 m²) et Parcelle Sud (300 m²) : de petites parcelles, à la taille de la cuve et de la pompe |
 | Cultures | Tomate sur la Parcelle Nord, Olivier sur la Parcelle Sud |
 | Cuve d'eau | 10 000 litres, dont 1 000 litres de réserve de sécurité qu'on ne touche jamais |
 | Panneaux solaires | jusqu'à 5 000 W en plein soleil, avec une batterie |
@@ -70,7 +70,7 @@ C'est l'accueil : **tout l'essentiel sur un seul écran**.
 
 - Sous son seuil, la parcelle est marquée **trop sèche** et un bouton **Irrigate** permet d'arroser.
 - Exemple : à 27 %, la Parcelle Nord (tomate) a soif, mais pas la Parcelle Sud (olivier).
-- La terre sèche **lentement** (moins de 1 point par heure). Elle remonte vite pendant un arrosage (environ 1 point par minute) et peut aussi remonter avec la pluie.
+- La terre sèche **lentement** (moins de 1 point par heure). Elle remonte pendant un arrosage, d'autant plus vite que la parcelle est petite et la culture sobre (environ 2,5 points par heure pour la Parcelle Nord) et peut aussi remonter avec la pluie.
 
 ### 6. Irrigation (arrosage)
 On choisit d'abord la ferme et la parcelle en haut de la page.

@@ -85,7 +85,7 @@ Chaque mesure envoie 4 valeurs : **puissance**, **énergie** de la minute, **én
 | Situation | Effet |
 |---|---|
 | Évaporation | environ −0,4 point par heure |
-| Arrosage en cours sur la parcelle | environ +60 points par heure (≈ +1 point par minute) |
+| Arrosage en cours sur la parcelle | débit ÷ (mm par point × besoin de la culture × surface × 10 000), calculé par l'irrigation-service (voir 5.5) ; +60 points/h par défaut si la surface est inconnue |
 | Pluie | événement rare et aléatoire (≈ 1 % de chance par heure), +5 à +15 points |
 | Limites | entre 5 % et 50 % |
 
@@ -177,15 +177,16 @@ La recommandation est enregistrée avec son explication **en français**. **Elle
 ```
 Agriculteur (Start / Apply / programmation)
    → irrigation-service : enregistre l'arrosage, démarre la pompe
-   → message « irrigation.started » (parcelle, 10 L/min)  →  simulateur
+   → message « irrigation.started » (parcelle, 10 L/min, remontée en points/h)  →  simulateur
         • la cuve baisse de 10 L/min
-        • l'humidité de la parcelle monte (≈ +1 point/min)
+        • l'humidité de la parcelle monte à la vitesse reçue
    → fin de la durée (vérifiée toutes les 5 s) ou bouton Stop
    → message « irrigation.stopped »  →  le simulateur arrête l'effet
    → « irrigation completed »  →  le water-service enregistre l'eau utilisée
                                 →  alerte « Irrigation completed »
 ```
 
+- **Remontée d'humidité cohérente avec la recommandation.** Au démarrage, l'irrigation-service calcule la vitesse de remontée de la parcelle avec la même physique que le volume conseillé : points/h = débit (L/h) ÷ (mm par point × besoin de la culture × surface (ha) × 10 000). Exemple : 600 L/h sur 200 m² de tomate → 600 ÷ 240 = **2,5 points/h**. Ainsi, la durée conseillée ramène bien la parcelle à son seuil. Pour un arrosage programmé, la vitesse est calculée au moment de la programmation.
 - **Une programmation** (jour, heure, durée) est déclenchée automatiquement à l'heure prévue, puis suit la même boucle.
 - **Si la pompe ne démarre pas, si l'arrosage est interrompu ou s'il manque d'eau**, une alerte est publiée.
 
@@ -231,6 +232,6 @@ Si un service tombe, seule sa carte est touchée : le reste du tableau de bord f
 ## 7. Limites connues (à traiter)
 
 - **Le simulateur garde son état en mémoire** : un redémarrage remet la cuve, le sol et la batterie à leurs valeurs de départ.
-- **Le volume conseillé est très grand pour des parcelles en hectares.** 1 mm sur 3 ha = 30 000 L, alors que la cuve en contient 10 000. Avec les données de démo, une parcelle sèche donne souvent « le volume dépasse l'eau disponible ». Le réglage (mm par point d'humidité, ou surface irriguée) reste à ajuster.
+- **Pompe de 10 L/min et cuve de 10 000 L** : elles conviennent à de petites parcelles (quelques centaines de m²). Sur plusieurs hectares, le volume conseillé dépasse la cuve et la recommandation répond « le volume dépasse l'eau disponible », ce qui est correct physiquement.
 - **Une seule cuve et une seule installation solaire** sont simulées.
 - **La partie administrateur** sera finalisée et documentée plus tard.
