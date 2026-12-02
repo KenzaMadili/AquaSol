@@ -216,7 +216,7 @@ function WaterManagement() {
             <div className="water-card-header">
               <div>
                 <h2 id="pump-title">Reservoir pump</h2>
-                <p className="field-hint">Starts by itself below 30 % when solar energy is stored. You can also start or stop it here.</p>
+                <p className="field-hint">Auto below 30 %</p>
               </div>
               <span className={`pump-state ${pumpRunning ? "is-on" : ""}`}>{pumpRunning ? "Running" : "Idle"}</span>
             </div>
@@ -228,7 +228,7 @@ function WaterManagement() {
           </section>
 
           <section className="water-card reservoir-settings" aria-labelledby="reservoir-title">
-            <div className="water-card-header"><div><h2 id="reservoir-title">Farm reservoir & safety reserve</h2><p className="field-hint">The safety reserve is protected water; available water excludes it.</p></div></div>
+            <div className="water-card-header"><div><h2 id="reservoir-title">Farm reservoir & safety reserve</h2></div></div>
             {farms.length > 0 && <form key={`${selectedFarmId}-${reservoir?.tankId ?? "none"}-${reservoir?.updatedAt ?? ""}`} onSubmit={saveReservoir} className="reservoir-form">
               <label>Farm<select aria-label="Reservoir farm" value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)}>{farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
               <label>Capacity (L)<input name="capacity" type="number" min="0.01" step="0.1" required defaultValue={reservoir?.capacityLiters ?? level.capacityLiters}/></label>
@@ -236,12 +236,11 @@ function WaterManagement() {
               <button type="submit" className="primary-button" disabled={savingReservoir}>{savingReservoir ? "Saving..." : reservoir?.farmId ? "Save configuration" : "Associate & configure"}</button>
             </form>}
             {reserveError && <p className="page-error" role="alert">{reserveError}</p>}
-            <p className="water-time">Current measured level: {Number(level.levelLiters).toLocaleString("en-GB")} L · free for irrigation: {Number(availability.availableLiters).toLocaleString("en-GB")} L · safety reserve: {Number(availability.safetyReserveLiters ?? Math.max(0, level.levelLiters - availability.availableLiters)).toLocaleString("en-GB")} L</p>
           </section>
 
           <section className="water-card" aria-labelledby="irrigation-water-title">
-            <div className="water-card-header"><div><h2 id="irrigation-water-title">Irrigation water usage</h2><p className="field-hint">Volumes are synchronized from measured flow data. Repeated events are deduplicated by irrigation ID.</p></div></div>
-            {irrigationConsumption.length === 0 ? <p className="water-time">No synchronized irrigation consumption yet.</p> : <div className="table-scroll water-history"><table><thead><tr><th>Operation</th><th>Started</th><th>Stopped</th><th>Measured water</th><th>Sync status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.stoppedAt)}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
+            <div className="water-card-header"><div><h2 id="irrigation-water-title">Irrigation water usage</h2></div></div>
+            {irrigationConsumption.length === 0 ? <p className="water-time">No irrigation yet.</p> : <div className="table-scroll water-history"><table><thead><tr><th>Operation</th><th>Started</th><th>Stopped</th><th>Measured water</th><th>Status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.stoppedAt)}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
           </section>
 
           <section className="water-card" aria-labelledby="water-history-title">

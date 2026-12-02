@@ -1,4 +1,4 @@
-import { formatDateTime, formatFlow, formatLiters } from "../utils/format";
+import { formatFlow, formatLiters } from "../utils/format";
 
 function WaterAvailabilityCard({ availability }) {
   return (
@@ -24,7 +24,6 @@ function WaterAvailabilityCard({ availability }) {
         </div>
       </dl>
 
-      <p className="water-time">Consumption measured since {formatDateTime(availability.windowStart)}</p>
     </section>
   );
 }

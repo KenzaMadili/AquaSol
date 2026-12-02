@@ -53,7 +53,7 @@ function WaterLevelCard({ level, loadedAt }) {
         </div>
       )}
 
-      <p className="water-time">Last measurement: {formatDateTime(level.timestamp)}</p>
+      <p className="water-time">Updated {formatDateTime(level.timestamp)}</p>
       {stale && <p className="stale-badge">Data may be outdated</p>}
     </section>
   );

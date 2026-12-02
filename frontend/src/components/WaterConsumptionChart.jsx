@@ -17,7 +17,7 @@ function WaterConsumptionChart({ points }) {
     .filter((point) => Number.isFinite(point.time));
   return (
     <figure className="water-chart" aria-label="Water consumption over time">
-      <figcaption>Consumption (L/h) · times shown in your local time zone</figcaption>
+      <figcaption>Consumption (L/h)</figcaption>
       <ResponsiveContainer width="100%" height={260}>
         <LineChart data={data} margin={{ top: 10, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e3eef4" />
