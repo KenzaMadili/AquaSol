@@ -51,6 +51,7 @@ function mockWaterApi({ level = LEVEL, availability = AVAILABILITY, history = hi
   server.use(
     http.get("/api/farms", () => HttpResponse.json([{ id: 1, name: "Test farm" }])),
     http.get("/api/water/reservoirs", () => HttpResponse.json([])),
+    http.get("/api/water/pump/status", () => HttpResponse.json({ pumping: true, storedEnergyWh: 1234.4 })),
     http.get("/api/water/irrigation-consumption", () => HttpResponse.json([])),
     http.get("/api/water/level", () => HttpResponse.json(level)),
     http.get("/api/water/availability", () => HttpResponse.json(availability)),
@@ -166,4 +167,14 @@ describe("Water management — empty states and errors", () => {
 
     expect(await screen.findByText(/3 of 17,280 measurements shown/)).toBeInTheDocument();
   });;
+
+  it("shows the real state of the refill pump, even when it started by itself", async () => {
+    mockWaterApi();
+    renderPage();
+
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    expect(screen.getByText("Refill pump running")).toBeInTheDocument();
+    expect(screen.getByText("1,234 Wh solar stored")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop pump" })).toBeEnabled();
+  });
 });
