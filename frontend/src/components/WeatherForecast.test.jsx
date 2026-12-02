@@ -31,9 +31,8 @@ const forecast = {
   ],
 };
 
-function bodyRows() {
-  const table = screen.getByRole("table");
-  return within(table).getAllByRole("row").slice(1); // sans la ligne d'en-tête
+function hours() {
+  return within(screen.getByRole("list")).getAllByRole("listitem");
 }
 
 describe("WeatherForecast", () => {
@@ -41,8 +40,9 @@ describe("WeatherForecast", () => {
     render(<WeatherForecast forecast={forecast} loadedAt={LOADED_AT} />);
 
     expect(screen.getAllByRole("button")).toHaveLength(2); // un bouton par jour
-    expect(bodyRows()).toHaveLength(2);
+    expect(hours()).toHaveLength(2);
     expect(screen.getByText("18 °C")).toBeInTheDocument();
+    expect(screen.getByText("18° / 19°")).toBeInTheDocument(); // min / max du jour
     expect(screen.getAllByText("40 %")).toHaveLength(2);
     expect(screen.getAllByText("2.5 mm")).toHaveLength(2);
     expect(screen.getAllByText("10 km/h")).toHaveLength(2);
@@ -54,7 +54,7 @@ describe("WeatherForecast", () => {
 
     await user.click(screen.getAllByRole("button")[1]);
 
-    expect(bodyRows()).toHaveLength(1);
+    expect(hours()).toHaveLength(1);
     expect(screen.getByText("23 °C")).toBeInTheDocument();
     expect(screen.getByText("Sunny")).toBeInTheDocument();
     expect(screen.getAllByRole("button")[1]).toHaveAttribute("aria-pressed", "true");
@@ -68,14 +68,14 @@ describe("WeatherForecast", () => {
       />,
     );
 
-    expect(within(screen.getByRole("table")).getByText("—")).toBeInTheDocument();
+    expect(within(screen.getByRole("list")).getByText("—")).toBeInTheDocument();
   });
 
   it("handles an empty forecast", () => {
     render(<WeatherForecast forecast={{ ...forecast, forecastItems: [] }} loadedAt={LOADED_AT} />);
 
     expect(screen.getByText("No forecast available right now.")).toBeInTheDocument();
-    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
   });
 
   it("shows the source and flags cached forecasts", () => {

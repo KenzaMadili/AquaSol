@@ -21,3 +21,18 @@ export function minutesAgo(retrievedAt, loadedAt) {
   if (!retrievedAt || !loadedAt) return 0;
   return Math.max(0, Math.floor((loadedAt - new Date(retrievedAt).getTime()) / 60000));
 }
+// Famille d'icône d'après le texte du fournisseur ("Sunny", "Patchy rain nearby"…).
+// WeatherAPI dit "Clear" la nuit et "Sunny" le jour.
+export function weatherKind(condition) {
+  const text = (condition ?? "").toLowerCase();
+  if (/thunder/.test(text)) return "storm";
+  if (/snow|sleet|ice|blizzard/.test(text)) return "snow";
+  if (/rain|drizzle|shower/.test(text)) return "rain";
+  if (/fog|mist|haze/.test(text)) return "fog";
+  if (/partly/.test(text)) return "partly";
+  if (/cloud|overcast/.test(text)) return "cloud";
+  if (/clear/.test(text)) return "moon";
+  if (/sun/.test(text)) return "sun";
+  return "cloud";
+}
+

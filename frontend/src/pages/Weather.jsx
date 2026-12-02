@@ -96,63 +96,42 @@ function Weather() {
   // Si les deux appels échouent pour la même raison (ex. 503), un seul message suffit.
   const errors = sameFarm ? [...new Set([weather.currentError, weather.forecastError].filter(Boolean))] : [];
 
+  const location = current?.location ?? forecast?.location ?? farms.list.find((farm) => farm.id === farmId)?.location;
+
   return (
     <main className="page-content weather-page">
-      <div className="weather-title-row">
+      <section className="page-hero" aria-label="Weather overview">
         <div>
-          <p className="page-eyebrow">Weather</p>
           <h1>Weather</h1>
+          {location && <p className="weather-hero-location">{location}</p>}
         </div>
-        <button
-          type="button"
-          className="weather-button"
-          onClick={() => setRefreshKey((key) => key + 1)}
-          disabled={farmId === null || weatherLoading}
-        >
-          {weatherLoading ? "Refreshing..." : "Refresh"}
-        </button>
-      </div>
+        <div className="weather-hero-actions">
+          {farms.list.length > 1 && (
+            <label className="weather-farm">
+              <span>Farm</span>
+              <select value={farmId} onChange={(event) => setSelectedFarmId(Number(event.target.value))}>
+                {farms.list.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
+              </select>
+            </label>
+          )}
+          <button type="button" className="page-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={farmId === null || weatherLoading}>
+            {weatherLoading ? "Refreshing…" : "Refresh"}
+          </button>
+        </div>
+      </section>
 
-      {farms.error && (
-        <p className="page-error" role="alert">
-          {farms.error}
-        </p>
-      )}
-
-      {!farms.loaded && <p className="page-status">Loading...</p>}
+      {farms.error && <p className="page-error" role="alert">{farms.error}</p>}
+      {!farms.loaded && <p className="page-status">Loading…</p>}
 
       {farms.loaded && !farms.error && farms.list.length === 0 && (
-        <section className="empty-state">
-          <h2>No farm yet</h2>
-          <p>Weather is shown for a farm. Create one in My farms first.</p>
-        </section>
+        <section className="weather-card weather-empty"><h2>No farm yet</h2><p>Create a farm in My farms first.</p></section>
       )}
 
-      {farms.list.length > 0 && (
-        <>
-          <label className="weather-farm">
-            Farm
-            <select value={farmId} onChange={(event) => setSelectedFarmId(Number(event.target.value))}>
-              {farms.list.map((farm) => (
-                <option key={farm.id} value={farm.id}>
-                  {farm.location ? `${farm.name} — ${farm.location}` : farm.name}
-                </option>
-              ))}
-            </select>
-          </label>
+      {errors.map((message) => <p key={message} className="page-error" role="alert">{message}</p>)}
+      {weatherLoading && !current && !forecast && <p className="page-status">Loading weather…</p>}
 
-          {errors.map((message) => (
-            <p key={message} className="page-error" role="alert">
-              {message}
-            </p>
-          ))}
-
-          {weatherLoading && !current && !forecast && <p className="page-status">Loading weather...</p>}
-
-          {current && <CurrentWeather weather={current} loadedAt={weather.loadedAt} />}
-          {forecast && <WeatherForecast key={farmId} forecast={forecast} loadedAt={weather.loadedAt} />}
-        </>
-      )}
+      {current && <CurrentWeather weather={current} loadedAt={weather.loadedAt} />}
+      {forecast && <WeatherForecast key={farmId} forecast={forecast} loadedAt={weather.loadedAt} />}
     </main>
   );
 }

@@ -3,6 +3,7 @@ import { formatTime } from "../utils/format";
 import { formatMeasure } from "../utils/measure";
 import { WEATHER_UNITS } from "../utils/weather";
 import { WeatherSource } from "./CurrentWeather";
+import WeatherIcon from "./WeatherIcon";
 
 // Jour local au format AAAA-MM-JJ (le locale "en-CA" donne cet ordre), utilisé comme clé.
 function dayKey(value) {
@@ -10,21 +11,26 @@ function dayKey(value) {
 }
 
 function dayLabel(value) {
-  return new Date(value).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
+  return new Date(value).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" });
 }
 
-// Trie les prévisions horaires puis les regroupe par jour local.
+function rounded(value) {
+  return `${Math.round(value)}°`;
+}
+
+// Trie les prévisions horaires, les regroupe par jour local, et garde le min / max du jour.
 function groupByDay(items) {
-  const sorted = [...items].sort(
-    (a, b) => new Date(a.forecastDateTime).getTime() - new Date(b.forecastDateTime).getTime(),
-  );
+  const sorted = [...items].sort((a, b) => new Date(a.forecastDateTime) - new Date(b.forecastDateTime));
   const days = new Map();
   sorted.forEach((item) => {
     const key = dayKey(item.forecastDateTime);
     if (!days.has(key)) days.set(key, { key, label: dayLabel(item.forecastDateTime), items: [] });
     days.get(key).items.push(item);
   });
-  return [...days.values()];
+  return [...days.values()].map((day) => {
+    const temperatures = day.items.map((item) => item.temperature).filter(Number.isFinite);
+    return { ...day, min: Math.min(...temperatures), max: Math.max(...temperatures) };
+  });
 }
 
 function WeatherForecast({ forecast, loadedAt }) {
@@ -34,56 +40,44 @@ function WeatherForecast({ forecast, loadedAt }) {
 
   return (
     <section className="weather-card" aria-labelledby="weather-forecast-title">
-      <h2 id="weather-forecast-title">Forecast</h2>
+      <div className="weather-card-head">
+        <h2 id="weather-forecast-title">Forecast</h2>
+        <WeatherSource source={forecast.source} retrievedAt={forecast.retrievedAt} loadedAt={loadedAt} />
+      </div>
 
       {days.length === 0 ? (
-        <p className="empty-state">No forecast available right now.</p>
+        <p className="weather-muted">No forecast available right now.</p>
       ) : (
         <>
           <div className="weather-days" role="group" aria-label="Forecast day">
             {days.map((candidate) => (
-              <button
-                key={candidate.key}
-                type="button"
-                aria-pressed={candidate.key === day.key}
-                onClick={() => setSelectedKey(candidate.key)}
-              >
-                {candidate.label}
+              <button key={candidate.key} type="button" aria-pressed={candidate.key === day.key} onClick={() => setSelectedKey(candidate.key)}>
+                <span>{candidate.label}</span>
+                {Number.isFinite(candidate.min) && <small>{rounded(candidate.min)} / {rounded(candidate.max)}</small>}
               </button>
             ))}
           </div>
-          <p className="field-hint">Hourly forecast, times shown in your local time zone.</p>
 
-          <div className="weather-table-scroll">
-            <table className="weather-forecast-table" aria-label={`Hourly forecast for ${day.label}`}>
-              <thead>
-                <tr>
-                  <th scope="col">Time</th>
-                  <th scope="col">Conditions</th>
-                  <th scope="col">Temperature</th>
-                  <th scope="col">Chance of rain</th>
-                  <th scope="col">Rain</th>
-                  <th scope="col">Wind</th>
-                </tr>
-              </thead>
-              <tbody>
-                {day.items.map((item) => (
-                  <tr key={item.forecastDateTime}>
-                    <td>{formatTime(item.forecastDateTime)}</td>
-                    <td>{item.weatherCondition || "—"}</td>
-                    <td>{formatMeasure(item.temperature, WEATHER_UNITS.temperature)}</td>
-                    <td>{formatMeasure(item.precipitationProbability, WEATHER_UNITS.percent)}</td>
-                    <td>{formatMeasure(item.precipitationAmount, WEATHER_UNITS.precipitation)}</td>
-                    <td>{formatMeasure(item.windSpeed, WEATHER_UNITS.windSpeed)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="weather-hours" aria-label={`Hourly forecast for ${day.label}`}>
+            {day.items.map((item) => {
+              const rainy = Number(item.precipitationProbability) >= 30;
+              return (
+                <li key={item.forecastDateTime} className={rainy ? "is-rainy" : ""}>
+                  <time>{formatTime(item.forecastDateTime)}</time>
+                  <WeatherIcon condition={item.weatherCondition} size={30} />
+                  <strong>{formatMeasure(item.temperature, WEATHER_UNITS.temperature)}</strong>
+                  <span className="weather-hour-condition">{item.weatherCondition || "—"}</span>
+                  <span className="weather-hour-rain" title="Chance of rain">{formatMeasure(item.precipitationProbability, WEATHER_UNITS.percent)}</span>
+                  {Number(item.precipitationAmount) > 0 && (
+                    <span className="weather-hour-amount" title="Rain">{formatMeasure(item.precipitationAmount, WEATHER_UNITS.precipitation)}</span>
+                  )}
+                  <span className="weather-hour-wind">{formatMeasure(item.windSpeed, WEATHER_UNITS.windSpeed)}</span>
+                </li>
+              );
+            })}
+          </ul>
         </>
       )}
-
-      <WeatherSource source={forecast.source} retrievedAt={forecast.retrievedAt} loadedAt={loadedAt} />
     </section>
   );
 }

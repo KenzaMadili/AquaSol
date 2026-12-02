@@ -20,10 +20,9 @@ const weather = {
 };
 
 describe("CurrentWeather", () => {
-  it("shows the location and the current conditions with their units", () => {
+  it("shows the current conditions with their units", () => {
     render(<CurrentWeather weather={weather} loadedAt={LOADED_AT} />);
 
-    expect(screen.getByText(/Marrakech, Morocco/)).toBeInTheDocument();
     expect(screen.getByText("21.5 °C")).toBeInTheDocument();
     expect(screen.getByText("Sunny")).toBeInTheDocument();
     expect(screen.getByText("40 %")).toBeInTheDocument();
@@ -42,11 +41,10 @@ describe("CurrentWeather", () => {
     expect(screen.getAllByText("—")).toHaveLength(4);
   });
 
-  it("shows the real source and the retrieval date, without a cache badge when fresh", () => {
+  it("shows the real source, without a cache badge when fresh", () => {
     render(<CurrentWeather weather={weather} loadedAt={LOADED_AT} />);
 
     expect(screen.getByText("WeatherAPI.com")).toBeInTheDocument();
-    expect(screen.getByText(/Real data from/)).toBeInTheDocument();
     expect(screen.queryByText(/Cached/)).not.toBeInTheDocument();
   });
 

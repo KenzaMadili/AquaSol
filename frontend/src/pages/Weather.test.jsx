@@ -80,6 +80,7 @@ describe("Weather page", () => {
     expect(await screen.findByText("21.5 °C")).toBeInTheDocument();
     expect(await screen.findByText("Moderate rain")).toBeInTheDocument();
     expect(screen.getByText("70 %")).toBeInTheDocument();
+    expect(screen.getByText("Marrakech, Morocco")).toBeInTheDocument();
     // Toutes les requêtes passent par le gateway, avec farmId pour seul paramètre (aucune clé).
     requests.forEach((url) => {
       expect(url.origin).toBe(window.location.origin);
