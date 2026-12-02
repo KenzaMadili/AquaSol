@@ -19,8 +19,9 @@ management:
 
 simulation:
   water:
-    tick-interval-ms: 5000          # un tick toutes les 5 secondes
-    step-minutes: 15                # chaque tick = 15 minutes simulees
+    tick-interval-ms: ${WATER_TICK_INTERVAL_MS:60000}
+    step-minutes: ${WATER_STEP_MINUTES:1}
+    accelerated: ${WATER_ACCELERATED:false}
     tank-id: tank-1
     capacity-liters: 10000
     initial-level-liters: 6500
@@ -28,7 +29,7 @@ simulation:
     base-consumption-liters-per-hour: 120
     pump-rate-liters-per-hour: 600
     pump-start-percent: 30
-    pump-stop-percent: 80
+    pump-stop-percent: 90
   solar:
     tick-interval-ms: ${SOLAR_TICK_INTERVAL_MS:60000}
     step-minutes: ${SOLAR_STEP_MINUTES:1}
