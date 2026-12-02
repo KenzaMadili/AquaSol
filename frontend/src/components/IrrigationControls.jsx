@@ -10,10 +10,10 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
       <div className="irrigation-section-heading">
         <div className="irrigation-heading-title"><span className="irrigation-icon"><SprinklerIcon /></span><h2 id="irrigation-controls-title">Irrigation control</h2></div>
         <span className={`irrigation-status-badge ${pump?.status === "RUNNING" ? "is-running" : ""}`}>
-          Pump: {pump?.status || "IDLE"}{pump?.stale ? " · status may be outdated" : ""}
+          Pump: {pump?.status || "IDLE"}
         </span>
       </div>
-      {pump?.message && <p className="irrigation-muted">{pump.message}</p>}
+      {pump?.message && !pump?.stale && <p className="irrigation-muted">{pump.message}</p>}
       {activeOperation ? (
         <div className="irrigation-active-operation">
           <p><strong>Running irrigation #{activeOperation.irrigationId}</strong></p>
@@ -34,9 +34,9 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
         if (created) formElement.reset();
       }}>
         <h3>Schedule an irrigation</h3>
-        <label>Start date and time<input name="scheduledAt" type="datetime-local" required min={earliestScheduleTime} /></label>
-        <label>Duration (minutes)<input name="durationMinutes" type="number" min="1" step="1" required /></label>
-        <button type="submit" className="secondary-button" disabled={busy || !parcelId}>Create schedule</button>
+        <label>Start<input name="scheduledAt" type="datetime-local" required min={earliestScheduleTime} /></label>
+        <label>Minutes<input name="durationMinutes" type="number" min="1" step="1" required /></label>
+        <button type="submit" className="secondary-button" disabled={busy || !parcelId}>Schedule</button>
       </form>
     </section>
   );

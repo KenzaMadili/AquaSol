@@ -1,15 +1,29 @@
 import { BulbIcon } from "./dashboard/icons";
 function IrrigationRecommendations({ recommendations, details, busy, onGenerate, onDetails, onApply }) {
+  const renderItem = (recommendation) => (
+    <li key={recommendation.id} className={recommendation.irrigationNeeded ? "is-needed" : ""}>
+      <div>
+        <strong>{recommendation.irrigationNeeded ? "Irrigation recommended" : "No irrigation recommended"}</strong>
+        <span>{new Date(recommendation.generatedAt).toLocaleString()}</span>
+        <p className="recommendation-reason">{recommendation.reason}</p>
+      </div>
+      <button type="button" className="secondary-button" onClick={() => onDetails(recommendation.id)}>Details</button>
+    </li>
+  );
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-recommendations-title">
       <div className="irrigation-section-heading"><div className="irrigation-heading-title"><span className="irrigation-icon"><BulbIcon /></span><h2 id="irrigation-recommendations-title">Recommendations</h2></div><button type="button" className="secondary-button" disabled={busy} onClick={onGenerate}>Generate recommendation</button></div>
       {recommendations.length === 0 ? <p className="irrigation-muted">No recommendation yet.</p> : (
-        <ul className="irrigation-list">
-          {recommendations.map((recommendation) => <li key={recommendation.id}>
-            <div><strong>{recommendation.irrigationNeeded ? "Irrigation recommended" : "No irrigation recommended"}</strong><span>{recommendation.status} · {new Date(recommendation.generatedAt).toLocaleString()}</span><p>{recommendation.reason}</p></div>
-            <button type="button" className="secondary-button" onClick={() => onDetails(recommendation.id)}>Details</button>
-          </li>)}
-        </ul>
+        <>
+          {/* La plus récente en entier ; les précédentes repliées, pour garder la carte courte */}
+          <ul className="irrigation-list recommendation-latest">{renderItem(recommendations[0])}</ul>
+          {recommendations.length > 1 && (
+            <details className="recommendation-older">
+              <summary>{recommendations.length - 1} previous</summary>
+              <ul className="irrigation-list">{recommendations.slice(1).map(renderItem)}</ul>
+            </details>
+          )}
+        </>
       )}
       {details && <div className="recommendation-details" aria-label="Recommendation details">
         <div className="irrigation-section-heading"><h3>Recommendation #{details.id}</h3><button type="button" className="text-button" onClick={() => onDetails(null)}>Close</button></div>

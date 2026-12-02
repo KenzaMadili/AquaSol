@@ -231,3 +231,23 @@
 .irrigation-page .irrigation-top, .irrigation-page .irrigation-analytics { margin: 0; }
 .irrigation-page .irrigation-schedule-form { align-items: end; }
 @media (max-width: 900px) { .irrigation-page .irrigation-grid { grid-template-columns: 1fr; } }
+
+/* Formulaire de programmation : même police que le reste, sur une ligne */
+.irrigation-page .irrigation-schedule-form { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 0.7fr) auto; gap: 0.6rem 0.75rem; }
+.irrigation-page .irrigation-schedule-form h3 { grid-column: 1 / -1; }
+.irrigation-page .irrigation-schedule-form label { font-size: 0.8rem; font-weight: 600; color: #4f6a5b; }
+.irrigation-page .irrigation-schedule-form input { font-family: inherit; font-size: 0.95rem; font-weight: 500; color: #18382a; }
+.irrigation-page .irrigation-schedule-form .secondary-button { align-self: end; height: 42px; }
+
+/* Recommandations : la dernière en avant, texte limité à 4 lignes, les anciennes repliées */
+.irrigation-page .irrigation-list { margin: 0; padding: 0; list-style: none; }
+.irrigation-page .irrigation-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.75rem; padding: 0.85rem 0.9rem; border-radius: 14px; background: #f4f9f5; }
+.irrigation-page .irrigation-list li + li { margin-top: 0.5rem; }
+.irrigation-page .irrigation-list li.is-needed { background: #fff3e6; }
+.irrigation-page .irrigation-list li strong { display: block; color: #18382a; }
+.irrigation-page .irrigation-list li.is-needed strong { color: #b5541a; }
+.irrigation-page .irrigation-list li span { display: block; margin-top: 0.1rem; color: #8a978f; font-size: 0.78rem; }
+.recommendation-reason { display: -webkit-box; margin: 0.45rem 0 0; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; color: #4b5d53; font-size: 0.88rem; line-height: 1.45; }
+.recommendation-older summary { cursor: pointer; color: #13704c; font-weight: 600; font-size: 0.88rem; }
+.recommendation-older[open] summary { margin-bottom: 0.5rem; }
+@media (max-width: 560px) { .irrigation-page .irrigation-schedule-form { grid-template-columns: 1fr; } }

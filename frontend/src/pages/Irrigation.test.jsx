@@ -127,9 +127,9 @@ describe("Irrigation page", () => {
     scheduledAt.setSeconds(0, 0);
     scheduledAt.setMinutes(scheduledAt.getMinutes() + 60);
     const localDate = new Date(scheduledAt.getTime() - scheduledAt.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
-    fireEvent.change(screen.getByLabelText("Start date and time"), { target: { value: localDate } });
-    await user.type(screen.getByLabelText("Duration (minutes)"), "20");
-    await user.click(screen.getByRole("button", { name: "Create schedule" }));
+    fireEvent.change(screen.getByLabelText("Start"), { target: { value: localDate } });
+    await user.type(screen.getByLabelText("Minutes"), "20");
+    await user.click(screen.getByRole("button", { name: "Schedule" }));
 
     await waitFor(() => expect(calls.scheduleBody).toMatchObject({ farmId: 1, parcelId: 10, durationMinutes: 20 }));
     expect(new Date(calls.scheduleBody.scheduledAt).getTime()).toBe(scheduledAt.getTime());
