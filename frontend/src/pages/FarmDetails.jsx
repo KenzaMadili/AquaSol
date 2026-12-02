@@ -42,6 +42,8 @@ function FarmDetails() {
   const [deleteError, setDeleteError] = useState("");
   const [notice, setNotice] = useState("");
   const [soil, setSoil] = useState({});
+  // Incrémenté quand une culture change : le seuil de sol dépend de la culture, on recharge l'humidité.
+  const [soilKey, setSoilKey] = useState(0);
 
   useEffect(() => {
     let ignore = false;
@@ -80,7 +82,7 @@ function FarmDetails() {
     return () => {
       ignore = true;
     };
-  }, [farmId]);
+  }, [farmId, soilKey]);
 
   const usedArea = roundArea(
       parcels.reduce(
@@ -309,6 +311,7 @@ function FarmDetails() {
                             <ParcelCrops
                                 farmId={farm.id}
                                 parcelId={parcel.id}
+                                onChanged={() => setSoilKey((key) => key + 1)}
                             />
 
                             <div className="parcel-actions">

@@ -7,7 +7,7 @@ import {
 } from "../services/parcelApi";
 import { formatDay } from "../utils/format";
 
-function ParcelCrops({ farmId, parcelId }) {
+function ParcelCrops({ farmId, parcelId, onChanged }) {
   const [crops, setCrops] = useState(null);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -129,6 +129,7 @@ function ParcelCrops({ farmId, parcelId }) {
 
       resetForm();
       await loadCrops();
+      onChanged?.(); // le seuil de sol de la parcelle dépend de sa culture
     } catch (err) {
       setFormError(err.message || "Unable to save the crop.");
     } finally {
@@ -151,6 +152,7 @@ function ParcelCrops({ farmId, parcelId }) {
 
       setNotice(`${crop.cropName} marked as harvested.`);
       await loadCrops();
+      onChanged?.(); // le seuil de sol de la parcelle dépend de sa culture
     } catch (err) {
       setFormError(err.message || "Unable to update crop status.");
     } finally {
