@@ -6,12 +6,15 @@ import com.aquasol.solar.installation.SolarInstallationRepository;
 import com.aquasol.solar.measurement.MeasurementType;
 import com.aquasol.solar.measurement.SolarMeasurement;
 import com.aquasol.solar.measurement.SolarMeasurementRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
@@ -20,6 +23,11 @@ import java.util.List;
 public class SolarIngestService {
     private final SolarInstallationRepository installations;
     private final SolarMeasurementRepository measurements;
+    private Clock clock = Clock.systemUTC();
+
+    /** A reading dated further in the future than this is refused (clock skew tolerance). */
+    @Value("${solar.max-clock-skew:PT2M}")
+    private Duration maxClockSkew = Duration.ofMinutes(2);
 
     public SolarIngestService(SolarInstallationRepository installations, SolarMeasurementRepository measurements) {
         this.installations = installations;
@@ -65,6 +73,9 @@ public class SolarIngestService {
         }
     }
 
+    /** Test seam: fixed clock. */
+    public void setClock(Clock clock) { this.clock = clock; }
+
     private void validate(SolarSimulatorEvent event) {
         if (event == null || event.systemId() == null || event.systemId().isBlank()
                 || event.systemId().length() > 120 || event.timestamp() == null) {
@@ -72,6 +83,10 @@ public class SolarIngestService {
         }
         if (event.farmId() == null || event.farmId() <= 0) {
             throw new InvalidSolarEventException("Solar event requires a positive farmId");
+        }
+        // A future reading would stay "latest" for days and hide the real ones (e.g. an old accelerated simulator).
+        if (event.timestamp().isAfter(clock.instant().plus(maxClockSkew))) {
+            throw new InvalidSolarEventException("Solar event timestamp is in the future");
         }
         if (event.powerWatts() == null || event.availableEnergyWh() == null
                 || !Double.isFinite(event.powerWatts()) || !Double.isFinite(event.availableEnergyWh())
