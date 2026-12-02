@@ -49,27 +49,26 @@ function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt =
   return (
     <section className="irrigation-card irrigation-analytics" aria-labelledby="irrigation-analytics-title">
       <div className="irrigation-section-heading">
-        <div><p className="irrigation-kicker">ANALYTICS</p><h2 id="irrigation-analytics-title">Irrigation analytics</h2></div>
+        <div><h2 id="irrigation-analytics-title">Irrigation analytics</h2></div>
         <label className="irrigation-period">Period<select value={period} onChange={(event) => setPeriod(event.target.value)}>
           {periods.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></label>
       </div>
       <div className="irrigation-analytics-metrics">
-        <article><span>Operations in loaded history</span><strong>{operations.length}</strong></article>
-        <article><span>Operations per day</span><strong>{operationsPerDay}</strong></article>
-        <article><span>Recorded runtime</span><strong>{totalMinutes} min</strong></article>
-        <article><span>Tank consumption during irrigation</span><strong>{measured.length ? `${totalLiters.toFixed(1)} L` : "Unavailable"}</strong></article>
+        <article><span>Operations</span><strong>{operations.length}</strong></article>
+        <article><span>Per day</span><strong>{operationsPerDay}</strong></article>
+        <article><span>Runtime</span><strong>{totalMinutes} min</strong></article>
+        <article><span>Water used</span><strong>{measured.length ? `${totalLiters.toFixed(1)} L` : "Unavailable"}</strong></article>
       </div>
       {error && <p className="irrigation-muted" >Water consumption analytics unavailable: {error}</p>}
-      {syncPending > 0 && <p className="irrigation-muted" >{syncPending} operation(s) have no measurable sensor window; their water volume is excluded.</p>}
+      {syncPending > 0 && <p className="irrigation-muted" >{syncPending} operation(s) without water data.</p>}
       {chartData.length ? <div className="irrigation-analytics-chart" aria-label="Measured irrigation water consumption by day">
         <ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
           <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" /><YAxis unit=" L" /><Tooltip formatter={(value) => [`${Number(value).toFixed(1)} L`, "Water"]} />
           <Bar dataKey="liters" fill="#1683bd" radius={[4, 4, 0, 0]} />
         </BarChart></ResponsiveContainer>
-      </div> : <p className="irrigation-muted">No measured irrigation water for this period. Volume is shown only when Water Service has enough sensor readings.</p>}
-      {history?.totalElements > (history?.operations?.length ?? 0) && <p className="irrigation-muted">Operation metrics use the loaded history page ({history.operations.length} of {history.totalElements}); refresh or narrow the period for a bounded comparison.</p>}
-      <p className="irrigation-muted">Dates are shown in your browser's local time. Durations come from completed operations. Water is estimated from tank consumption-rate readings during an operation, not measured directly at the pump.</p>
+      </div> : <p className="irrigation-muted">No measured water for this period.</p>}
+      {history?.totalElements > (history?.operations?.length ?? 0) && <p className="irrigation-muted">Based on the {history.operations.length} latest of {history.totalElements} operations.</p>}
     </section>
   );
 }

@@ -177,10 +177,10 @@ function Irrigation() {
 
   return (
     <main className="page-content irrigation-page">
-      <div className="page-title-row"><div><p className="page-eyebrow">IRRIGATION</p><h1>Manage irrigation</h1></div>
-        <button type="button" className="secondary-button" onClick={refresh} disabled={loadingData || !parcelId}>{loadingData ? "Refreshing…" : "Refresh"}</button>
-      </div>
-      <p className="irrigation-intro">Monitor operations and review recommendations. Commands are confirmed by the irrigation service before they appear as successful.</p>
+      <section className="page-hero" aria-label="Irrigation overview">
+        <h1>Irrigation</h1>
+        <button type="button" className="page-hero-button" onClick={refresh} disabled={loadingData || !parcelId}>{loadingData ? "Refreshing…" : "Refresh"}</button>
+      </section>
       {loadErrors.map((message, index) => <div className="page-error irrigation-message" role="alert" key={`${index}-${message}`}>{message}</div>)}
       {notice && <div className="page-success irrigation-message" role="status">{notice}</div>}
       {actionError && !dialogAction && <div className="page-error irrigation-message" role="alert">{actionError}</div>}

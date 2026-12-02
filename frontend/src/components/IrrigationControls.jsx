@@ -7,9 +7,9 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-controls-title">
       <div className="irrigation-section-heading">
-        <div><p className="irrigation-kicker">COMMANDS</p><h2 id="irrigation-controls-title">Irrigation control</h2></div>
+        <div><h2 id="irrigation-controls-title">Irrigation control</h2></div>
         <span className={`irrigation-status-badge ${pump?.status === "RUNNING" ? "is-running" : ""}`}>
-          Pump: {pump?.status || "Unknown"}{pump?.stale ? " · status may be outdated" : ""}
+          Pump: {pump?.status || "IDLE"}{pump?.stale ? " · status may be outdated" : ""}
         </span>
       </div>
       {pump?.message && <p className="irrigation-muted">{pump.message}</p>}
@@ -20,7 +20,7 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
           <button type="button" className="danger-button" disabled={busy} onClick={() => onStop(activeOperation.irrigationId)}>Stop irrigation</button>
         </div>
       ) : (
-        <p className="irrigation-muted">No running irrigation is reported for this parcel.</p>
+        <p className="irrigation-muted">No irrigation running.</p>
       )}
       <div className="irrigation-command-row">
         <button type="button" className="primary-button" disabled={busy || !farmId || !parcelId || Boolean(activeOperation) || pumpRunning} onClick={onStart}>Start irrigation</button>

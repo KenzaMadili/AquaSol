@@ -19,8 +19,8 @@ function IrrigationHistory({ history, waterConsumption = [], waterConsumptionErr
 
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-history-title">
-      <div className="irrigation-section-heading"><div><p className="irrigation-kicker">RECORD</p><h2 id="irrigation-history-title">Irrigation history</h2></div><span className="irrigation-muted">{history?.totalElements ?? 0} operations</span></div>
-      {operations.length === 0 ? <p className="irrigation-muted">No irrigation history for this parcel yet.</p> : (
+      <div className="irrigation-section-heading"><div><h2 id="irrigation-history-title">Irrigation history</h2></div><span className="irrigation-muted">{history?.totalElements ?? 0} operations</span></div>
+      {operations.length === 0 ? <p className="irrigation-muted">No irrigation yet.</p> : (
         <div className="irrigation-table-scroll"><table className="irrigation-table"><thead><tr><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Water</th></tr></thead>
           <tbody>{operations.map((operation, index) => <tr key={operation.irrigationId ?? operation.scheduleId ?? index}>
             <td>{operation.operationType || (operation.scheduleId ? "Scheduled" : "Irrigation")}</td><td>{operation.status}</td>
@@ -29,7 +29,6 @@ function IrrigationHistory({ history, waterConsumption = [], waterConsumptionErr
             <td>{waterLabel(operation)}</td>
           </tr>)}</tbody></table></div>
       )}
-      <p className="irrigation-muted">Water is estimated from tank consumption-rate readings during the operation, not measured directly at the pump. After a stop, synchronization may take a few seconds; missing readings do not mean 0 L.</p>
     </section>
   );
 }

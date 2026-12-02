@@ -1,8 +1,8 @@
 function IrrigationRecommendations({ recommendations, details, busy, onGenerate, onDetails, onApply }) {
   return (
     <section className="irrigation-card" aria-labelledby="irrigation-recommendations-title">
-      <div className="irrigation-section-heading"><div><p className="irrigation-kicker">ADVISORY</p><h2 id="irrigation-recommendations-title">Recommendations</h2></div><button type="button" className="secondary-button" disabled={busy} onClick={onGenerate}>Generate recommendation</button></div>
-      {recommendations.length === 0 ? <p className="irrigation-muted">No recommendations have been generated for this parcel.</p> : (
+      <div className="irrigation-section-heading"><div><h2 id="irrigation-recommendations-title">Recommendations</h2></div><button type="button" className="secondary-button" disabled={busy} onClick={onGenerate}>Generate recommendation</button></div>
+      {recommendations.length === 0 ? <p className="irrigation-muted">No recommendation yet.</p> : (
         <ul className="irrigation-list">
           {recommendations.map((recommendation) => <li key={recommendation.id}>
             <div><strong>{recommendation.irrigationNeeded ? "Irrigation recommended" : "No irrigation recommended"}</strong><span>{recommendation.status} · {new Date(recommendation.generatedAt).toLocaleString()}</span><p>{recommendation.reason}</p></div>
