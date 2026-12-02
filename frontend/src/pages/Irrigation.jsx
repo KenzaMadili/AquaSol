@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { getFarms } from "../services/farmApi";
 import { getParcels } from "../services/parcelApi";
 import { getIrrigationWaterConsumption } from "../services/waterApi";
@@ -28,6 +29,10 @@ function actionErrorMessage(error) {
 }
 
 function Irrigation() {
+  // ?farmId=&parcelId= : ouverture directe depuis le bouton « Irrigate » d'une parcelle.
+  const [searchParams] = useSearchParams();
+  const wantedFarmId = searchParams.get("farmId") ?? "";
+  const wantedParcelId = searchParams.get("parcelId") ?? "";
   const [farms, setFarms] = useState([]);
   const [parcels, setParcels] = useState([]);
   const [farmId, setFarmId] = useState("");
@@ -50,12 +55,13 @@ function Irrigation() {
     getFarms().then((items) => {
       if (ignore) return;
       setFarms(items ?? []);
-      setFarmId((current) => current || (items?.[0] ? String(items[0].id) : ""));
+      const wanted = items?.find((item) => String(item.id) === wantedFarmId);
+      setFarmId((current) => current || (wanted ? String(wanted.id) : items?.[0] ? String(items[0].id) : ""));
     }).catch((error) => {
       if (!ignore) setLoadErrors([actionErrorMessage(error)]);
     }).finally(() => { if (!ignore) setLoadingFarms(false); });
     return () => { ignore = true; };
-  }, []);
+  }, [wantedFarmId]);
 
   useEffect(() => {
     if (!farmId) return undefined;
@@ -64,12 +70,13 @@ function Irrigation() {
       if (ignore) return;
       setParcels(items ?? []);
       setParcelsForFarm(farmId);
-      setParcelId(items?.[0] ? String(items[0].id) : "");
+      const wanted = items?.find((item) => String(item.id) === wantedParcelId);
+      setParcelId(wanted ? String(wanted.id) : items?.[0] ? String(items[0].id) : "");
     }).catch((error) => {
       if (!ignore) { setParcels([]); setParcelsForFarm(farmId); setLoadErrors([actionErrorMessage(error)]); }
     });
     return () => { ignore = true; };
-  }, [farmId]);
+  }, [farmId, wantedParcelId]);
 
   const refresh = useCallback(() => setRefreshKey((value) => value + 1), []);
   useEffect(() => {

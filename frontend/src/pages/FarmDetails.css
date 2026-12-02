@@ -444,3 +444,85 @@
     width: 100%;
   }
 }
+/* ===================== Nouveau look de la page ferme (même esprit que le Dashboard) ===================== */
+.page-content.farm-page { max-width: 1100px; display: grid; gap: 1.1rem; align-content: start; }
+.farm-page .back-link { justify-self: start; }
+
+/* En-tête vert : nom, ville, occupation de la surface */
+.farm-hero {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem 1.5rem;
+  padding: 1.6rem 1.8rem;
+  border-radius: 22px;
+  color: #fff;
+  background:
+    radial-gradient(circle at 95% -10%, rgba(255, 220, 120, 0.28), transparent 38%),
+    linear-gradient(135deg, #0d4f37 0%, #13704c 55%, #1f8f63 100%);
+  box-shadow: 0 16px 36px rgba(13, 79, 55, 0.25);
+}
+.page-content .farm-hero h1 { margin: 0 0 0.4rem; color: #fff; font-size: clamp(1.6rem, 3vw, 2.2rem); }
+.farm-hero-place { display: inline-flex; align-items: center; gap: 0.35rem; margin: 0; padding: 0.25rem 0.75rem; border-radius: 999px; background: rgba(255, 255, 255, 0.15); font-size: 0.9rem; }
+.farm-hero-button { align-self: start; padding: 0.5rem 1.1rem; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.farm-hero-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.25); }
+.farm-hero-button:disabled { opacity: 0.55; cursor: default; }
+.farm-hero-area { grid-column: 1 / -1; display: grid; gap: 0.8rem; }
+.farm-area-bar { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.farm-area-bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #c8f08f, #ffe08a); }
+.farm-page .farm-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.7rem; margin: 0; }
+.farm-page .farm-summary > div { padding: 0.7rem 0.9rem; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.12); box-shadow: none; }
+.farm-page .farm-summary dt { color: rgba(255, 255, 255, 0.75); font-size: 0.74rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.farm-page .farm-summary dd { margin: 0.2rem 0 0; color: #fff; font-size: 1.35rem; font-weight: 750; }
+
+/* Titre de section et bouton d'ajout */
+.farm-page .section-header { margin-top: 0.4rem; }
+.farm-page .section-header h2 { color: #104b34; }
+.farm-page .primary-button { border-radius: 999px; padding: 0.6rem 1.2rem; background: linear-gradient(135deg, #13704c, #1f8f63); box-shadow: 0 8px 18px rgba(19, 112, 76, 0.25); }
+
+/* Cartes de parcelle */
+.farm-page .parcel-list { display: grid; gap: 1rem; }
+.farm-page .parcel-card {
+  display: grid;
+  grid-template-columns: minmax(200px, 0.9fr) 1.6fr auto;
+  align-items: start;
+  gap: 1rem 1.4rem;
+  padding: 1.25rem 1.35rem;
+  background: #fff;
+  border: 1px solid #e6eee9;
+  border-radius: 20px;
+  box-shadow: 0 8px 22px rgba(20, 60, 40, 0.06);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.farm-page .parcel-card:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(20, 60, 40, 0.1); }
+.farm-page .parcel-main { display: grid; grid-template-columns: auto 1fr; gap: 0.2rem 0.75rem; align-items: center; }
+.parcel-icon { display: inline-grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #4f9a2c, #9ad35c); box-shadow: 0 6px 14px rgba(79, 154, 44, 0.3); }
+.farm-page .parcel-main h3 { margin: 0; font-size: 1.1rem; color: #18382a; }
+.farm-page .parcel-meta { margin: 0.1rem 0 0; color: #6a7a71; font-size: 0.9rem; }
+.soil-badge { grid-column: 1 / -1; justify-self: start; display: inline-flex; align-items: center; gap: 0.3rem; margin-top: 0.55rem; padding: 0.3rem 0.75rem; border-radius: 999px; background: #e6f2fc; color: #1f74c4; font-size: 0.85rem; font-weight: 650; }
+.soil-badge.is-dry { background: #fff0e3; color: #c25a14; }
+
+/* Bloc cultures : fond teinté au lieu d'un cadre */
+.farm-page .parcel-crops { padding: 0.9rem 1rem; border-radius: 14px; background: #f6faf7; }
+.farm-page .crop-section-header h4 { margin: 0; color: #2c4a3a; font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.05em; }
+.farm-page .crop-item { margin-top: 0.6rem; padding: 0.8rem 0.9rem; border: 1px solid #e3ede6; border-radius: 12px; background: #fff; }
+.farm-page .crop-badge { background: #dff1e6; color: #1d6a43; border-radius: 999px; font-weight: 700; }
+
+/* Actions : Irrigate en avant, Edit et Delete discrets */
+.farm-page .parcel-actions { display: grid; gap: 0.5rem; justify-items: stretch; min-width: 130px; }
+.irrigate-button { display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem; padding: 0.55rem 1rem; border-radius: 999px; color: #fff; background: linear-gradient(135deg, #0f8f87, #4fd1c5); font-weight: 650; text-decoration: none; box-shadow: 0 8px 18px rgba(15, 143, 135, 0.25); }
+.irrigate-button:hover { filter: brightness(1.05); }
+.farm-page .parcel-actions .secondary-button, .farm-page .parcel-actions .danger-outline-button { border-radius: 999px; }
+
+@media (max-width: 860px) {
+  .farm-page .parcel-card { grid-template-columns: 1fr; }
+  .farm-page .parcel-actions { grid-auto-flow: column; justify-content: start; min-width: 0; }
+}
+@media (max-width: 560px) {
+  .farm-hero { grid-template-columns: 1fr; padding: 1.25rem; }
+  .farm-page .farm-summary { grid-template-columns: 1fr 1fr 1fr; gap: 0.4rem; }
+  .farm-page .farm-summary dd { font-size: 1.05rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .farm-page .parcel-card { transition: none; }
+  .farm-page .parcel-card:hover { transform: none; }
+}

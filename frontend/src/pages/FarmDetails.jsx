@@ -3,6 +3,8 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getFarm } from "../services/farmApi";
 import { deleteParcel, getParcels } from "../services/parcelApi";
+import { getSoilMoisture } from "../services/soilApi";
+import { DropIcon, PinIcon, SproutIcon } from "../components/dashboard/icons";
 import ParcelCrops from "../components/ParcelCrops";
 import ParcelForm from "../components/ParcelForm";
 import FarmEditForm from "../components/FarmEditForm";
@@ -12,6 +14,17 @@ import "./FarmDetails.css";
 
 function roundArea(value) {
   return Math.round(value * 100) / 100;
+}
+
+// Humidité du sol d'une parcelle : orange si elle est sous le seuil de la recommandation.
+function SoilBadge({ reading }) {
+  if (!reading || reading.moisturePercent === null || reading.moisturePercent === undefined) return null;
+  const dry = reading.status === "DRY";
+  return (
+      <span className={`soil-badge ${dry ? "is-dry" : ""}`} title={reading.thresholdPercent != null ? `Too dry below ${reading.thresholdPercent} %` : undefined}>
+        <DropIcon /> {reading.moisturePercent} %{dry ? " · needs water" : ""}
+      </span>
+  );
 }
 
 function FarmDetails() {
@@ -28,6 +41,7 @@ function FarmDetails() {
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
   const [notice, setNotice] = useState("");
+  const [soil, setSoil] = useState({});
 
   useEffect(() => {
     let ignore = false;
@@ -50,6 +64,19 @@ function FarmDetails() {
           if (!ignore) setLoading(false);
         });
 
+    return () => {
+      ignore = true;
+    };
+  }, [farmId]);
+
+  // Humidité du sol de chaque parcelle (facultatif : en cas d'échec, la page reste utilisable).
+  useEffect(() => {
+    let ignore = false;
+    getSoilMoisture(farmId)
+        .then((items) => {
+          if (!ignore) setSoil(Object.fromEntries((items ?? []).map((item) => [item.parcelId, item])));
+        })
+        .catch(() => {});
     return () => {
       ignore = true;
     };
@@ -144,7 +171,7 @@ function FarmDetails() {
   };
 
   return (
-      <main className="page-content">
+      <main className="page-content farm-page">
         <Link to="/farms" className="back-link">
           ← Back to my farms
         </Link>
@@ -163,21 +190,39 @@ function FarmDetails() {
 
         {farm && (
             <>
-              <div className="farm-title-row">
-                <div>
-                  <p className="page-eyebrow">FARM</p>
+              <section className="farm-hero" aria-label="Farm overview">
+                <div className="farm-hero-text">
                   <h1>{farm.name}</h1>
+                  <p className="farm-hero-place"><PinIcon /> {farm.location}</p>
                 </div>
-
                 <button
                     type="button"
-                    className="secondary-button"
+                    className="farm-hero-button"
                     onClick={startFarmEdit}
                     disabled={editingFarm || editing !== null}
                 >
                   Edit farm
                 </button>
-              </div>
+                <div className="farm-hero-area">
+                  <div className="farm-area-bar" aria-hidden="true">
+                    <span style={{ width: `${farm.areaHectares > 0 ? Math.min(100, (usedArea / Number(farm.areaHectares)) * 100) : 0}%` }} />
+                  </div>
+                  <dl className="farm-summary">
+                    <div>
+                      <dt>Total area</dt>
+                      <dd>{formatArea(farm.areaHectares)}</dd>
+                    </div>
+                    <div>
+                      <dt>Used by parcels</dt>
+                      <dd>{formatArea(usedArea)}</dd>
+                    </div>
+                    <div>
+                      <dt>Available</dt>
+                      <dd>{formatArea(freeArea)}</dd>
+                    </div>
+                  </dl>
+                </div>
+              </section>
 
               {editingFarm && (
                   <div className="farm-edit-card">
@@ -189,28 +234,6 @@ function FarmDetails() {
                     />
                   </div>
               )}
-
-              <dl className="farm-summary">
-                <div>
-                  <dt>Location</dt>
-                  <dd>{farm.location}</dd>
-                </div>
-
-                <div>
-                  <dt>Total area</dt>
-                  <dd>{formatArea(farm.areaHectares)}</dd>
-                </div>
-
-                <div>
-                  <dt>Used by parcels</dt>
-                  <dd>{formatArea(usedArea)}</dd>
-                </div>
-
-                <div>
-                  <dt>Available</dt>
-                  <dd>{formatArea(freeArea)}</dd>
-                </div>
-              </dl>
 
               {notice && (
                   <div className="page-success" role="status">
@@ -235,7 +258,7 @@ function FarmDetails() {
                           freeArea <= 0
                       }
                   >
-                    <span aria-hidden="true">+</span> Add parcel
+                    <span aria-hidden="true">+&nbsp;</span>Add parcel
                   </button>
                 </div>
 
@@ -271,11 +294,16 @@ function FarmDetails() {
                       {parcels.map((parcel) => (
                           <li key={parcel.id} className="parcel-card">
                             <div className="parcel-main">
-                              <h3>{parcel.name}</h3>
-                              <p className="parcel-meta">
-                                {parcel.location} ·{" "}
-                                {formatArea(parcel.areaHectares)}
-                              </p>
+                              <span className="parcel-icon"><SproutIcon /></span>
+                              <div>
+                                <h3>{parcel.name}</h3>
+                                <p className="parcel-meta">
+                                  {/* la ville de la parcelle n'est utile que si elle diffère de celle de la ferme */}
+                                  {parcel.location && parcel.location !== farm.location ? `${parcel.location} · ` : ""}
+                                  {formatArea(parcel.areaHectares)}
+                                </p>
+                              </div>
+                              <SoilBadge reading={soil[parcel.id]} />
                             </div>
 
                             <ParcelCrops
@@ -284,6 +312,13 @@ function FarmDetails() {
                             />
 
                             <div className="parcel-actions">
+                              <Link
+                                  className="irrigate-button"
+                                  to={`/irrigation?farmId=${farm.id}&parcelId=${parcel.id}`}
+                                  aria-label={`Irrigate ${parcel.name}`}
+                              >
+                                <DropIcon /> Irrigate
+                              </Link>
                               <button
                                   type="button"
                                   className="secondary-button"

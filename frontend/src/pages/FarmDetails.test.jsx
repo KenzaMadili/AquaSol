@@ -25,6 +25,10 @@ function mockFarmApi({ parcels = PARCELS } = {}) {
     http.get("/api/farms/1/parcels/:parcelId/crops", ({ params }) =>
       HttpResponse.json(params.parcelId === "10" ? CROPS_P1 : []),
     ),
+    http.get("/api/irrigation/soil", () => HttpResponse.json([
+      { parcelId: 10, parcelName: "P1", moisturePercent: 18.5, thresholdPercent: 30, status: "DRY" },
+      { parcelId: 11, parcelName: "P2", moisturePercent: 41, thresholdPercent: 30, status: "OK" },
+    ])),
   );
 }
 
@@ -203,5 +207,16 @@ describe("Farm details — parcel management", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Suppression impossible");
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
+  });
+});
+
+describe("Farm details — irrigation shortcuts", () => {
+  it("shows the soil moisture of each parcel and links to its irrigation", async () => {
+    mockFarmApi();
+    renderFarmDetails();
+
+    expect(await screen.findByText(/18.5 % · needs water/)).toBeInTheDocument();
+    expect(screen.getByText(/41 %/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Irrigate P1" })).toHaveAttribute("href", "/irrigation?farmId=1&parcelId=10");
   });
 });
