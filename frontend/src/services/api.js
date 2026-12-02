@@ -15,25 +15,44 @@ export class ApiError extends Error {
   }
 }
 
+const SERVER_UNREACHABLE = "Unable to reach the server. Please try again later.";
+
+// Une erreur 5xx sans message (ex. Vite qui ne joint pas le gateway, gateway qui ne joint pas
+// le service) veut dire que le serveur est injoignable, pas que l'utilisateur s'est trompé.
+function serverErrorMessage(response, data) {
+  if (data?.message) return data.message;
+  return response.status >= 500 ? SERVER_UNREACHABLE : "Something went wrong. Please try again.";
+}
+
 export async function loginUser(email, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      email,
-      password,
-    }),
-  });
+  let response;
+  try {
+    response = await fetch(`${API_URL}/auth/login`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        email,
+        password,
+      }),
+    });
+  } catch {
+    // Réseau coupé : on ne doit surtout pas laisser croire que le mot de passe est faux.
+    throw new ApiError(SERVER_UNREACHABLE, 0);
+  }
 
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    throw new Error(
-      data?.message ||
-      "Email ou mot de passe incorrect."
-    );
+    if (response.status === 401) {
+      // Message volontairement générique : on ne dit pas si c'est l'e-mail ou le mot de passe.
+      throw new ApiError("Incorrect email or password.", 401);
+    }
+    if (response.status === 400) {
+      throw new ApiError(data?.message || "Please enter a valid email and password.", 400);
+    }
+    throw new ApiError(serverErrorMessage(response, data), response.status);
   }
 
   return data;
@@ -58,7 +77,7 @@ export async function apiRequest(path, { method = "GET", body, redirectOnUnautho
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new ApiError("Unable to reach the server. Please try again later.", 0);
+    throw new ApiError(SERVER_UNREACHABLE, 0);
   }
 
   if (response.status === 401 && redirectOnUnauthorized) {
@@ -72,11 +91,10 @@ export async function apiRequest(path, { method = "GET", body, redirectOnUnautho
   if (!response.ok) {
     const message =
       response.status === 401
-        ? "Session refusée ou expirée. Reconnectez-vous pour commander la pompe."
-        :
-      response.status === 403
-        ? "You do not have permission to perform this action."
-        : data?.message || "Something went wrong. Please try again.";
+        ? "Your session was refused or has expired. Please sign in again."
+        : response.status === 403
+          ? "You do not have permission to perform this action."
+          : serverErrorMessage(response, data);
     throw new ApiError(message, response.status, data?.details ?? {});
   }
 

@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import { formatIrrigationDateTime } from "../utils/dateTime";
 
 const periods = [
   { id: "24h", label: "24 h", duration: 24 * 60 * 60 * 1000 },
@@ -17,10 +16,11 @@ function asDate(value) {
   return Number.isNaN(date.getTime()) ? null : date;
 }
 
-function IrrigationAnalytics({ history, consumption = [], error = "" }) {
+// loadedAt : moment où la page a reçu les données (fixé dans le chargement, pas pendant l'affichage).
+function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt = null }) {
   const [period, setPeriod] = useState("7d");
   const selected = periods.find((item) => item.id === period) ?? periods[1];
-  const cutoff = selected.duration ? Date.now() - selected.duration : null;
+  const cutoff = selected.duration && loadedAt ? loadedAt - selected.duration : null;
   const operations = useMemo(() => (history?.operations ?? []).filter((item) => {
     const at = asDate(item.startedAt ?? item.scheduledAt);
     return at && (cutoff === null || at.getTime() >= cutoff);

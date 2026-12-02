@@ -21,6 +21,6 @@ describe("SolarProductionChart", () => {
   it("labels the chart with the unit returned by the backend", () => {
     render(<SolarProductionChart points={points} unit="kW" />);
 
-    expect(screen.getByText("Power (kW)")).toBeInTheDocument();
+    expect(screen.getByText(/Power \(kW\)/)).toBeInTheDocument(); // la légende ajoute aussi le fuseau du navigateur
   });
 });

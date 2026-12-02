@@ -31,14 +31,32 @@ const alertLabels = {
 
 function Alerts() {
   const [result, setResult] = useState({ items: [], loading: true, error: "", updating: null });
-  const refresh = useCallback(() => {
-    setResult((state) => ({ ...state, loading: true, error: "" }));
+
+  // Charge les alertes et range le résultat ; "isCurrent" ignore une réponse arrivée trop tard.
+  const load = useCallback((isCurrent = () => true) => {
     getAlerts()
-      .then((page) => setResult((state) => ({ ...state, items: page.items ?? [], loading: false })))
-      .catch((error) => setResult((state) => ({ ...state, loading: false, error: error.message })));
+      .then((page) => {
+        if (isCurrent()) setResult((state) => ({ ...state, items: page.items ?? [], loading: false }));
+      })
+      .catch((error) => {
+        if (isCurrent()) setResult((state) => ({ ...state, loading: false, error: error.message }));
+      });
   }, []);
 
-  useEffect(() => { refresh(); }, [refresh]);
+  // Premier chargement : l'état initial est déjà "loading", aucun setState synchrone ici.
+  useEffect(() => {
+    let ignore = false;
+    load(() => !ignore);
+    return () => {
+      ignore = true;
+    };
+  }, [load]);
+
+  // Bouton Refresh : un événement, on peut donc repasser en chargement avant l'appel.
+  function refresh() {
+    setResult((state) => ({ ...state, loading: true, error: "" }));
+    load();
+  }
 
   async function markRead(alert) {
     setResult((state) => ({ ...state, updating: alert.id, error: "" }));

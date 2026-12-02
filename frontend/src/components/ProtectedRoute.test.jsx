@@ -9,7 +9,7 @@ function renderProfileRoute() {
   render(
     <MemoryRouter initialEntries={["/profile"]}>
       <Routes>
-        <Route path="/api/auth/login" element={<p>Login page</p>} />
+        <Route path="/login" element={<p>Login page</p>} />
         <Route element={<ProtectedRoute />}>
           <Route path="/profile" element={<p>Protected profile</p>} />
         </Route>

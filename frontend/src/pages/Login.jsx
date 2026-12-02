@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { loginUser } from "../services/api";
-import { isAuthenticated, saveSession } from "../services/auth";
+import { homePath, isAuthenticated, saveSession } from "../services/auth";
 import "./Login.css";
 
 function Login() {
@@ -15,7 +15,7 @@ function Login() {
   const sessionExpired = searchParams.get("expired") === "1";
 
   if (isAuthenticated()) {
-    return <Navigate to="/profile" replace />;
+    return <Navigate to={homePath()} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -37,7 +37,7 @@ function Login() {
       }
 
       saveSession(data.token, data.role);
-      navigate("/profile", { replace: true });
+      navigate(homePath(), { replace: true });
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {

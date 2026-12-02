@@ -8,13 +8,13 @@ function AppLayout() {
 
   const handleLogout = () => {
     clearSession();
-    navigate("/api/auth/login", { replace: true });
+    navigate("/login", { replace: true });
   };
 
   return (
     <div className="app-shell">
       <header className="app-header">
-        <div className="app-brand"><span aria-hidden="true">ðŸŒ±</span> Aqua<span className="brand-accent">Sol</span></div>
+        <div className="app-brand"><span aria-hidden="true">🌱</span> Aqua<span className="brand-accent">Sol</span></div>
         <nav className="app-nav" aria-label="Main navigation">
           {isFarmer && <NavLink to="/dashboard">Dashboard</NavLink>}
           {isFarmer && <NavLink to="/farms">My farms</NavLink>}

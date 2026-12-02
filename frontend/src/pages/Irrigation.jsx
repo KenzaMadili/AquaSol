@@ -17,7 +17,7 @@ import IrrigationRecommendations from "../components/IrrigationRecommendations";
 import "./Irrigation.css";
 import { getLocalDateTimeMinimum } from "../utils/dateTime";
 
-const emptyData = { farmId: null, parcelId: null, pumps: [], schedules: [], history: null, recommendations: [], waterConsumption: [], analyticsError: "" };
+const emptyData = { farmId: null, parcelId: null, pumps: [], schedules: [], history: null, recommendations: [], waterConsumption: [], analyticsError: "", loadedAt: null };
 
 
 function actionErrorMessage(error) {
@@ -90,7 +90,7 @@ function Irrigation() {
         if (index < 4) errors.push(actionErrorMessage(result.reason));
         return [[], [], null, []][index];
       });
-      setData({ farmId, parcelId, refreshKey, pumps: values[0] ?? [], schedules: values[1] ?? [], history: values[2], recommendations: values[3] ?? [], waterConsumption: values[4] ?? [], analyticsError: results[4]?.status === "rejected" ? actionErrorMessage(results[4].reason) : "" });
+      setData({ farmId, parcelId, refreshKey, loadedAt: Date.now(), pumps: values[0] ?? [], schedules: values[1] ?? [], history: values[2], recommendations: values[3] ?? [], waterConsumption: values[4] ?? [], analyticsError: results[4]?.status === "rejected" ? actionErrorMessage(results[4].reason) : "" });
       setLoadErrors(errors);
     });
     return () => { ignore = true; };
@@ -196,7 +196,7 @@ function Irrigation() {
             <IrrigationSchedules schedules={currentData.schedules} busy={busy} onCancel={(scheduleId) => { setActionError(""); setDialogAction({ type: "cancel", scheduleId }); }} />
             <IrrigationHistory history={currentData.history} waterConsumption={currentData.waterConsumption} waterConsumptionError={currentData.analyticsError} />
           </div>
-          <IrrigationAnalytics history={currentData.history} consumption={currentData.waterConsumption} error={currentData.analyticsError} />
+          <IrrigationAnalytics history={currentData.history} consumption={currentData.waterConsumption} error={currentData.analyticsError} loadedAt={currentData.loadedAt} />
           <IrrigationRecommendations recommendations={currentData.recommendations} details={selectedRecommendation} busy={busy} onGenerate={handleGenerate} onDetails={handleDetails} onApply={(recommendation, executionMode) => {
             setActionError("");
             setScheduledApplyAt("");

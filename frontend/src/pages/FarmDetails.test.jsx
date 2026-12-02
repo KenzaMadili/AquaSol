@@ -51,9 +51,11 @@ describe("Farm details — display", () => {
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
     expect(screen.getByText("Nord · 4 ha")).toBeInTheDocument();
     expect(await screen.findByText(/Tomate/)).toBeInTheDocument();
-    expect(screen.getByText(/harvest expected 1 Jul 2026/)).toBeInTheDocument();
-    expect(screen.getByText("Past crops: Blé")).toBeInTheDocument();
-    expect(await screen.findByText("No crop yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Expected harvest:\s*1 Jul 2026/)).toBeInTheDocument();
+    // Les cultures récoltées sont maintenant listées dans « Crop history ».
+    expect(screen.getByRole("heading", { name: "Crop history" })).toBeInTheDocument();
+    expect(screen.getByText("Blé")).toBeInTheDocument();
+    expect(await screen.findByText("No active crop.")).toBeInTheDocument(); // P2 n'a aucune culture en cours
   });
 
   it("shows a message when the farm has no parcel", async () => {

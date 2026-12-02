@@ -69,6 +69,8 @@ function mockSolarApi({
   onHistory,
 } = {}) {
   server.use(
+    // La page charge aussi les fermes (pour le formulaire d'enregistrement d'une installation).
+    http.get("/api/farms", () => HttpResponse.json([{ id: 1, name: "Ferme Nord", location: "Marrakech" }])),
     http.get("/api/solar/installations", () => HttpResponse.json(installationList)),
     http.get(`${BASE}/production`, productionResponse),
     http.get(`${BASE}/availability`, ({ request }) => {
