@@ -19,6 +19,12 @@
 
     <properties>
         <java.version>17</java.version>
+        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <tomcat.version>10.1.59</tomcat.version>
+        <rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
+        <micrometer.version>1.15.12</micrometer.version>
+        <postgresql.version>42.7.12</postgresql.version>
+        <spring-framework.version>6.2.19</spring-framework.version>
         <jjwt.version>0.12.6</jjwt.version>
     </properties>
 
