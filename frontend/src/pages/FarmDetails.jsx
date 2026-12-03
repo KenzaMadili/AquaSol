@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router";
 import { getFarm } from "../services/farmApi";
 import { deleteParcel, getParcels } from "../services/parcelApi";
@@ -37,6 +37,8 @@ function FarmDetails() {
 
   const [editingFarm, setEditingFarm] = useState(false);
   const [editing, setEditing] = useState(null);
+  // Le formulaire s'ouvre au-dessus de la liste : on le fait défiler à l'écran (sinon « Edit » semble ne rien faire).
+  const formRef = useRef(null);
   const [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
@@ -114,6 +116,10 @@ function FarmDetails() {
     setEditingFarm(false);
     setNotice("Farm information updated.");
   };
+
+  useEffect(() => {
+    if (editing) formRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+  }, [editing]);
 
   // Parcel management
   const startCreate = () => {
@@ -272,7 +278,7 @@ function FarmDetails() {
                 )}
 
                 {editing && (
-                    <div className="parcel-form-card">
+                    <div className="parcel-form-card" ref={formRef}>
                       <ParcelForm
                           key={editing === "new" ? "new" : editing.id}
                           farmId={farm.id}
