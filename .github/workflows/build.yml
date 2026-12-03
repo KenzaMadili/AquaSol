@@ -72,7 +72,7 @@ jobs:
           SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/userdb
           SPRING_DATASOURCE_USERNAME: user_service
           SPRING_DATASOURCE_PASSWORD: ci_test_password
-          JWT_SECRET: ci-test-secret-key-at-least-32-characters-long
+          JWT_SECRET: ci-only-${{ github.sha }}-${{ github.run_id }}
         run: >
           mvn -B clean org.jacoco:jacoco-maven-plugin:0.8.15:prepare-agent verify org.jacoco:jacoco-maven-plugin:0.8.15:report
           org.sonarsource.scanner.maven:sonar-maven-plugin:5.8.0.7211:sonar
