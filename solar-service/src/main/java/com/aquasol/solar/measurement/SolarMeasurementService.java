@@ -85,12 +85,18 @@ public class SolarMeasurementService {
         Instant end = to == null ? latest : to;
         validateRange(start, end);
         double produced = measurements.sumProducedEnergy(installationId, start, end);
-        Double consumed = measurements.sumConsumedEnergy(installationId, start, end);
+        Double consumed = measurements.sumConsumedEnergy(installationId, start, end).orElse(null);
         Double stored = measurements.findFirstByInstallation_InstallationIdAndMeasurementTypeAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
                 installationId, MeasurementType.STORAGE, end).map(SolarMeasurement::getValue).orElse(null);
         String status = freshnessStatus(latest, latestPower.isPresent() && latestEnergy.isPresent(), Instant.now());
-        return new SolarAvailabilityResponseDTO(installationId, produced, consumed, stored, stored,
-                "Wh", start, end, stored == null ? "NET_UNAVAILABLE_NO_STORAGE_DATA" : "NET_AVAILABLE_FROM_STORED_ENERGY",
+        String calculationStatus = consumed == null && stored == null
+                ? "NET_UNAVAILABLE_NO_CONSUMPTION_OR_STORAGE_DATA"
+                : consumed == null ? "NET_UNAVAILABLE_NO_CONSUMPTION_DATA"
+                : stored == null ? "NET_UNAVAILABLE_NO_STORAGE_DATA"
+                : "NET_AVAILABLE_FROM_STORED_ENERGY";
+        Double available = consumed == null || stored == null ? null : stored;
+        return new SolarAvailabilityResponseDTO(installationId, produced, consumed, stored, available,
+                "Wh", start, end, calculationStatus,
                 latest, status, statusReason(status));
     }
 
@@ -149,7 +155,7 @@ public class SolarMeasurementService {
                 hasEnergy = true;
                 producedEnergy += measurements.sumProducedEnergy(id, start, end);
             }
-            consumedEnergy += measurements.sumConsumedEnergy(id, start, end);
+            consumedEnergy += measurements.sumConsumedEnergy(id, start, end).orElse(0.0);
             var stored = measurements.findFirstByInstallation_InstallationIdAndMeasurementTypeAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
                     id, MeasurementType.STORAGE, end);
             if (stored.isPresent()) { hasStorage = true; storedEnergy += stored.get().getValue(); }

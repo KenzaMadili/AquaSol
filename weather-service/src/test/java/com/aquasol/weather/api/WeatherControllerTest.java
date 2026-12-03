@@ -3,6 +3,7 @@ package com.aquasol.weather.api;
 import com.aquasol.weather.dto.CurrentWeatherDTO;
 import com.aquasol.weather.dto.WeatherForecastDTO;
 import com.aquasol.weather.dto.WeatherForecastResultDTO;
+import com.aquasol.weather.alert.WeatherAlertPublisher;
 import com.aquasol.weather.farm.FarmClient;
 import com.aquasol.weather.farm.FarmResponseDTO;
 import com.aquasol.weather.farm.FarmServiceException;
@@ -40,6 +41,7 @@ class WeatherControllerTest {
     @Autowired MockMvc mvc;
     @MockBean FarmClient farmClient;
     @MockBean WeatherService weatherService;
+    @MockBean WeatherAlertPublisher alertPublisher;
 
     @Test
     void currentWeatherRequiresAuthentication() throws Exception {

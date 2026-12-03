@@ -6,7 +6,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.5</version>
+        <version>3.5.14</version>
         <relativePath/>
     </parent>
     <groupId>com.aquasol</groupId>
@@ -16,6 +16,11 @@
     <description>AquaSol - reusable external weather provider integration (AQUA-44)</description>
     <properties>
         <java.version>17</java.version>
+        <jackson-bom.version>2.21.7</jackson-bom.version>
+        <tomcat.version>10.1.59</tomcat.version>
+        <rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
+        <netty.version>4.1.138.Final</netty.version>
+        <micrometer.version>1.15.12</micrometer.version>
         <jjwt.version>0.12.6</jjwt.version>
     </properties>
     <dependencies>
