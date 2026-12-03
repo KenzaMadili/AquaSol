@@ -56,7 +56,6 @@ C'est l'accueil : **tout l'essentiel sur un seul écran**.
 - **L'eau disponible** : ce qu'on peut vraiment utiliser, sans toucher à la réserve.
 - **La pompe de remplissage** : elle remplit la cuve toute seule quand le niveau descend à 30 %, et s'arrête à 90 %. Elle fonctionne à l'énergie solaire : sans énergie stockée, elle ne démarre pas.
 - **La consommation** : une courbe et un historique, sur la période choisie.
-- **La pluie remplit un peu la cuve.**
 
 ### 5. Soil (sol)
 - **L'humidité de la terre de chaque parcelle**, comparée au **seuil de sa culture** : chaque culture a ses propres besoins.

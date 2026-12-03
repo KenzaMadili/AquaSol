@@ -60,7 +60,7 @@ Son état est **gardé en mémoire** : à chaque redémarrage, la cuve repart à
 | Consommation de fond | 120 L/h |
 | Pompe de remplissage | 600 L/h |
 | Arrosage en cours | 10 L/min par arrosage (600 L/h) |
-| Pluie | pluie (mm/h) × durée × 100 m² de récupération × 80 % |
+| Pluie dans la cuve | désactivée par défaut (`WATER_RAIN_COLLECTION_AREA_M2=0`) : la météo du simulateur est aléatoire et contredirait la vraie météo affichée. Si on l'active : pluie (mm/h) × durée × surface de récupération × 80 % |
 
 **Pompe de remplissage automatique :**
 - elle démarre quand le niveau est **≤ 30 %**, mais **seulement s'il y a assez d'énergie solaire stockée** ;
