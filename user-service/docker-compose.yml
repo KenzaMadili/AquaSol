@@ -25,6 +25,8 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET}
       JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-43200000}
+      # Mot de passe du premier administrateur, utilise seulement quand le compte n'existe pas encore
+      AQUASOL_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     depends_on:
       user-db:
         condition: service_healthy
