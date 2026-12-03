@@ -89,6 +89,7 @@ describe("Farm details — display", () => {
     server.use(
       http.get("/api/farms/1", () => HttpResponse.json({ message: "Not found" }, { status: 404 })),
       http.get("/api/farms/1/parcels", () => HttpResponse.json({ message: "Not found" }, { status: 404 })),
+      http.get("/api/irrigation/soil", () => HttpResponse.json([])),
     );
     renderFarmDetails();
 
