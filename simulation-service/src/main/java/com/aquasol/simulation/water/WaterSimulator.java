@@ -45,7 +45,7 @@ public class WaterSimulator {
     private ActiveIrrigations irrigations;
     private Instant lastWallTick;
 
-    @org.springframework.beans.factory.annotation.Value("${simulation.water.rain-collection-area-m2:100}")
+    @org.springframework.beans.factory.annotation.Value("${simulation.water.rain-collection-area-m2:0}")
     private double rainCollectionAreaM2;
 
     public WaterSimulator(WaterProperties props, Clock clock, Random random) {
