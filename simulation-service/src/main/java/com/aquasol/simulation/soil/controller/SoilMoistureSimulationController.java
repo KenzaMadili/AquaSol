@@ -30,13 +30,15 @@ public class SoilMoistureSimulationController {
     }
 
     /**
-     * Latest soil moisture measurement of one parcel, or 404 if none exists yet.
+     * Latest soil moisture measurement of one parcel. A parcel seen for the first time starts being
+     * simulated (its "sensor" is installed), so real farm parcels work without hard-coded ids.
      */
     @GetMapping("/moisture/{parcelId}")
     public ResponseEntity<SoilMoistureEventDTO> getLatestMeasurement(@PathVariable Long parcelId) {
-        return simulationService.getLatestEvent(parcelId)
-                .map(ResponseEntity::ok)
-                .orElse(ResponseEntity.notFound().build());
+        if (parcelId == null || parcelId <= 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(simulationService.getOrStartTracking(parcelId));
     }
 
     /**

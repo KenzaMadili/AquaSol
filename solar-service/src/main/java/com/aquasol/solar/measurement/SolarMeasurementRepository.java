@@ -13,6 +13,8 @@ import java.util.Optional;
 public interface SolarMeasurementRepository extends JpaRepository<SolarMeasurement, String> {
     Optional<SolarMeasurement> findFirstByInstallation_InstallationIdAndMeasurementTypeOrderByMeasuredAtDesc(
             String installationId, MeasurementType measurementType);
+    Optional<SolarMeasurement> findFirstByInstallation_InstallationIdAndMeasurementTypeAndMeasuredAtLessThanEqualOrderByMeasuredAtDesc(
+            String installationId, MeasurementType measurementType, Instant end);
     Optional<SolarMeasurement> findFirstByInstallation_InstallationIdOrderByMeasuredAtDesc(String installationId);
     Page<SolarMeasurement> findByInstallation_InstallationIdAndMeasuredAtBetween(
             String installationId, Instant from, Instant to, Pageable pageable);
@@ -23,6 +25,10 @@ public interface SolarMeasurementRepository extends JpaRepository<SolarMeasureme
     @Query("select coalesce(sum(m.value), 0) from SolarMeasurement m where m.installation.installationId = :installationId and m.measurementType = com.aquasol.solar.measurement.MeasurementType.ENERGY and m.measuredAt between :from and :to")
     double sumProducedEnergy(@Param("installationId") String installationId,
                              @Param("from") Instant from, @Param("to") Instant to);
+
+    @Query("select sum(m.value) from SolarMeasurement m where m.installation.installationId = :installationId and m.measurementType = com.aquasol.solar.measurement.MeasurementType.CONSUMPTION and m.measuredAt between :from and :to")
+    Optional<Double> sumConsumedEnergy(@Param("installationId") String installationId,
+                                       @Param("from") Instant from, @Param("to") Instant to);
 
     @Query("select min(m.measuredAt) from SolarMeasurement m where m.installation.installationId = :installationId and m.measurementType = com.aquasol.solar.measurement.MeasurementType.ENERGY")
     Optional<Instant> findFirstEnergyTime(@Param("installationId") String installationId);

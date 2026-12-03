@@ -46,6 +46,9 @@ class DashboardApiTest {
         registry.add("dashboard.services.solar.base-url", () -> url);
         registry.add("dashboard.services.notification.base-url", () -> url);
         registry.add("dashboard.services.irrigation.base-url", () -> url);
+        for (String name : java.util.List.of("user", "farm", "water", "weather", "solar", "notification", "simulation", "irrigation", "dashboard", "gateway")) {
+            registry.add("dashboard.health.services." + name, () -> url);
+        }
     }
 
     @AfterAll
@@ -77,6 +80,7 @@ class DashboardApiTest {
     }
 
     private static void stubHealthyServices() {
+        STUBS.stub("/actuator/health", 200, "{\"status\":\"UP\"}");
         STUBS.stub("/api/farms", 200, """
                 [{"id":9,"name":"Autre ferme","location":"Agadir","areaHectares":5,"ownerId":7},
                  {"id":5,"name":"Ferme A","location":"Marrakech","areaHectares":12.5,"ownerId":7}]""");
@@ -132,6 +136,20 @@ class DashboardApiTest {
     void forbidsTheAdmin() throws Exception {
         mockMvc.perform(get("/api/dashboard").header("Authorization", "Bearer " + TestTokens.token(1, "ADMIN")))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void serviceHealthIsAvailableOnlyToAdminsAndFailuresArePerService() throws Exception {
+        mockMvc.perform(get("/api/admin/services/health"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/admin/services/health").header("Authorization", farmerToken()))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/admin/services/health")
+                        .header("Authorization", "Bearer " + TestTokens.token(1, "ADMIN")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(10))
+                .andExpect(jsonPath("$[0].status").value("UP"))
+                .andExpect(jsonPath("$[0].checkedAt").exists());
     }
 
     // ---------------------------------------------------------------- reponse globale

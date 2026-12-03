@@ -48,6 +48,20 @@ public class IrrigationRecommendation {
     private Integer forecastPrecipitationProbabilityPercent;
     private BigDecimal forecastPrecipitationAmountMm;
     private Instant weatherRetrievedAt;
+    @Column(length = 30)
+    private String solarStatus;
+    private Double solarCurrentPowerWatts;
+    private Double solarProducedEnergyWh;
+    private Instant solarMeasuredAt;
+
+    @Column(length = 200)
+    private String cropName;
+    @Column(length = 30)
+    private String cropStatus;
+    private java.time.LocalDate cropPlantingDate;
+    private String waterTankId;
+    private Double availableWaterLiters;
+    private Instant waterMeasuredAt;
 
     @Column(length = 20)
     private String executionMode;
@@ -79,6 +93,16 @@ public class IrrigationRecommendation {
         this.forecastPrecipitationProbabilityPercent = snapshot.forecastPrecipitationProbabilityPercent();
         this.forecastPrecipitationAmountMm = snapshot.forecastPrecipitationAmountMm();
         this.weatherRetrievedAt = snapshot.weatherRetrievedAt();
+        this.solarStatus = snapshot.solarStatus();
+        this.solarCurrentPowerWatts = snapshot.solarCurrentPowerWatts();
+        this.solarProducedEnergyWh = snapshot.solarProducedEnergyWh();
+        this.solarMeasuredAt = snapshot.solarMeasuredAt();
+        this.cropName = snapshot.cropName();
+        this.cropStatus = snapshot.cropStatus();
+        this.cropPlantingDate = snapshot.cropPlantingDate();
+        this.waterTankId = snapshot.waterTankId();
+        this.availableWaterLiters = snapshot.availableWaterLiters();
+        this.waterMeasuredAt = snapshot.waterMeasuredAt();
     }
 
     public void markApplied(String mode, Long irrigationId, Long scheduleId, Instant appliedAt) {
@@ -107,6 +131,16 @@ public class IrrigationRecommendation {
     public Integer getForecastPrecipitationProbabilityPercent() { return forecastPrecipitationProbabilityPercent; }
     public BigDecimal getForecastPrecipitationAmountMm() { return forecastPrecipitationAmountMm; }
     public Instant getWeatherRetrievedAt() { return weatherRetrievedAt; }
+    public String getSolarStatus() { return solarStatus; }
+    public Double getSolarCurrentPowerWatts() { return solarCurrentPowerWatts; }
+    public Double getSolarProducedEnergyWh() { return solarProducedEnergyWh; }
+    public Instant getSolarMeasuredAt() { return solarMeasuredAt; }
+    public String getCropName() { return cropName; }
+    public String getCropStatus() { return cropStatus; }
+    public java.time.LocalDate getCropPlantingDate() { return cropPlantingDate; }
+    public String getWaterTankId() { return waterTankId; }
+    public Double getAvailableWaterLiters() { return availableWaterLiters; }
+    public Instant getWaterMeasuredAt() { return waterMeasuredAt; }
     public String getExecutionMode() { return executionMode; }
     public Long getIrrigationId() { return irrigationId; }
     public Long getScheduleId() { return scheduleId; }

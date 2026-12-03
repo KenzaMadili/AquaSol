@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 /**
  * Consultation seulement : les alertes sont creees par les evenements RabbitMQ, jamais par le Frontend.
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/alerts")
 public class AlertController {
+
+    public record StatusUpdateRequest(AlertStatus status) {}
 
     private final AlertService service;
 
@@ -39,5 +43,13 @@ public class AlertController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable long alertId) {
         return service.details(authorization, alertId);
+    }
+
+    @PatchMapping("/{alertId}/status")
+    public AlertResponseDTO updateStatus(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable long alertId,
+            @RequestBody StatusUpdateRequest request) {
+        return service.updateStatus(authorization, alertId, request.status());
     }
 }

@@ -16,11 +16,21 @@ public record WaterLevelResponse(
         double levelLiters,
         double levelPercent,
         double criticalLevelPercent,
-        boolean belowCriticalLevel) {
+        boolean belowCriticalLevel,
+        double safetyReserveLiters,
+        double availableLiters) {
 
-    public static WaterLevelResponse from(WaterMeasurement m, double criticalLevelPercent) {
-        return new WaterLevelResponse(m.getTankId(), m.getRecordedAt(), m.getCapacityLiters(),
-                m.getLevelLiters(), m.getLevelPercent(), criticalLevelPercent,
-                m.getLevelPercent() < criticalLevelPercent);
+    public static WaterLevelResponse from(WaterMeasurement m, double criticalLevelPercent,
+                                          double safetyReserveLiters) {
+        return from(m, criticalLevelPercent, safetyReserveLiters, m.getCapacityLiters());
+    }
+
+    public static WaterLevelResponse from(WaterMeasurement m, double criticalLevelPercent,
+                                          double safetyReserveLiters, double configuredCapacityLiters) {
+        double percent = configuredCapacityLiters > 0 ? m.getLevelLiters() * 100 / configuredCapacityLiters : m.getLevelPercent();
+        return new WaterLevelResponse(m.getTankId(), m.getRecordedAt(), configuredCapacityLiters,
+                m.getLevelLiters(), percent, criticalLevelPercent,
+                percent < criticalLevelPercent, safetyReserveLiters,
+                Math.max(0, m.getLevelLiters() - safetyReserveLiters));
     }
 }

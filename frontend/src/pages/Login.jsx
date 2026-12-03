@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { loginUser } from "../services/api";
-import { isAuthenticated, saveSession } from "../services/auth";
+import { homePath, isAuthenticated, saveSession } from "../services/auth";
 import "./Login.css";
 
 function Login() {
@@ -15,7 +15,7 @@ function Login() {
   const sessionExpired = searchParams.get("expired") === "1";
 
   if (isAuthenticated()) {
-    return <Navigate to="/profile" replace />;
+    return <Navigate to={homePath()} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -25,14 +25,19 @@ function Login() {
     setLoading(true);
 
     try {
-      const data = await loginUser(email, password);
+      // Read the actual form values so browser password managers/autofill work
+      // even when they fill controlled inputs without dispatching React events.
+      const formData = new FormData(e.currentTarget);
+      const submittedEmail = String(formData.get("email") || "").trim();
+      const submittedPassword = String(formData.get("password") || "");
+      const data = await loginUser(submittedEmail, submittedPassword);
 
       if (!data?.token || !data?.role) {
         throw new Error("Invalid server response.");
       }
 
       saveSession(data.token, data.role);
-      navigate("/profile", { replace: true });
+      navigate(homePath(), { replace: true });
     } catch (err) {
       setError(err.message || "Something went wrong.");
     } finally {
@@ -96,10 +101,12 @@ function Login() {
 
               <input
                 id="email"
+                name="email"
                 type="email"
+                autoComplete="username"
                 placeholder="example@email.com"
                 value={email}
-                onChange={(e) => setEmail(e.target.value)}
+                onChange={(e) => { setEmail(e.target.value); setError(""); }}
                 required
               />
             </div>
@@ -111,10 +118,12 @@ function Login() {
               <div className="password-input">
                 <input
                   id="password"
+                  name="password"
                   type={showPassword ? "text" : "password"}
+                  autoComplete="current-password"
                   placeholder="Enter your password"
                   value={password}
-                  onChange={(e) => setPassword(e.target.value)}
+                  onChange={(e) => { setPassword(e.target.value); setError(""); }}
                   required
                 />
 

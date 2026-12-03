@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, apiRequest } from "./api";
+import { ApiError, apiRequest, loginUser } from "./api";
 import { getToken } from "./auth";
 
 function fakeResponse(status, data) {
@@ -75,5 +75,40 @@ describe("apiRequest", () => {
 
     expect(error.message).toContain("Unable to reach the server");
     expect(error.status).toBe(0);
+  });
+});
+
+describe("loginUser", () => {
+  it("says the credentials are wrong only on a 401", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(401, { message: "Bad credentials" })));
+
+    const error = await loginUser("farmer@aquasol.com", "wrong").catch((caught) => caught);
+
+    expect(error.message).toBe("Incorrect email or password.");
+    expect(error.status).toBe(401);
+  });
+
+  it("does not blame the password when the server cannot be reached", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+
+    const error = await loginUser("farmer@aquasol.com", "secret").catch((caught) => caught);
+
+    expect(error.message).toContain("Unable to reach the server");
+    expect(error.status).toBe(0);
+  });
+
+  it("treats a 5xx without message as an unreachable server (gateway or proxy down)", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(500, null)));
+
+    const error = await loginUser("farmer@aquasol.com", "secret").catch((caught) => caught);
+
+    expect(error.message).toContain("Unable to reach the server");
+    expect(error.message).not.toMatch(/incorrect/i);
+  });
+
+  it("returns the token and role on success", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(fakeResponse(200, { token: "t", role: "AGRICULTEUR" })));
+
+    await expect(loginUser("farmer@aquasol.com", "secret")).resolves.toEqual({ token: "t", role: "AGRICULTEUR" });
   });
 });

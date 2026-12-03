@@ -53,7 +53,8 @@ class RecommendationServiceTest {
         policy.setSoilMoistureThresholdPercent(new BigDecimal("30"));
         policy.setMillimetersPerMoistureDeficitPoint(new BigDecimal("1"));
         policy.setPumpFlowLitersPerMinute(new BigDecimal("10"));
-        lenient().when(waterClient.getAvailability(AUTH)).thenReturn(Optional.empty());
+        lenient().when(waterClient.getAvailability(1L, AUTH)).thenReturn(Optional.of(
+                new WaterServiceClient.WaterAvailabilityInfo("tank-1", NOW.minusSeconds(10), 60000.0, 1000.0)));
         service = new RecommendationService(repository, farmClient, simulationClient, weatherClient,
                 new RecommendationEngine(), policy, irrigationService, scheduleService, waterClient,
                 Clock.fixed(NOW, ZoneOffset.UTC));
@@ -185,8 +186,8 @@ class RecommendationServiceTest {
     void refusesApplicationWhenFreshWaterAvailabilityIsBelowTheSuggestion() {
         IrrigationRecommendation recommendation = recommendation();
         when(repository.findByIdAndUserIdForUpdate(10L, 7L)).thenReturn(Optional.of(recommendation));
-        when(waterClient.getAvailability(AUTH)).thenReturn(Optional.of(
-                new WaterServiceClient.WaterAvailabilityInfo("tank-1", NOW.minusSeconds(30), 49999.0)));
+        when(waterClient.getAvailability(1L, AUTH)).thenReturn(Optional.of(
+                new WaterServiceClient.WaterAvailabilityInfo("tank-1", NOW.minusSeconds(30), 49999.0, 1000.0)));
 
         assertThatThrownBy(() -> service.apply(10L,
                 new ApplyRecommendationRequest(ExecutionMode.IMMEDIATE, true, null), 7L, AUTH))
@@ -217,7 +218,8 @@ class RecommendationServiceTest {
     private IrrigationRecommendation recommendation() {
         RecommendationDataSnapshot snapshot = new RecommendationDataSnapshot(1L, 2L, "Nord", new BigDecimal("0.5"),
                 new BigDecimal("20"), NOW.minusSeconds(60), "Nuageux", 20, BigDecimal.ONE,
-                NOW.minusSeconds(10), true, true);
+                NOW.minusSeconds(10), true, true, "UNAVAILABLE", null, null, null,
+                "Olive", "ACTIVE", null, "tank-1", 60000.0, NOW.minusSeconds(10));
         RecommendationEngine.Decision decision = new RecommendationEngine().evaluate(snapshot, policy, NOW);
         IrrigationRecommendation recommendation = new IrrigationRecommendation(7L, snapshot, decision, NOW);
         ReflectionTestUtils.setField(recommendation, "id", 10L);

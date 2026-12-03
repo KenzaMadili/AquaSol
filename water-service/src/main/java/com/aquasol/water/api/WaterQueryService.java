@@ -8,6 +8,9 @@ import java.util.function.Consumer;
 
 import com.aquasol.water.measurement.WaterMeasurement;
 import com.aquasol.water.measurement.WaterMeasurementRepository;
+import com.aquasol.water.reservoir.WaterReservoir;
+import com.aquasol.water.reservoir.WaterReservoirRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -25,17 +28,26 @@ public class WaterQueryService {
     private static final int PAGE_SIZE = 2000;
 
     private final WaterMeasurementRepository repository;
+    private final WaterReservoirRepository reservoirs;
     private final double criticalLevelPercent;
 
-    public WaterQueryService(WaterMeasurementRepository repository,
-                             @Value("${water.critical-level-percent:20}") double criticalLevelPercent) {
+    @Autowired
+    public WaterQueryService(WaterMeasurementRepository repository, WaterReservoirRepository reservoirs,
+                             @Value("${water.critical-level-percent:30}") double criticalLevelPercent) {
         this.repository = repository;
+        this.reservoirs = reservoirs;
         this.criticalLevelPercent = criticalLevelPercent;
+    }
+
+    /** Compatibility constructor for isolated query-service unit tests. */
+    public WaterQueryService(WaterMeasurementRepository repository, double criticalLevelPercent) {
+        this(repository, null, criticalLevelPercent);
     }
 
     /** AQUA-19 */
     public WaterLevelResponse level(String tankId) {
-        return WaterLevelResponse.from(latest(tankId), criticalLevelPercent);
+        WaterMeasurement latest = latest(tankId);
+        return WaterLevelResponse.from(latest, criticalLevelPercent, safetyReserve(latest), configuredCapacity(latest));
     }
 
     /** AQUA-20 */
@@ -45,8 +57,8 @@ public class WaterQueryService {
         Consumption consumption = new Consumption();
         forEachInPeriod(latest.getTankId(), windowStart, latest.getRecordedAt(), consumption::add);
         return new WaterAvailabilityResponse(latest.getTankId(), latest.getRecordedAt(),
-                latest.getAvailableLiters(), latest.getConsumptionLitersPerHour(),
-                consumption.total(), windowStart);
+                Math.max(0, latest.getLevelLiters() - safetyReserve(latest)), latest.getConsumptionLitersPerHour(),
+                consumption.total(), windowStart, safetyReserve(latest));
     }
 
     /**
@@ -70,13 +82,13 @@ public class WaterQueryService {
 
         List<WaterPoint> points = new ArrayList<>();
         if (total <= max) {
-            forEachInPeriod(tank, start, end, m -> points.add(WaterPoint.from(m)));
+            forEachInPeriod(tank, start, end, m -> points.add(WaterPoint.from(m, configuredCapacity(m), safetyReserve(m))));
         } else {
             long[] position = {0};
             int[] picked = {0};
             forEachInPeriod(tank, start, end, m -> {
                 if (picked[0] < max && position[0] == pickedIndex(picked[0], max, total)) {
-                    points.add(WaterPoint.from(m));
+                    points.add(WaterPoint.from(m, configuredCapacity(m), safetyReserve(m)));
                     picked[0]++;
                 }
                 position[0]++;
@@ -111,6 +123,25 @@ public class WaterQueryService {
         }
         return repository.findFirstByTankIdOrderByRecordedAtDesc(tankId.trim())
                 .orElseThrow(() -> new NoWaterDataException("Aucune mesure pour le reservoir : " + tankId));
+    }
+
+    /** Reserve comes from the persisted reservoir configuration; legacy tanks use the reported level difference. */
+    private double safetyReserve(WaterMeasurement measurement) {
+        if (reservoirs != null) {
+            WaterReservoir reservoir = reservoirs.findByTankId(measurement.getTankId()).orElse(null);
+            if (reservoir != null) {
+                return Math.min(measurement.getLevelLiters(), reservoir.getSafetyReserveLiters());
+            }
+        }
+        return Math.max(0, measurement.getLevelLiters() - measurement.getAvailableLiters());
+    }
+
+    private double configuredCapacity(WaterMeasurement measurement) {
+        if (reservoirs != null) {
+            WaterReservoir configured = reservoirs.findByTankId(measurement.getTankId()).orElse(null);
+            if (configured != null && configured.getCapacityLiters() > 0) return configured.getCapacityLiters();
+        }
+        return measurement.getCapacityLiters();
     }
 
     /** Integrale du debit (methode des trapezes) entre mesures consecutives, en litres. */

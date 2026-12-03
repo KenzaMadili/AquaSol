@@ -6,4 +6,5 @@ public record SolarAvailabilityResponseDTO(String installationId, double produce
                                             Double consumedEnergy, Double storedEnergy,
                                             Double availableEnergy, String unit,
                                             Instant periodStart, Instant periodEnd,
-                                            String calculationStatus) { }
+                                            String calculationStatus, Instant lastMeasuredAt,
+                                            String dataStatus, String dataReason) { }
