@@ -1,7 +1,6 @@
 # AquaSol — La logique derrière l'application
 
-> **Version agriculteur (farmer).** Ce document explique comment les services travaillent ensemble pour la partie agriculteur.
-> La partie **administrateur** sera ajoutée plus tard.
+> Ce document explique comment les services travaillent ensemble, côté agriculteur et côté administrateur.
 
 Pour l'installation, voir `guide-installation.md`. Pour l'utilisation sans termes techniques, voir `guide-utilisateur.md`.
 
@@ -43,6 +42,9 @@ Les services se parlent de deux façons :
 3. Le jeton contient le **rôle** : `AGRICULTEUR` ou `ADMIN`.
 4. **Règle de propriété** : avant de renvoyer une donnée liée à une ferme (cuve, alertes, solaire, irrigation…), le service demande au **farm-service** la liste des fermes de l'utilisateur. Si la ferme n'est pas à lui → refus (403 ou 404).
 5. **L'administrateur ne voit pas les données des fermes** : il gère les comptes, pas l'agriculture.
+6. **Premier administrateur** : créé par le user-service au premier démarrage, avec le mot de passe de `ADMIN_PASSWORD` (`user-service\.env`). Sans cette variable, le service refuse de créer l'admin et l'explique dans ses logs. Aucun mot de passe n'est écrit dans le code.
+7. **Protection de l'administration** (user-service) : un administrateur ne peut ni désactiver son propre compte, ni retirer son propre rôle ; et on ne peut pas désactiver ou rétrograder le **dernier administrateur actif**. Le site cache aussi ces boutons sur la ligne de l'administrateur connecté.
+8. **Supervision** : le dashboard-service interroge `/actuator/health` de chaque service en parallèle (1,5 s maximum chacun) ; un service qui ne répond pas est affiché DOWN sans bloquer les autres.
 
 ---
 
@@ -234,4 +236,4 @@ Si un service tombe, seule sa carte est touchée : le reste du tableau de bord f
 - **Le simulateur garde son état en mémoire** : un redémarrage remet la cuve, le sol et la batterie à leurs valeurs de départ.
 - **Pompe de 10 L/min et cuve de 10 000 L** : elles conviennent à de petites parcelles (quelques centaines de m²). Sur plusieurs hectares, le volume conseillé dépasse la cuve et la recommandation répond « le volume dépasse l'eau disponible », ce qui est correct physiquement.
 - **Une seule cuve et une seule installation solaire** sont simulées.
-- **La partie administrateur** sera finalisée et documentée plus tard.
+- **L'administrateur ne peut pas modifier l'email d'un compte** depuis le site (seulement son rôle et son statut).

@@ -1,7 +1,6 @@
 # AquaSol — Comment ça marche (sans termes techniques)
 
-> **Version agriculteur (farmer).** Ce document décrit ce que voit et fait un agriculteur dans AquaSol.
-> La partie **administrateur** (gestion des comptes, état des services) sera décrite plus tard.
+> Ce document décrit ce que voient et font l'**agriculteur** et l'**administrateur** dans AquaSol.
 
 ---
 
@@ -115,6 +114,16 @@ Sur la page :
 ### 10. My profile (mon profil)
 - Le nom, l'email, le rôle et la date d'inscription.
 - On peut **changer son nom** et **changer son mot de passe** (8 caractères minimum ; l'ancien mot de passe est demandé).
+
+---
+
+### 11. Administration (compte administrateur uniquement)
+L'administrateur gère la plateforme, **pas l'agriculture** : il ne voit ni les fermes, ni les mesures, ni les alertes des agriculteurs.
+- **En haut** : le nombre de comptes, de comptes actifs et de services en marche.
+- **Services** : les 10 services de l'application, avec un point vert (en marche) ou rouge (en panne). Si une carte du tableau de bord d'un agriculteur est vide, on voit ici quel service est tombé.
+- **Accounts** : la liste des comptes, avec une recherche par nom ou email. Pour chaque compte, on peut **changer le rôle** (Farmer / Administrator) et **désactiver** ou **réactiver** le compte (un compte désactivé ne peut plus se connecter).
+- **+ New account** : crée un compte (prénom, nom, email, mot de passe provisoire de 8 caractères minimum, rôle). C'est la seule façon de créer un agriculteur : il n'y a pas d'inscription libre.
+- **Sécurité** : l'administrateur ne peut pas désactiver son propre compte ni retirer son propre rôle, et il reste toujours au moins un administrateur actif.
 
 ---
 

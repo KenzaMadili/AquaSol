@@ -1,7 +1,6 @@
 # AquaSol — Lancer le projet sur son PC
 
-> **Version agriculteur (farmer).** Ce guide permet de lancer AquaSol et d'utiliser toute la partie agriculteur.
-> La partie **administrateur** est en cours de finalisation : elle sera documentée plus tard.
+> Ce guide permet de lancer AquaSol et de l'utiliser en **agriculteur** (`farmer@aquasol.com`) et en **administrateur** (`admin@aquasol.com`).
 
 Ce guide est écrit pour **Windows** avec **PowerShell**. Suivez les étapes dans l'ordre, sans en sauter.
 Comptez environ **30 minutes** la première fois (surtout du téléchargement), puis **2 minutes** les fois suivantes.
@@ -69,7 +68,9 @@ Dans le Bloc-notes :
 .\scripts\create-env.ps1   # crée les .env manquants de tous les services avec des mots de passe aléatoires
 ```
 
-Le script demande votre **clé WeatherAPI** : collez-la puis appuyez sur Entrée (elle ne s'affiche pas, c'est normal).
+Le script pose deux questions (rien ne s'affiche quand vous tapez, c'est normal) :
+1. **Le mot de passe du compte `admin@aquasol.com`** à créer : choisissez-le (8 caractères minimum) et **retenez-le**. Il est enregistré dans `user-service\.env` (variable `ADMIN_PASSWORD`) et sert à créer l'administrateur au premier démarrage.
+2. **Votre clé WeatherAPI** : collez-la puis appuyez sur Entrée.
 À la fin, chaque service affiche `.env créé`.
 
 ---
@@ -102,7 +103,7 @@ Attendez **1 à 2 minutes** après le démarrage (les services finissent de s'al
 ```
 
 Le script pose deux questions (rien ne s'affiche quand vous tapez, c'est normal) :
-1. **Le mot de passe de `admin@aquasol.com`** → demandez-le à Van **en privé** (pas dans le groupe).
+1. **Le mot de passe de `admin@aquasol.com`** → celui que vous avez choisi à l'étape 3.2.
 2. **Le mot de passe à donner à `farmer@aquasol.com`** → choisissez-en un (8 caractères minimum) et **retenez-le** : c'est celui avec lequel vous vous connecterez.
 
 Le script crée :
@@ -174,6 +175,7 @@ cd frontend; npm run dev      # redémarre le site
 | `RABBITMQ_USER / RABBITMQ_PASSWORD introuvables` | L'étape 3.1 n'est pas faite : créez `simulation-service\.env`. |
 | Un conteneur est **Exited** | Regardez pourquoi : `docker logs NOM_DU_CONTENEUR --tail 50`. |
 | `password authentication failed` dans les logs | Les bases ont été créées avec d'anciens mots de passe : `.\scripts\stop-all.ps1 -ResetData` puis `.\scripts\start-all.ps1`, puis refaites l'étape 5. **Attention : cela efface les données.** |
+| `user-service` est **Exited** avec `ADMIN_PASSWORD must be set` | Le `.env` du user-service n'a pas de mot de passe admin : ajoutez la ligne `ADMIN_PASSWORD=votre-mot-de-passe` (8 caractères min.) dans `user-service\.env`, puis `cd user-service; docker compose up -d; cd ..`. |
 | `seed-demo` affiche une erreur **503** | Les services ne sont pas encore prêts : attendez 1 minute et relancez. |
 | La page de connexion dit que le serveur est injoignable | Vérifiez que `api-gateway` est **Up** (`docker ps`). |
 | La météo affiche une erreur | La clé WeatherAPI est fausse : corrigez `WEATHER_API_KEY` dans `weather-service\.env`, puis `cd weather-service; docker compose up -d; cd ..`. |

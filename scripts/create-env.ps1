@@ -44,6 +44,15 @@ $files = [ordered]@{
     "api-gateway"          = @("JWT_SECRET=$jwtSecret")
 }
 
+$userEnv = Join-Path $root "user-service\.env"
+if (-not (Test-Path $userEnv)) {                                 # mot de passe du premier admin, choisi par vous
+    do {
+        $secure = Read-Host -Prompt "Mot de passe du compte admin@aquasol.com a creer (8 caracteres min.), saisie masquee" -AsSecureString
+        $adminPassword = [System.Net.NetworkCredential]::new("", $secure).Password
+    } while ($adminPassword.Length -lt 8)
+    $files["user-service"] = $files["user-service"] + @("ADMIN_PASSWORD=$adminPassword")
+}
+
 $weatherEnv = Join-Path $root "weather-service\.env"
 if (-not (Test-Path $weatherEnv)) {                              # la cle meteo n'est demandee que si besoin
     $secure = Read-Host -Prompt "Cle WeatherAPI (weatherapi.com), saisie masquee" -AsSecureString
