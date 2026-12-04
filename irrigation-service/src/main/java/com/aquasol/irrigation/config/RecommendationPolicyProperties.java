@@ -1,5 +1,6 @@
 package com.aquasol.irrigation.config;
 
+import com.aquasol.irrigation.recommendation.engine.CropProfiles;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
 
@@ -35,6 +36,38 @@ public class RecommendationPolicyProperties {
     public void setMaximumWeatherAge(Duration value) { maximumWeatherAge = value; }
     public Duration getMaximumWaterMeasurementAge() { return maximumWaterMeasurementAge; }
     public void setMaximumWaterMeasurementAge(Duration value) { maximumWaterMeasurementAge = value; }
+
+    /**
+     * Reglages adaptes a la culture : son seuil d'humidite, et le dosage de base multiplie par son besoin en eau.
+     * Sans seuil general configure, ou pour une culture inconnue, les reglages generaux sont gardes tels quels.
+     */
+    public RecommendationPolicyProperties forCrop(String cropName) {
+        if (soilMoistureThresholdPercent == null) {
+            return this;
+        }
+        return CropProfiles.find(cropName).map(profile -> {
+            RecommendationPolicyProperties adapted = copy();
+            adapted.soilMoistureThresholdPercent = profile.thresholdPercent();
+            if (millimetersPerMoistureDeficitPoint != null) {
+                adapted.millimetersPerMoistureDeficitPoint =
+                        millimetersPerMoistureDeficitPoint.multiply(profile.waterNeedFactor());
+            }
+            return adapted;
+        }).orElse(this);
+    }
+
+    private RecommendationPolicyProperties copy() {
+        RecommendationPolicyProperties copy = new RecommendationPolicyProperties();
+        copy.soilMoistureThresholdPercent = soilMoistureThresholdPercent;
+        copy.millimetersPerMoistureDeficitPoint = millimetersPerMoistureDeficitPoint;
+        copy.pumpFlowLitersPerMinute = pumpFlowLitersPerMinute;
+        copy.rainProbabilityThresholdPercent = rainProbabilityThresholdPercent;
+        copy.rainPrecipitationThresholdMm = rainPrecipitationThresholdMm;
+        copy.maximumSoilMeasurementAge = maximumSoilMeasurementAge;
+        copy.maximumWeatherAge = maximumWeatherAge;
+        copy.maximumWaterMeasurementAge = maximumWaterMeasurementAge;
+        return copy;
+    }
 
     public boolean isRainfallRuleConfigured() {
         return rainProbabilityThresholdPercent != null && rainPrecipitationThresholdMm != null;

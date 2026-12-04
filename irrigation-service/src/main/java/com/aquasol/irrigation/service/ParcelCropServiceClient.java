@@ -68,6 +68,17 @@ public class ParcelCropServiceClient {
         }
     }
 
+    /** Culture en cours d'une parcelle : la plus recente au statut ACTIVE, ou null. */
+    public static ParcelCropInfo activeCrop(List<ParcelCropInfo> crops) {
+        if (crops == null) {
+            return null;
+        }
+        return crops.stream()
+                .filter(item -> "ACTIVE".equalsIgnoreCase(item.status()))
+                .max(java.util.Comparator.comparing(item -> item.updatedAt() == null ? Instant.MIN : item.updatedAt()))
+                .orElse(null);
+    }
+
     public record ParcelCropInfo(
             Long id,
             Long parcelId,

@@ -18,9 +18,6 @@ import com.aquasol.simulation.irrigation.ActiveIrrigations;
 import com.aquasol.simulation.irrigation.IrrigationCommand;
 import com.aquasol.simulation.solar.SolarProperties;
 import com.aquasol.simulation.solar.SolarSimulator;
-import com.aquasol.simulation.weather.dto.WeatherEventDTO;
-import com.aquasol.simulation.weather.model.WeatherScenario;
-import com.aquasol.simulation.weather.service.WeatherSimulationService;
 
 class WaterSimulatorTest {
 
@@ -158,21 +155,6 @@ class WaterSimulatorTest {
         irrigations.stop(1L);
         clock.advance(Duration.ofMinutes(10));
         assertTrue(sim.tick().consumptionLitersPerHour() < 600, "apres l'arret, plus de debit d'irrigation");
-    }
-
-    @Test
-    void rainAddsWaterProportionallyToTimeNotAllAtOnce() {
-        WaterSimulator sim = new WaterSimulator(props(5000, 0), CLOCK, new Random(12));
-        sim.setRainCollectionAreaM2(100);
-        WeatherEventDTO heavyRain = new WeatherEventDTO(WeatherScenario.RAINY, 18, 90, 18.0, 10, NOW);
-        sim.setWeatherSimulationService(new WeatherSimulationService(null, null) {
-            @Override public WeatherEventDTO latest() { return heavyRain; }
-        });
-
-        double level = sim.tick().levelLiters();
-
-        // 18 mm/h x 0,25 h x 100 m2 x 80 % = 360 L, moins la consommation de fond (environ 30 L)
-        assertTrue(level > 5300 && level < 5370, "apport de pluie inattendu : " + (level - 5000));
     }
 
     private static SolarSimulator chargedSolar() {

@@ -13,7 +13,6 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
           Pump: {pump?.status || "IDLE"}
         </span>
       </div>
-      {pump?.message && !pump?.stale && <p className="irrigation-muted">{pump.message}</p>}
       {activeOperation ? (
         <div className="irrigation-active-operation">
           <p><strong>Running irrigation #{activeOperation.irrigationId}</strong></p>

@@ -133,11 +133,20 @@ describe("Water management — data", () => {
   });
 });
 
+// Requêtes annexes de la page (fermes, pompe de remplissage), pour les tests qui ne passent pas par mockWaterApi.
+function sideRequests() {
+  return [
+    http.get("/api/farms", () => HttpResponse.json([])),
+    http.get("/api/water/pump/status", () => HttpResponse.json({ pumping: false, storedEnergyWh: 0 })),
+  ];
+}
+
 describe("Water management — empty states and errors", () => {
   it("shows the empty state when no measurement has been received", async () => {
     server.use(
       http.get("/api/water/level", () => HttpResponse.json({ message: "Aucune mesure" }, { status: 404 })),
       http.get("/api/water/availability", () => HttpResponse.json({ message: "Aucune mesure" }, { status: 404 })),
+      ...sideRequests(),
     );
     renderPage();
 
@@ -148,6 +157,7 @@ describe("Water management — empty states and errors", () => {
     server.use(
       http.get("/api/water/level", () => HttpResponse.json({ message: "Service unavailable" }, { status: 503 })),
       http.get("/api/water/availability", () => HttpResponse.json({ message: "Service unavailable" }, { status: 503 })),
+      ...sideRequests(),
     );
     renderPage();
 

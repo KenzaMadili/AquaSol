@@ -35,3 +35,4 @@ export function weatherKind(condition) {
   if (/sun/.test(text)) return "sun";
   return "cloud";
 }
+

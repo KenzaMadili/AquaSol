@@ -2,6 +2,10 @@ server:
   port: ${SERVER_PORT:8084}
 
 spring:
+  # Jackson 3 (Spring Boot 4) refuse null pour un int/double/boolean : on garde le comportement de Boot 3
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
   application:
     name: weather-service
   rabbitmq:

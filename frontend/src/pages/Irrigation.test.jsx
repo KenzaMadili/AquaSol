@@ -57,7 +57,7 @@ describe("Irrigation page", () => {
     renderPage();
 
     expect(await screen.findByText("Pump: AVAILABLE")).toBeInTheDocument();
-    expect(screen.getByText("Pump ready")).toBeInTheDocument();
+    expect(screen.getByText("Pump: AVAILABLE")).toBeInTheDocument();
     expect(screen.getByText("Scheduled operations")).toBeInTheDocument();
     expect(screen.getByText("MANUAL")).toBeInTheDocument();
     expect(screen.getByText("250 L")).toBeInTheDocument();
@@ -121,7 +121,7 @@ describe("Irrigation page", () => {
     const calls = mockIrrigation();
     const user = userEvent.setup();
     renderPage();
-    await screen.findByText("Pump ready");
+    await screen.findByText("Pump: AVAILABLE");
 
     const scheduledAt = new Date();
     scheduledAt.setSeconds(0, 0);

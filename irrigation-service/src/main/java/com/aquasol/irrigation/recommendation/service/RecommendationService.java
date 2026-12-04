@@ -119,10 +119,7 @@ public class RecommendationService {
         SolarServiceClient.SolarAvailabilityInfo solar = solarClient == null ? null
                 : solarClient.getFarmAvailability(parcel.farmId(), authorization).orElse(null);
         ParcelCropServiceClient.ParcelCropInfo crop = cropClient == null ? null
-                : cropClient.getParcelCrops(parcel.farmId(), parcel.id(), authorization).stream()
-                        .filter(item -> "ACTIVE".equalsIgnoreCase(item.status()))
-                        .max(Comparator.comparing(item -> item.updatedAt() == null ? Instant.MIN : item.updatedAt()))
-                        .orElse(null);
+                : ParcelCropServiceClient.activeCrop(cropClient.getParcelCrops(parcel.farmId(), parcel.id(), authorization));
         WaterServiceClient.WaterAvailabilityInfo water = waterClient.getAvailability(parcel.farmId(), authorization).orElse(null);
         RecommendationDataSnapshot snapshot = new RecommendationDataSnapshot(
                 parcel.farmId(), parcel.id(), parcel.name(), parcel.areaHectares(),
@@ -148,10 +145,12 @@ public class RecommendationService {
         IrrigationRecommendation recommendation = repository.save(
                 new IrrigationRecommendation(userId, snapshot, decision, now));
         // Sol sous le seuil : l'agriculteur est aussi prevenu dans ses alertes.
+        // Seuil de la culture de la parcelle (Tomate 35 %, Olivier 20 %...), seuil general sinon.
+        RecommendationPolicyProperties cropPolicy = policy.forCrop(snapshot.cropName());
         if (alerts != null && decision.irrigationNeeded() && soilValueAvailable
-                && policy.getSoilMoistureThresholdPercent() != null) {
+                && cropPolicy.getSoilMoistureThresholdPercent() != null) {
             alerts.publishSoilTooDry(parcel.farmId(), parcel.id(), parcel.name(), soil.moisturePercent(),
-                    policy.getSoilMoistureThresholdPercent().doubleValue(),
+                    cropPolicy.getSoilMoistureThresholdPercent().doubleValue(),
                     soil.generatedAt() == null ? now : soil.generatedAt());
         }
         return RecommendationResponse.from(recommendation);

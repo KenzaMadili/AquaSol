@@ -41,10 +41,11 @@ public class WaterSimulator {
     private boolean pumping = false;
     private SolarSimulator solar;
     private WeatherSimulationService weather;
+    private Instant lastRainAt;
     private ActiveIrrigations irrigations;
     private Instant lastWallTick;
 
-    @org.springframework.beans.factory.annotation.Value("${simulation.water.rain-collection-area-m2:100}")
+    @org.springframework.beans.factory.annotation.Value("${simulation.water.rain-collection-area-m2:0}")
     private double rainCollectionAreaM2;
 
     public WaterSimulator(WaterProperties props, Clock clock, Random random) {
@@ -69,13 +70,13 @@ public class WaterSimulator {
 
         double consumption = consumptionAt(simulatedTime);
         double irrigationFlow = irrigations == null ? 0 : irrigations.totalFlowLitersPerHour();
-        // Pluie recuperee : l'intensite simulee (mm/h) x duree du pas x surface de recuperation x 80 %.
-        // 1 mm sur 1 m2 = 1 L. Avant, chaque observation ajoutait d'un coup toute la pluie (jusqu'a 1 400 L).
         double rainInflow = 0;
         if (weather != null) {
             WeatherEventDTO observation = weather.latest();
-            if (observation != null) {
-                rainInflow = Math.max(0, observation.precipitationMm()) * stepHours * rainCollectionAreaM2 * 0.8;
+            if (observation != null && observation.generatedAt() != null
+                    && (lastRainAt == null || observation.generatedAt().isAfter(lastRainAt))) {
+                rainInflow = Math.max(0, observation.precipitationMm()) * rainCollectionAreaM2 * 0.8;
+                lastRainAt = observation.generatedAt();
             }
         }
         double percent = levelLiters / props.capacityLiters() * 100.0;
@@ -106,9 +107,6 @@ public class WaterSimulator {
 
     @Autowired(required = false)
     public void setActiveIrrigations(ActiveIrrigations irrigations) { this.irrigations = irrigations; }
-
-    /** Surface de recuperation de la pluie (m2) ; 0 desactive l'apport de pluie. */
-    public void setRainCollectionAreaM2(double area) { this.rainCollectionAreaM2 = Math.max(0, area); }
 
     @Autowired
     public void setWeatherSimulationService(WeatherSimulationService weather) { this.weather = weather; }

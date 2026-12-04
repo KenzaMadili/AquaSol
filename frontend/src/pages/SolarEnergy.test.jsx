@@ -121,6 +121,8 @@ describe("SolarEnergy page", () => {
     render(<SolarEnergy />);
 
     const table = await screen.findByRole("table", { name: "Solar readings" });
+    // Le tableau s'affiche avant ses lignes : on attend que les relevés soient chargés
+    await within(table).findByText("3,500 W");
     const rows = within(table).getAllByRole("row");
     expect(rows).toHaveLength(3); // en-tête + 2 relevés
     expect(rows[1]).toHaveTextContent("3,500 W");

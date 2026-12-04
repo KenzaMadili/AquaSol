@@ -55,7 +55,6 @@ function Soil() {
           {!loading && result.parcels.length > 0 && (
             <p className="soil-hero-chips">
               <span>{result.parcels.length} parcel{result.parcels.length > 1 ? "s" : ""}</span>
-              {result.parcels[0]?.thresholdPercent != null && <span>Threshold {result.parcels[0].thresholdPercent} %</span>}
             </p>
           )}
         </div>
@@ -103,6 +102,9 @@ function Soil() {
                 <h2>{parcel.parcelName || `Parcel #${parcel.parcelId}`}</h2>
                 <span className="soil-status">{statusLabels[parcel.status] ?? parcel.status}</span>
               </div>
+              {parcel.thresholdPercent != null && (
+                <p className="soil-crop">{parcel.cropName || "No crop"} · threshold {parcel.thresholdPercent} %</p>
+              )}
               <p className="soil-value">{value === null || value === undefined ? "—" : `${value} %`}</p>
               <div className="soil-gauge" aria-hidden="true">
                 <span className="soil-gauge-fill" style={{ width: `${width}%` }} />

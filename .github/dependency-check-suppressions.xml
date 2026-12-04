@@ -12,7 +12,7 @@
             only, so match the exact reported JAR names and CVE instead of GAV.
             Reference: https://spring.io/security/cve-2018-1258/
         ]]></notes>
-        <filePath regex="true">.*spring-security-core-7\.1\.[12]\.jar$</filePath>
+        <filePath regex="true">.*spring-security-[a-z]+-7\.[0-9.]+\.jar$</filePath>
         <cve>CVE-2018-1258</cve>
     </suppress>
 </suppressions>

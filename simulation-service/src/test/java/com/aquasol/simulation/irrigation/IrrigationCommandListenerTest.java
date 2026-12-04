@@ -39,6 +39,18 @@ class IrrigationCommandListenerTest {
     }
 
     @Test
+    void readsTheSoilGainOfTheParcelWhenProvided() {
+        listener.onMessage(message("irrigation.started",
+                "{\"irrigationId\":9,\"farmId\":1,\"parcelId\":5,\"flowLitersPerMinute\":10.0,\"soilGainPercentPerHour\":2.5}"));
+        listener.onMessage(message("irrigation.started",
+                "{\"irrigationId\":10,\"farmId\":1,\"parcelId\":6,\"flowLitersPerMinute\":10.0}"));
+
+        assertEquals(2.5, active.soilGainFor(5L), 0.001);
+        assertEquals(null, active.soilGainFor(6L)); // pas de vitesse fournie : vitesse par defaut du simulateur
+        assertEquals(null, active.soilGainFor(7L)); // parcelle non arrosee
+    }
+
+    @Test
     void stoppingAnUnknownIrrigationIsHarmless() {
         listener.onMessage(message("irrigation.stopped", "{\"irrigationId\":99}"));
 

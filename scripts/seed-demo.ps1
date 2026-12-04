@@ -50,25 +50,27 @@ $token = $farmer.token
 $farmName = "Ferme Demo Marrakech"
 $farm = @(Invoke-Api GET "/farms" $null $token) | Where-Object { $_.name -eq $farmName } | Select-Object -First 1
 if (-not $farm) {
-    $farm = Invoke-Api POST "/farms" @{ name = $farmName; location = "Marrakech"; areaHectares = 10 } $token
+    $farm = Invoke-Api POST "/farms" @{ name = $farmName; location = "Marrakech"; areaHectares = 2 } $token
     Write-Host "Ferme creee : $farmName (id $($farm.id))" -ForegroundColor Green
 } else { Write-Host "Ferme existante : $farmName (id $($farm.id))" }
 
 # 5. Parcelles et culture
 $existing = @(Invoke-Api GET "/farms/$($farm.id)/parcels" $null $token)
-foreach ($p in @(@{ name = "Parcelle Nord"; area = 4 }, @{ name = "Parcelle Sud"; area = 3 })) {
+# Deux cultures aux besoins differents : la tomate (seuil 35 %) et l'olivier (seuil 20 %).
+# Petites parcelles (200 et 300 m2) : leurs besoins tiennent dans la cuve de 10 000 L avec une pompe de 10 L/min.
+foreach ($p in @(@{ name = "Parcelle Nord"; area = 0.02; crop = "Tomate" }, @{ name = "Parcelle Sud"; area = 0.03; crop = "Olivier" })) {
     $parcel = $existing | Where-Object { $_.name -eq $p.name } | Select-Object -First 1
     if (-not $parcel) {
         $parcel = Invoke-Api POST "/farms/$($farm.id)/parcels" @{ name = $p.name; location = "Marrakech"; areaHectares = $p.area } $token
         Write-Host "Parcelle creee : $($p.name) (id $($parcel.id))" -ForegroundColor Green
     }
-    if ($p.name -eq "Parcelle Nord") {
+    if ($p.crop) {
         try {
             Invoke-Api POST "/farms/$($farm.id)/parcels/$($parcel.id)/crops" @{
-                cropName = "Tomate"; plantingDate = (Get-Date).AddDays(-30).ToString("yyyy-MM-dd")
+                cropName = $p.crop; plantingDate = (Get-Date).AddDays(-30).ToString("yyyy-MM-dd")
                 expectedHarvestDate = (Get-Date).AddDays(60).ToString("yyyy-MM-dd")
             } $token | Out-Null
-            Write-Host "Culture ajoutee : Tomate sur $($p.name)" -ForegroundColor Green
+            Write-Host "Culture ajoutee : $($p.crop) sur $($p.name)" -ForegroundColor Green
         } catch { Write-Host "Culture deja presente sur $($p.name) : on la garde." }
     }
 }

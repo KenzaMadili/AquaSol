@@ -2,7 +2,7 @@ package com.aquasol.irrigation.service;
 
 import com.aquasol.irrigation.entity.Irrigation;
 import com.aquasol.irrigation.enums.IrrigationStatus;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.Message;
@@ -19,10 +19,10 @@ import java.util.Map;
 public class IrrigationWaterEventPublisher {
     private static final Logger log = LoggerFactory.getLogger(IrrigationWaterEventPublisher.class);
     private final RabbitTemplate rabbit;
-    private final ObjectMapper mapper;
+    private final JsonMapper mapper;
     private final String exchange;
     private final String alertsExchange;
-    public IrrigationWaterEventPublisher(RabbitTemplate rabbit, ObjectMapper mapper,
+    public IrrigationWaterEventPublisher(RabbitTemplate rabbit, JsonMapper mapper,
             @Value("${irrigation.events.exchange:simulation.exchange}") String exchange,
             @Value("${alerts.exchange:alerts.exchange}") String alertsExchange) {
         this.rabbit = rabbit; this.mapper = mapper; this.exchange = exchange; this.alertsExchange = alertsExchange;
@@ -72,9 +72,16 @@ public class IrrigationWaterEventPublisher {
     /** Pompe demarree : le simulateur retire ce debit de la cuve et humidifie la parcelle. */
     public void publishPumpStarted(Irrigation irrigation, double flowLitersPerMinute) {
         try {
-            byte[] body = mapper.writeValueAsBytes(Map.of(
-                    "irrigationId", irrigation.getId(), "farmId", irrigation.getFarmId(),
-                    "parcelId", irrigation.getParcelId(), "flowLitersPerMinute", flowLitersPerMinute));
+            Map<String, Object> payload = new java.util.LinkedHashMap<>();
+            payload.put("irrigationId", irrigation.getId());
+            payload.put("farmId", irrigation.getFarmId());
+            payload.put("parcelId", irrigation.getParcelId());
+            payload.put("flowLitersPerMinute", flowLitersPerMinute);
+            if (irrigation.getSoilGainPercentPerHour() != null) {
+                // Remontee d'humidite propre a cette parcelle (surface et culture), en points par heure
+                payload.put("soilGainPercentPerHour", irrigation.getSoilGainPercentPerHour());
+            }
+            byte[] body = mapper.writeValueAsBytes(payload);
             Message message = MessageBuilder.withBody(body).setContentType(MessageProperties.CONTENT_TYPE_JSON).build();
             rabbit.send(exchange, "irrigation.started", message);
         } catch (Exception exception) {

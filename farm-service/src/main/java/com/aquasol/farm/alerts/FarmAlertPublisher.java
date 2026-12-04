@@ -1,6 +1,6 @@
 package com.aquasol.farm.alerts;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.amqp.core.MessageBuilder;
@@ -16,10 +16,10 @@ import java.util.Map;
 public class FarmAlertPublisher {
     private static final Logger log = LoggerFactory.getLogger(FarmAlertPublisher.class);
     private final RabbitTemplate rabbit;
-    private final ObjectMapper mapper;
+    private final JsonMapper mapper;
     private final String exchange;
 
-    public FarmAlertPublisher(RabbitTemplate rabbit, ObjectMapper mapper,
+    public FarmAlertPublisher(RabbitTemplate rabbit, JsonMapper mapper,
             @Value("${alerts.exchange:alerts.exchange}") String exchange) {
         this.rabbit = rabbit; this.mapper = mapper; this.exchange = exchange;
     }

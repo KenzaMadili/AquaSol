@@ -25,6 +25,10 @@ public class RecommendationEngine {
                 || facts.soilMeasurementAt() == null) {
             return insufficient("La dernière mesure d'humidité du sol est indisponible.");
         }
+        // Seuil et besoin en eau propres a la culture de la parcelle (reglages generaux si culture inconnue)
+        if (policy != null) {
+            policy = policy.forCrop(facts.cropName());
+        }
         if (policy == null || policy.getMaximumSoilMeasurementAge() == null
                 || policy.getMaximumSoilMeasurementAge().isNegative()) {
             return insufficient("La durée de validité de la mesure du sol est mal configurée.");
@@ -61,7 +65,7 @@ public class RecommendationEngine {
             return new Decision(true, false, null, null,
                     "Humidité du sol : " + facts.soilMoisturePercent()
                             + " %, au-dessus du seuil de "
-                            + policy.getSoilMoistureThresholdPercent() + " %." + weatherContext,
+                            + thresholdText(policy, facts) + "." + weatherContext,
                     RecommendationStatus.READY);
         }
 
@@ -112,7 +116,7 @@ public class RecommendationEngine {
         return new Decision(true, true, durationMinutes, volumeLiters,
                 "Humidité du sol : " + facts.soilMoisturePercent()
                         + " %, sous le seuil de "
-                        + policy.getSoilMoistureThresholdPercent() + " %. Irrigation conseillée, sans démarrage automatique."
+                        + thresholdText(policy, facts) + ". Irrigation conseillée, sans démarrage automatique."
                         + suggestion + weatherContext,
                 RecommendationStatus.READY);
     }
@@ -126,6 +130,12 @@ public class RecommendationEngine {
                 && !facts.weatherRetrievedAt().plus(policy.getMaximumWeatherAge()).isBefore(now)
                 && facts.forecastPrecipitationProbabilityPercent() != null
                 && facts.forecastPrecipitationAmountMm() != null;
+    }
+
+    /** "35 % (Tomate)" quand le seuil vient de la culture, sinon "30 %". */
+    private static String thresholdText(RecommendationPolicyProperties policy, RecommendationDataSnapshot facts) {
+        return policy.getSoilMoistureThresholdPercent() + " %"
+                + CropProfiles.find(facts.cropName()).map(profile -> " (" + profile.label() + ")").orElse("");
     }
 
     private static boolean isPercent(BigDecimal value) {

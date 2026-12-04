@@ -30,6 +30,7 @@
 .soil-card-top h2 { flex: 1; margin: 0; font-size: 1.05rem; color: #23361a; }
 .soil-card-icon { display: inline-grid; place-items: center; width: 40px; height: 40px; border-radius: 13px; color: #fff; background: linear-gradient(135deg, #4f9a2c, #9ad35c); box-shadow: 0 6px 14px rgba(79, 154, 44, 0.3); }
 .soil-status { padding: 0.15rem 0.65rem; border-radius: 999px; background: #e6f4dc; color: #3d7a1c; font-size: 0.75rem; font-weight: 700; }
+.soil-crop { margin: 0.35rem 0 -0.2rem; font-size: 0.82rem; font-weight: 600; color: #6f8178; }
 .soil-value { margin: 0; font-size: 2.2rem; font-weight: 800; color: #4f8a26; letter-spacing: -0.02em; }
 .soil-gauge { position: relative; height: 12px; border-radius: 999px; background: #eef5e6; }
 .soil-gauge-fill { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #4f9a2c, #9ad35c); }

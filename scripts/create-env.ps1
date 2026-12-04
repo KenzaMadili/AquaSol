@@ -1,139 +1,75 @@
-# Cree les fichiers .env locaux a partir des modeles .env.example.
-# Usage depuis la racine du projet : .\scripts\create-env.ps1
+# Cree les fichiers .env manquants de tous les services, sans jamais afficher les secrets.
+# - un seul JWT_SECRET aleatoire, identique partout (obligatoire : chaque service verifie le meme jeton) ;
+# - un mot de passe de base de donnees aleatoire par service ;
+# - l'utilisateur RabbitMQ repris du .env du simulation-service ;
+# - la cle WeatherAPI demandee au clavier (masquee).
+# Un .env deja present n'est JAMAIS modifie. Les .env sont ignores par Git.
+# Usage (depuis la racine) : .\scripts\create-env.ps1
+# Attention : de nouveaux mots de passe de base ne marchent qu'avec des bases neuves (stop-all.ps1 -ResetData).
 
-$ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
-$services = @(
-    "simulation-service",
-    "user-service",
-    "farm-service",
-    "water-service",
-    "solar-service",
-    "weather-service",
-    "notification-service",
-    "irrigation-service",
-    "dashboard-service",
-    "api-gateway"
-)
-$utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+$ErrorActionPreference = "Stop"                                  # arrete le script a la premiere erreur
+$root = Split-Path -Parent $PSScriptRoot                         # racine du projet
 
-function New-RandomSecret {
-    param([int]$ByteCount = 32)
-    $bytes = New-Object byte[] $ByteCount
-    $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
-    try { $rng.GetBytes($bytes) } finally { $rng.Dispose() }
-    return [Convert]::ToBase64String($bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_')
+function New-Secret([int]$length) {                              # chaine aleatoire (generateur cryptographique)
+    $chars = [char[]]"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+    $bytes = New-Object byte[] $length
+    [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+    return -join ($bytes | ForEach-Object { $chars[$_ % $chars.Length] })
 }
 
-function Get-EnvValue {
-    param([string]$Content, [string]$Name)
-    $match = [regex]::Match($Content, "(?m)^$([regex]::Escape($Name))=(.*)$")
-    if ($match.Success) { return $match.Groups[1].Value.Trim() }
-    return $null
+function Read-EnvValue([string]$file, [string]$name) {           # lit une valeur dans un .env existant
+    if (-not (Test-Path $file)) { return $null }
+    $line = Get-Content $file | Where-Object { $_ -match "^\s*$name\s*=" } | Select-Object -First 1
+    if ($line) { return ($line -split "=", 2)[1].Trim() } else { return $null }
 }
 
-function Set-EnvValue {
-    param([string]$Content, [string]$Name, [string]$Value)
-    $pattern = "(?m)^$([regex]::Escape($Name))=.*$"
-    if ([regex]::IsMatch($Content, $pattern)) {
-        return [regex]::Replace($Content, $pattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) "$Name=$Value" })
-    }
-    return $Content.TrimEnd("`r", "`n") + "`r`n$Name=$Value`r`n"
+# RabbitMQ : le meme utilisateur que le simulateur (celui qui cree le broker)
+$simEnv = Join-Path $root "simulation-service\.env"
+$rabbitUser = Read-EnvValue $simEnv "RABBITMQ_USER"
+$rabbitPassword = Read-EnvValue $simEnv "RABBITMQ_PASSWORD"
+if (-not $rabbitUser -or -not $rabbitPassword) { throw "RABBITMQ_USER / RABBITMQ_PASSWORD introuvables dans simulation-service\.env" }
+
+$jwtSecret = New-Secret 64                                       # 64 caracteres : au-dela des 32 octets exiges
+$rabbit = @("RABBITMQ_USER=$rabbitUser", "RABBITMQ_PASSWORD=$rabbitPassword")
+
+# Contenu de chaque .env (les autres variables ont une valeur par defaut dans les docker-compose)
+$files = [ordered]@{
+    "user-service"         = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret")
+    "farm-service"         = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret") + $rabbit
+    "water-service"        = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret") + $rabbit
+    "solar-service"        = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret") + $rabbit
+    "notification-service" = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret") + $rabbit
+    "irrigation-service"   = @("DB_PASSWORD=$(New-Secret 24)", "JWT_SECRET=$jwtSecret") + $rabbit
+    "dashboard-service"    = @("JWT_SECRET=$jwtSecret")
+    "api-gateway"          = @("JWT_SECRET=$jwtSecret")
 }
 
-function Test-Placeholder {
-    param([string]$Name, [string]$Value)
-    if ([string]::IsNullOrWhiteSpace($Value)) { return $true }
-    if ($Name -eq "JWT_SECRET") { return $Value -match '(?i)change-me|meme-secret' }
-    if ($Name -eq "DB_PASSWORD") { return $Value -match '(?i)change-me|choisissez' }
-    if ($Name -eq "RABBITMQ_PASSWORD") { return $Value -match '^(?i:change-me|guest)$' }
-    return $false
+$userEnv = Join-Path $root "user-service\.env"
+if (-not (Test-Path $userEnv)) {                                 # mot de passe du premier admin, choisi par vous
+    do {
+        $secure = Read-Host -Prompt "Mot de passe du compte admin@aquasol.com a creer (8 caracteres min.), saisie masquee" -AsSecureString
+        $adminPassword = [System.Net.NetworkCredential]::new("", $secure).Password
+    } while ($adminPassword.Length -lt 8)
+    $files["user-service"] = $files["user-service"] + @("ADMIN_PASSWORD=$adminPassword")
 }
 
-# Demander la cle avant de modifier les fichiers. Read-Host masque la saisie.
-$weatherPath = Join-Path $root "weather-service\.env"
-$weatherKey = $null
-if (Test-Path $weatherPath) {
-    $weatherKey = Get-EnvValue (Get-Content -Raw $weatherPath) "WEATHER_API_KEY"
-}
-if ([string]::IsNullOrWhiteSpace($weatherKey)) {
-    Write-Host "Collez votre cle WeatherAPI (la saisie restera masquee), puis appuyez sur Entree."
-    $secureKey = Read-Host "Cle WeatherAPI" -AsSecureString
-    $bstr = [IntPtr]::Zero
-    try {
-        $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secureKey)
-        $weatherKey = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
-    } finally {
-        if ($bstr -ne [IntPtr]::Zero) { [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr) }
-        if ($secureKey) { $secureKey.Dispose() }
-    }
-    if ([string]::IsNullOrWhiteSpace($weatherKey)) { throw "La cle WeatherAPI est obligatoire pour demarrer weather-service." }
+$weatherEnv = Join-Path $root "weather-service\.env"
+if (-not (Test-Path $weatherEnv)) {                              # la cle meteo n'est demandee que si besoin
+    $secure = Read-Host -Prompt "Cle WeatherAPI (weatherapi.com), saisie masquee" -AsSecureString
+    $weatherKey = [System.Net.NetworkCredential]::new("", $secure).Password
+    $files["weather-service"] = @("WEATHER_API_KEY=$weatherKey", "JWT_SECRET=$jwtSecret") + $rabbit
 }
 
-# Reprendre un secret JWT deja configure si possible, sinon en generer un unique.
-$knownJwt = @()
-foreach ($service in $services) {
-    $path = Join-Path $root "$service\.env"
-    if (Test-Path $path) {
-        $value = Get-EnvValue (Get-Content -Raw $path) "JWT_SECRET"
-        if ($value -and -not (Test-Placeholder "JWT_SECRET" $value)) { $knownJwt += $value }
-    }
-}
-$distinctJwt = @($knownJwt | Select-Object -Unique)
-if ($distinctJwt.Count -gt 1) {
-    throw "Les .env existants contiennent plusieurs JWT_SECRET differents. Harmonisez-les avant de relancer ce script. Aucun fichier n'a encore ete modifie."
-}
-$jwtSecret = if ($distinctJwt.Count -eq 1) { $distinctJwt[0] } else { New-RandomSecret 48 }
-
-# Le mot de passe RabbitMQ du simulateur est partage par les services connectes.
-$simPath = Join-Path $root "simulation-service\.env"
-$simContent = if (Test-Path $simPath) { Get-Content -Raw $simPath } else { Get-Content -Raw (Join-Path $root "simulation-service\.env.example") }
-$rabbitPassword = Get-EnvValue $simContent "RABBITMQ_PASSWORD"
-if (Test-Placeholder "RABBITMQ_PASSWORD" $rabbitPassword) { $rabbitPassword = New-RandomSecret 32 }
-
-$created = @()
-foreach ($service in $services) {
-    $directory = Join-Path $root $service
-    $examplePath = Join-Path $directory ".env.example"
-    $envPath = Join-Path $directory ".env"
-    if (-not (Test-Path $examplePath)) { throw "Modele manquant : $examplePath" }
-
-    if (Test-Path $envPath) {
-        $content = Get-Content -Raw $envPath
-    } else {
-        $content = Get-Content -Raw $examplePath
-        $created += $service
-    }
-
-    if ([regex]::IsMatch($content, '(?m)^JWT_SECRET=')) {
-        $content = Set-EnvValue $content "JWT_SECRET" $jwtSecret
-    }
-    if ([regex]::IsMatch($content, '(?m)^DB_PASSWORD=')) {
-        $dbPassword = Get-EnvValue $content "DB_PASSWORD"
-        if (Test-Placeholder "DB_PASSWORD" $dbPassword) {
-            $content = Set-EnvValue $content "DB_PASSWORD" (New-RandomSecret 32)
-        }
-    }
-
-    $composePath = Join-Path $directory "docker-compose.yml"
-    $usesRabbit = (Test-Path $composePath) -and ((Get-Content -Raw $composePath) -match '\$\{RABBITMQ_(USER|PASSWORD)')
-    if ($usesRabbit -or [regex]::IsMatch($content, '(?m)^RABBITMQ_USER=')) {
-        $content = Set-EnvValue $content "RABBITMQ_USER" "aquasol"
-    }
-    if ($usesRabbit -or [regex]::IsMatch($content, '(?m)^RABBITMQ_PASSWORD=')) {
-        $content = Set-EnvValue $content "RABBITMQ_PASSWORD" $rabbitPassword
-    }
-    if ($service -eq "weather-service") {
-        $content = Set-EnvValue $content "WEATHER_API_KEY" $weatherKey
-    }
-
-    [System.IO.File]::WriteAllText($envPath, $content, $utf8NoBom)
+foreach ($service in $files.Keys) {
+    $target = Join-Path $root "$service\.env"
+    if (Test-Path $target) { Write-Host "$service : .env deja present, garde tel quel."; continue }
+    $content = @("# Genere par scripts\create-env.ps1 - ne jamais commiter ce fichier") + $files[$service]
+    [System.IO.File]::WriteAllLines($target, $content)            # ecrit le fichier (UTF-8 sans BOM)
+    Write-Host "$service : .env cree." -ForegroundColor Green
 }
 
-$weatherKey = $null
-if ($created.Count -gt 0) {
-    Write-Host (".env cree : " + ($created -join ", ")) -ForegroundColor Green
-} else {
-    Write-Host "Tous les fichiers .env existaient deja ; les secrets communs ont ete harmonises." -ForegroundColor Green
+$existingJwt = @($files.Keys | ForEach-Object { Read-EnvValue (Join-Path $root "$_\.env") "JWT_SECRET" } | Sort-Object -Unique)
+if ($existingJwt.Count -gt 1) {                                  # un ancien .env avec un autre secret casserait la connexion
+    Write-Warning "Les services n'ont pas tous le meme JWT_SECRET : supprimez les anciens .env concernes et relancez ce script."
 }
-Write-Host "Configuration prete. Les fichiers .env sont locaux et ne doivent pas etre partages ni commites."
+Write-Host "Termine. Verifiez avec : git status --short  (aucun .env ne doit apparaitre)."

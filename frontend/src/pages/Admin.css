@@ -1,17 +1,63 @@
-.admin-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.admin-section { margin-top: 22px; padding: 20px; border: 1px solid #d9e9de; border-radius: 14px; background: rgba(255,255,255,.9); }
-.admin-section h2 { margin: 0 0 14px; font-size: 19px; color: #104b34; }
-.admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: end; }
-.admin-form label { display: grid; gap: 6px; color: #4c5d54; font-weight: 600; font-size: 14px; }
-.admin-form input, .admin-form select, .admin-table select { padding: 8px 10px; border: 1px solid #c9dccf; border-radius: 9px; background: white; }
+/* Administration : en-tête vert commun, état des services, comptes. Aucune donnée agricole. */
+.page-content.admin-page { display: grid; gap: 1.1rem; max-width: 1100px; }
+.admin-page .page-hero { margin-bottom: 0; }
+.admin-page .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* En-tête */
+.admin-chips { display: flex; flex-wrap: wrap; gap: 0.45rem; margin: 0.5rem 0 0; }
+.admin-chips span { padding: 0.25rem 0.75rem; border-radius: 999px; background: rgba(255, 255, 255, 0.16); font-size: 0.88rem; font-weight: 600; }
+.admin-chips .is-warning { background: #fff; color: #b0392b; }
+.admin-hero-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.admin-ghost-button { padding: 0.55rem 1.1rem; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; background: rgba(255, 255, 255, 0.12); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.admin-ghost-button:hover { background: rgba(255, 255, 255, 0.22); }
+
+/* Cartes */
+.admin-card { min-width: 0; padding: 1.2rem 1.3rem; border-radius: 20px; background: #fff; box-shadow: 0 8px 22px rgba(20, 60, 40, 0.06); }
+.admin-card h2 { margin: 0 0 0.9rem; font-size: 1.05rem; font-weight: 650; color: #23402f; }
+.admin-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem; margin-bottom: 0.6rem; }
+.admin-card-head h2 { margin: 0; }
+.admin-muted { margin: 0.8rem 0 0; color: #7b8a82; }
+
+/* Formulaire */
+.admin-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.8rem; align-items: end; }
+.admin-form label { display: grid; gap: 0.3rem; color: #4b675a; font-weight: 600; font-size: 0.85rem; }
+.admin-form input, .admin-form select, .admin-table select, .admin-search { height: 40px; padding: 0 0.7rem; border: 1px solid #cfe2d6; border-radius: 10px; background: #fff; font: inherit; font-size: 0.9rem; }
+.admin-form input:focus, .admin-form select:focus, .admin-search:focus { outline: 2px solid #9fd6b5; border-color: #13704c; }
+.admin-primary-button { height: 40px; padding: 0 1.2rem; border: 0; border-radius: 999px; background: #13704c; color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.admin-primary-button:disabled { opacity: 0.6; cursor: default; }
+
+/* Services */
+.admin-health { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 0.6rem; margin: 0; padding: 0; list-style: none; }
+.admin-health li { display: flex; align-items: center; gap: 0.55rem; padding: 0.6rem 0.8rem; border-radius: 14px; background: #f1f7f3; }
+.admin-health strong { flex: 1; font-size: 0.9rem; font-weight: 600; color: #23402f; }
+.admin-health-status { font-size: 0.72rem; font-weight: 750; color: #1d7a4a; }
+.admin-dot { width: 9px; height: 9px; border-radius: 50%; background: #2fbf71; box-shadow: 0 0 0 4px rgba(47, 191, 113, 0.18); }
+.admin-health .is-down { background: #fdecea; }
+.admin-health .is-down .admin-dot { background: #c0392b; box-shadow: 0 0 0 4px rgba(192, 57, 43, 0.16); }
+.admin-health .is-down .admin-health-status { color: #a93226; }
+
+/* Comptes */
+.admin-search { min-width: 230px; }
 .admin-table-wrapper { overflow-x: auto; }
-.admin-table { width: 100%; border-collapse: collapse; }
-.admin-table th, .admin-table td { padding: 10px 8px; border-bottom: 1px solid #e3eee6; text-align: left; }
-.admin-table th { color: #5b6a61; font-size: 13px; }
-.admin-badge { padding: 4px 9px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+.admin-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+.admin-table th { padding: 0.5rem 0.6rem; border-bottom: 1px solid #e3ece6; color: #6f8178; font-size: 0.75rem; font-weight: 650; text-align: left; text-transform: uppercase; letter-spacing: 0.03em; }
+.admin-table td { padding: 0.65rem 0.6rem; border-bottom: 1px solid #f0f4f1; vertical-align: middle; }
+.admin-table tbody tr:last-child td { border-bottom: none; }
+.admin-table tr.is-disabled .admin-account { opacity: 0.55; }
+.admin-account { display: flex; align-items: center; gap: 0.7rem; }
+.admin-account > div { display: grid; }
+.admin-account strong { font-weight: 650; color: #1f3a2c; }
+.admin-account span { font-size: 0.82rem; color: #7b8a82; }
+.admin-avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: none; border-radius: 50%; background: #e3f2e9; color: #13704c; font-size: 0.82rem; font-weight: 800; }
+.admin-account .admin-you { margin-left: 0.45rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: #13704c; color: #fff; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
+.admin-badge { padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
 .admin-active { background: #e6f5ec; color: #1d6a43; }
-.admin-inactive { background: #f3f3f3; color: #6b6b6b; }
-.admin-health { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; padding: 0; margin: 0; list-style: none; }
-.admin-health li { display: grid; gap: 4px; padding: 12px; border-radius: 10px; background: #edf7f0; }
-.admin-health .admin-down { background: #fff0ed; color: #a33122; }
-.admin-health small { color: #718078; }
+.admin-inactive { background: #f1f2f1; color: #6b6b6b; }
+.admin-actions { text-align: right; }
+.admin-small-button { padding: 0.35rem 0.9rem; border: 1px solid #cfe2d6; border-radius: 999px; background: #fff; color: #13704c; font: inherit; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.admin-small-button:hover:not(:disabled) { background: #e8f5ee; }
+.admin-small-button:disabled { opacity: 0.5; cursor: default; }
+
+@media (max-width: 640px) {
+  .admin-search { min-width: 0; width: 100%; }
+}

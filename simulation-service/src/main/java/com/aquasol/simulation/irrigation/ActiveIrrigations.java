@@ -37,6 +37,23 @@ public class ActiveIrrigations {
         return parcelId != null && running.values().stream().anyMatch(command -> parcelId.equals(command.parcelId()));
     }
 
+    /**
+     * Remontee d'humidite de la parcelle (points/h) : somme des vitesses des arrosages en cours sur elle,
+     * ou null si aucun arrosage n'en fournit (le simulateur garde alors sa vitesse par defaut).
+     */
+    public Double soilGainFor(Long parcelId) {
+        if (parcelId == null) {
+            return null;
+        }
+        double[] gains = running.values().stream()
+                .filter(command -> parcelId.equals(command.parcelId()))
+                .map(IrrigationCommand::soilGainPercentPerHour)
+                .filter(gain -> gain != null && gain > 0 && Double.isFinite(gain))
+                .mapToDouble(Double::doubleValue)
+                .toArray();
+        return gains.length == 0 ? null : java.util.Arrays.stream(gains).sum();
+    }
+
     /** Parcelles en cours d'irrigation. */
     public java.util.Set<Long> parcelIds() {
         return running.values().stream().map(IrrigationCommand::parcelId)

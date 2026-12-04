@@ -1,0 +1,4 @@
+# Anciennes valeurs JWT_SECRET de test ecrites dans les workflows CI (jamais utilisees en production).
+# Retirees du code : la CI fabrique maintenant une valeur a chaque execution.
+2a89c0845254d71c2506e1fdb4f93256f81cc22a:.github/workflows/build.yml:generic-api-key:75
+3bb655d613c71de5386fd778b0bb5cc87303ea3d:.github/workflows/ci-user-service.yml:generic-api-key:62

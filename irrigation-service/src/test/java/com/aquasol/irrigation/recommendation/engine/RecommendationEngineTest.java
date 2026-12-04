@@ -90,6 +90,55 @@ class RecommendationEngineTest {
                 .isEqualTo(RecommendationStatus.INSUFFICIENT_DATA);
     }
 
+    @Test
+    void aDemandingCropUsesItsHigherThresholdAndNeedsMoreWater() {
+        RecommendationPolicyProperties policy = policy();
+        policy.setMillimetersPerMoistureDeficitPoint(BigDecimal.ONE);
+        policy.setPumpFlowLitersPerMinute(new BigDecimal("10"));
+
+        // 32 % suffit pour la regle generale (30 %) mais pas pour la tomate (35 %)
+        RecommendationEngine.Decision tomato = engine.evaluate(withCrop("32", "Tomate", 100000), policy, NOW);
+
+        assertThat(tomato.irrigationNeeded()).isTrue();
+        assertThat(tomato.reason()).contains("sous le seuil de 35 % (Tomate)");
+        // 3 points x 1 mm x 1,2 (besoin de la tomate) x 0,5 ha x 10 000 L = 18 000 L, soit 1 800 min a 10 L/min
+        assertThat(tomato.suggestedWaterVolumeLiters()).isEqualTo(18000.0);
+        assertThat(tomato.suggestedDurationMinutes()).isEqualTo(1800);
+    }
+
+    @Test
+    void aSoberCropIsNotIrrigatedAboveItsLowerThreshold() {
+        RecommendationEngine.Decision olive = engine.evaluate(withCrop("25", "olivier", 100000), policy(), NOW);
+
+        assertThat(olive.irrigationNeeded()).isFalse();
+        assertThat(olive.reason()).contains("au-dessus du seuil de 20 % (Olivier)");
+    }
+
+    @Test
+    void anUnknownCropOrNoCropKeepsTheGeneralSettings() {
+        assertThat(engine.evaluate(withCrop("28", "Safran", 100000), policy(), NOW).reason())
+                .contains("sous le seuil de 30 %.");
+        assertThat(engine.evaluate(withCrop("28", null, 100000), policy(), NOW).irrigationNeeded()).isTrue();
+    }
+
+    @Test
+    void twoParcelsWithDifferentCropsGetDifferentDecisions() {
+        RecommendationPolicyProperties policy = policy();
+
+        assertThat(engine.evaluate(withCrop("27", "Tomate", 100000), policy, NOW).irrigationNeeded()).isTrue();
+        assertThat(engine.evaluate(withCrop("27", "Blé", 100000), policy, NOW).irrigationNeeded()).isFalse();
+    }
+
+    private RecommendationDataSnapshot withCrop(String moisture, String crop, double availableLiters) {
+        RecommendationDataSnapshot base = snapshot(moisture, NOW);
+        return new RecommendationDataSnapshot(base.farmId(), base.parcelId(), base.parcelName(), base.areaHectares(),
+                base.soilMoisturePercent(), base.soilMeasurementAt(), base.weatherSummary(),
+                base.forecastPrecipitationProbabilityPercent(), base.forecastPrecipitationAmountMm(),
+                base.weatherRetrievedAt(), base.soilAvailable(), base.weatherAvailable(), base.solarStatus(),
+                base.solarCurrentPowerWatts(), base.solarProducedEnergyWh(), base.solarMeasuredAt(),
+                crop, crop == null ? null : "ACTIVE", null, "tank-1", availableLiters, NOW);
+    }
+
     private RecommendationPolicyProperties policy() {
         RecommendationPolicyProperties properties = new RecommendationPolicyProperties();
         properties.setSoilMoistureThresholdPercent(new BigDecimal("30"));
@@ -109,6 +158,6 @@ class RecommendationEngineTest {
                 base.forecastPrecipitationProbabilityPercent(), base.forecastPrecipitationAmountMm(),
                 base.weatherRetrievedAt(), base.soilAvailable(), base.weatherAvailable(), base.solarStatus(),
                 base.solarCurrentPowerWatts(), base.solarProducedEnergyWh(), base.solarMeasuredAt(),
-                "Olive", "ACTIVE", null, "tank-1", availableLiters, NOW);
+                "Culture test", "ACTIVE", null, "tank-1", availableLiters, NOW);
     }
 }
