@@ -27,6 +27,16 @@
         <springdoc.version>3.0.1</springdoc.version>
     </properties>
 
+    <!-- swagger-ui embarque par springdoc : version forcee pour DOMPurify 3.4.17 (CVE-2026-116803) -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.webjars</groupId>
+                <artifactId>swagger-ui</artifactId>
+                <version>5.34.1</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <!-- Spring Boot 4 : "starter-web" s'appelle maintenant "starter-webmvc" -->
         <dependency>

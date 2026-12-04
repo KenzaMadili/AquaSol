@@ -12,8 +12,8 @@ import com.aquasol.irrigation.service.WeatherServiceClient;
 import com.aquasol.irrigation.service.WaterServiceClient;
 import com.aquasol.irrigation.service.SolarServiceClient;
 import com.aquasol.irrigation.service.ParcelCropServiceClient;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -41,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers(disabledWithoutDocker = true)
 class RecommendationPostgresIntegrationTest {
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -56,13 +56,13 @@ class RecommendationPostgresIntegrationTest {
 
     @Autowired RecommendationRepository repository;
     @Autowired MockMvc mvc;
-    @MockBean JwtService jwtService;
-    @MockBean FarmServiceClient farmClient;
-    @MockBean SimulationServiceClient simulationClient;
-    @MockBean WeatherServiceClient weatherClient;
-    @MockBean WaterServiceClient waterClient;
-    @MockBean SolarServiceClient solarClient;
-    @MockBean ParcelCropServiceClient cropClient;
+    @MockitoBean JwtService jwtService;
+    @MockitoBean FarmServiceClient farmClient;
+    @MockitoBean SimulationServiceClient simulationClient;
+    @MockitoBean WeatherServiceClient weatherClient;
+    @MockitoBean WaterServiceClient waterClient;
+    @MockitoBean SolarServiceClient solarClient;
+    @MockitoBean ParcelCropServiceClient cropClient;
 
     @Test
     void recommendationSnapshotSurvivesPostgresRoundTrip() {
