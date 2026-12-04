@@ -176,7 +176,8 @@ jobs:
             --out /report \
             --failOnCVSS 7 \
             --noupdate \
-            --disableOssIndex
+            --disableOssIndex \
+            --disableCentral
 
       - name: Upload Dependency-Check reports
         if: always()
