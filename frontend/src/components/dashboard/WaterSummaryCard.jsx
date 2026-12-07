@@ -1,4 +1,7 @@
 import DashboardCard from "../DashboardCard";
+import AnimatedNumber from "../ui/AnimatedNumber";
+import Gauge from "../ui/Gauge";
+import StatPill from "../ui/StatPill";
 import { DropIcon } from "./icons";
 import { formatMeasure } from "../../utils/measure";
 
@@ -9,6 +12,15 @@ function WaterSummaryCard({ section }) {
       {(data) => {
         const critical = data.belowCriticalLevel === true;
         const level = Number(data.levelPercent);
+        const hasCriticalLevel = data.criticalLevelPercent !== null && data.criticalLevelPercent !== undefined;
+        const figure = (
+          <div className="dashboard-big-row">
+            <p className={`dashboard-big ${critical ? "is-critical" : ""}`}>
+              <AnimatedNumber value={data.levelPercent} format={(value) => formatMeasure(value, "%")} />
+            </p>
+            <span className="dashboard-unit">of {formatMeasure(data.capacityLiters, "L")}</span>
+          </div>
+        );
         return (
           <>
             {critical && (
@@ -16,35 +28,18 @@ function WaterSummaryCard({ section }) {
                 Critical water level
               </p>
             )}
-            <div className="dashboard-big-row">
-              <p className={`dashboard-big ${critical ? "is-critical" : ""}`}>{formatMeasure(data.levelPercent, "%")}</p>
-              <span className="dashboard-unit">of {formatMeasure(data.capacityLiters, "L")}</span>
-            </div>
-            {Number.isFinite(level) && (
-              <div
-                className={`dashboard-gauge ${critical ? "is-critical" : ""}`}
-                role="meter"
-                aria-label="Tank filling"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={level}
-              >
-                <span style={{ width: `${Math.min(100, Math.max(0, level))}%` }} />
-              </div>
+            {Number.isFinite(level) ? (
+              <Gauge value={level} label="Tank filling" threshold={data.criticalLevelPercent} tone={critical ? "danger" : "water"} className="dashboard-gauge">
+                {figure}
+              </Gauge>
+            ) : (
+              figure
             )}
             <dl className="dashboard-stats">
-              <div>
-                <dt>In the tank</dt>
-                <dd>{formatMeasure(data.levelLiters, "L")}</dd>
-              </div>
-              <div>
-                <dt>Available</dt>
-                <dd>{formatMeasure(data.availableLiters, "L")}</dd>
-              </div>
-              <div>
-                <dt>Use</dt>
-                <dd>{formatMeasure(data.consumptionLitersPerHour, "L/h")}</dd>
-              </div>
+              <StatPill label="In the tank" value={formatMeasure(data.levelLiters, "L")} />
+              <StatPill label="Available" value={formatMeasure(data.availableLiters, "L")} />
+              <StatPill label="Use" value={formatMeasure(data.consumptionLitersPerHour, "L/h")} />
+              {hasCriticalLevel && <StatPill label="Critical below" value={formatMeasure(data.criticalLevelPercent, "%")} className="is-limit" />}
             </dl>
           </>
         );

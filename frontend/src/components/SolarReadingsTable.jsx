@@ -50,8 +50,8 @@ function SolarReadingsTable({ installationId, range }) {
         )}
       </div>
       {result.error && <p className="page-error" role="alert">{result.error}</p>}
-      <div className="solar-table-scroll">
-        <table className="solar-table" aria-label="Solar readings">
+      <div className="solar-table-scroll ui-table-wrap">
+        <table className="solar-table ui-table" aria-label="Solar readings">
           <thead>
             <tr><th scope="col">Time</th><th scope="col">Power</th><th scope="col">Energy</th><th scope="col">Battery</th></tr>
           </thead>

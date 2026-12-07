@@ -4,6 +4,8 @@ import { getFarms } from "../services/farmApi";
 import { getSoilMoisture } from "../services/soilApi";
 import { formatTime } from "../utils/format";
 import { DropIcon, SproutIcon } from "../components/dashboard/icons";
+import AnimatedNumber from "../components/ui/AnimatedNumber";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Soil.css";
 
 const statusLabels = {
@@ -49,7 +51,7 @@ function Soil() {
 
   return (
     <main className="page-content soil-page">
-      <section className="soil-hero" aria-label="Soil overview">
+      <section className="page-hero soil-hero" aria-label="Soil overview">
         <div>
           <h1>Soil moisture</h1>
           {!loading && result.parcels.length > 0 && (
@@ -60,25 +62,25 @@ function Soil() {
         </div>
         <div className="soil-hero-actions">
           {farms?.length > 1 && (
-            <label className="soil-farm-select">Farm
+            <label className="page-hero-select">Farm
               <select value={farmId} onChange={(event) => setFarmId(event.target.value)}>
                 {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
               </select>
             </label>
           )}
-          <button type="button" className="soil-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading || !farmId}>Refresh</button>
+          <button type="button" className="page-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={loading || !farmId}>Refresh</button>
         </div>
       </section>
 
       {farmsError && <p className="page-error" role="alert">{farmsError}</p>}
-      {farms === null && !farmsError && <p className="page-status">Loading...</p>}
+      {farms === null && !farmsError && <SkeletonCards label="Loading..." count={3} />}
       {farms?.length === 0 && (
         <section className="empty-state"><h2>No farm yet</h2><p>Create a farm and its parcels in <Link to="/farms">My farms</Link>.</p></section>
       )}
 
 
       {result.error && <p className="page-error" role="alert">{result.error}</p>}
-      {loading && <p className="page-status">Loading soil moisture...</p>}
+      {loading && <SkeletonCards label="Loading soil moisture..." count={3} />}
 
       {!loading && result.key && result.parcels.length === 0 && !result.error && (
         <section className="empty-state"><h2>No parcel yet</h2><p>Add parcels to this farm to follow their soil moisture.</p></section>
@@ -94,7 +96,9 @@ function Soil() {
       <section className="soil-grid" aria-label="Parcels">
         {!loading && result.parcels.map((parcel) => {
           const value = parcel.moisturePercent;
-          const width = value === null || value === undefined ? 0 : Math.max(0, Math.min(100, value));
+          const known = value !== null && value !== undefined;
+          const width = known ? Math.max(0, Math.min(100, value)) : 0;
+          const hasThreshold = parcel.thresholdPercent !== null && parcel.thresholdPercent !== undefined;
           return (
             <article key={parcel.parcelId} className={`soil-card soil-${parcel.status.toLowerCase()}`}>
               <div className="soil-card-top">
@@ -105,12 +109,15 @@ function Soil() {
               {parcel.thresholdPercent != null && (
                 <p className="soil-crop">{parcel.cropName || "No crop"} · threshold {parcel.thresholdPercent} %</p>
               )}
-              <p className="soil-value">{value === null || value === undefined ? "—" : `${value} %`}</p>
-              <div className="soil-gauge" aria-hidden="true">
-                <span className="soil-gauge-fill" style={{ width: `${width}%` }} />
-                {parcel.thresholdPercent !== null && parcel.thresholdPercent !== undefined && (
-                  <span className="soil-gauge-threshold" style={{ left: `${parcel.thresholdPercent}%` }} />
-                )}
+              <p className="soil-value">{known ? <AnimatedNumber value={value} format={(shown) => `${shown} %`} /> : "—"}</p>
+              {/* Scale: ochre below the crop threshold, green above; the dot is the reading */}
+              <div
+                className={`soil-gauge ${hasThreshold ? "has-threshold" : ""}`}
+                style={{ "--threshold": `${hasThreshold ? Math.max(0, Math.min(100, parcel.thresholdPercent)) : 0}%` }}
+                aria-hidden="true"
+              >
+                {hasThreshold && <span className="soil-gauge-threshold" style={{ left: `${parcel.thresholdPercent}%` }} />}
+                {known && <span className="soil-gauge-clip"><span className="soil-gauge-marker" style={{ transform: `translateX(${width}%)` }}><span /></span></span>}
               </div>
               <div className="soil-card-bottom">
                 <small>{parcel.measuredAt ? formatTime(parcel.measuredAt) : ""}</small>

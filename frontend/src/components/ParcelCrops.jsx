@@ -6,6 +6,7 @@ import {
   updateParcelCrop,
 } from "../services/parcelApi";
 import { formatDay } from "../utils/format";
+import { SkeletonBlock } from "./ui/Skeleton";
 
 function ParcelCrops({ farmId, parcelId, onChanged }) {
   const [crops, setCrops] = useState(null);
@@ -176,7 +177,7 @@ function ParcelCrops({ farmId, parcelId, onChanged }) {
   }
 
   if (crops === null) {
-    return <p className="crop-note">Loading crops...</p>;
+    return <SkeletonBlock label="Loading crops..." lines={2} className="crop-skeleton" />;
   }
 
   const activeCrop = crops.find((crop) => crop.status === "ACTIVE");

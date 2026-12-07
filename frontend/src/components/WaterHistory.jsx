@@ -12,8 +12,8 @@ function WaterHistory({ points }) {
 
   return (
     <div className="water-history">
-      <div className="table-scroll">
-        <table>
+      <div className="table-scroll ui-table-wrap">
+        <table className="ui-table">
           <caption>Measurements</caption>
           <thead>
             <tr>
@@ -41,7 +41,7 @@ function WaterHistory({ points }) {
       {remaining > 0 && (
         <button
           type="button"
-          className="secondary-button"
+          className="secondary-button water-more"
           onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}
         >
           Show more ({remaining} remaining)

@@ -6,6 +6,7 @@ import WaterAvailabilityCard from "../components/WaterAvailabilityCard";
 import WaterConsumptionChart from "../components/WaterConsumptionChart";
 import { formatDateTime } from "../utils/format";
 import WaterHistory from "../components/WaterHistory";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./WaterManagement.css";
 
 const MINUTE = 60 * 1000;
@@ -168,7 +169,7 @@ function WaterManagement() {
 
   return (
     <main className="page-content water-page">
-      <section className="water-hero" aria-label="Water overview">
+      <section className="page-hero water-hero" aria-label="Water overview">
         <div>
           <h1>Water management</h1>
           <p className="water-hero-chips">
@@ -178,7 +179,7 @@ function WaterManagement() {
         </div>
         <button
           type="button"
-          className="water-hero-button"
+          className="page-hero-button"
           onClick={() => setRefreshKey((key) => key + 1)}
           disabled={loading}
         >
@@ -187,9 +188,7 @@ function WaterManagement() {
       </section>
 
       {loading && !hasData && !error && !noData && (
-        <p className="page-status" role="status">
-          Loading water data...
-        </p>
+        <SkeletonCards label="Loading water data..." role="status" count={2} />
       )}
 
       {error && (
@@ -229,7 +228,7 @@ function WaterManagement() {
 
           <section className="water-card reservoir-settings" aria-labelledby="reservoir-title">
             <div className="water-card-header"><div><h2 id="reservoir-title">Farm reservoir & safety reserve</h2></div></div>
-            {farms.length > 0 && <form key={`${selectedFarmId}-${reservoir?.tankId ?? "none"}-${reservoir?.updatedAt ?? ""}`} onSubmit={saveReservoir} className="reservoir-form">
+            {farms.length > 0 && <form key={`${selectedFarmId}-${reservoir?.tankId ?? "none"}-${reservoir?.updatedAt ?? ""}`} onSubmit={saveReservoir} className="reservoir-form ui-fields">
               <label>Farm<select aria-label="Reservoir farm" value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)}>{farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
               <label>Capacity (L)<input name="capacity" type="number" min="0.01" step="0.1" required defaultValue={reservoir?.capacityLiters ?? level.capacityLiters}/></label>
               <label>Protected safety reserve (L)<input name="reserve" type="number" min="0" step="0.1" required defaultValue={reservoir?.safetyReserveLiters ?? availability.safetyReserveLiters ?? Math.max(0, level.levelLiters - availability.availableLiters)}/></label>
@@ -240,13 +239,13 @@ function WaterManagement() {
 
           <section className="water-card" aria-labelledby="irrigation-water-title">
             <div className="water-card-header"><div><h2 id="irrigation-water-title">Irrigation water usage</h2></div></div>
-            {irrigationConsumption.length === 0 ? <p className="water-time">No irrigation yet.</p> : <div className="table-scroll water-history"><table><thead><tr><th>Operation</th><th>Started</th><th>Stopped</th><th>Measured water</th><th>Status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.stoppedAt)}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
+            {irrigationConsumption.length === 0 ? <p className="water-time">No irrigation yet.</p> : <div className="table-scroll water-history ui-table-wrap"><table className="ui-table"><thead><tr><th>Operation</th><th>Started</th><th>Stopped</th><th>Measured water</th><th>Status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.stoppedAt)}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
           </section>
 
           <section className="water-card" aria-labelledby="water-history-title">
             <div className="water-card-header">
               <h2 id="water-history-title">History</h2>
-              <div className="period-filter">
+              <div className="period-filter ui-fields">
                 <label htmlFor="water-period">Period</label>
                 <select
                   id="water-period"
@@ -262,7 +261,7 @@ function WaterManagement() {
               </div>
             </div>
 
-            {historyLoading && !history && <p className="page-status">Loading history...</p>}
+            {historyLoading && !history && <SkeletonCards label="Loading history..." variant="rows" count={3} />}
 
             {historyError && (
               <div className="page-error history-message" role="alert">

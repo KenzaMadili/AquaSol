@@ -22,7 +22,7 @@ function IrrigationHistory({ history, waterConsumption = [], waterConsumptionErr
     <section className="irrigation-card" aria-labelledby="irrigation-history-title">
       <div className="irrigation-section-heading"><div className="irrigation-heading-title"><span className="irrigation-icon"><ListIcon /></span><h2 id="irrigation-history-title">Irrigation history</h2></div><span className="irrigation-muted">{history?.totalElements ?? 0} operations</span></div>
       {operations.length === 0 ? <p className="irrigation-muted">No irrigation yet.</p> : (
-        <div className="irrigation-table-scroll"><table className="irrigation-table"><thead><tr><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Water</th></tr></thead>
+        <div className="irrigation-table-scroll ui-table-wrap"><table className="irrigation-table ui-table"><thead><tr><th>Operation</th><th>Status</th><th>Started</th><th>Duration</th><th>Water</th></tr></thead>
           <tbody>{operations.map((operation, index) => <tr key={operation.irrigationId ?? operation.scheduleId ?? index}>
             <td>{operation.operationType || (operation.scheduleId ? "Scheduled" : "Irrigation")}</td><td>{operation.status}</td>
             <td>{operation.startedAt ? formatIrrigationDateTime(operation.startedAt) : operation.scheduledAt ? formatIrrigationDateTime(operation.scheduledAt) : "—"}</td>

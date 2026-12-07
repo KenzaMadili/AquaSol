@@ -1,6 +1,8 @@
 import { ChartIcon } from "./dashboard/icons";
 import { useMemo, useState } from "react";
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import useMotionOK from "./ui/useMotionOK";
+import { chartTooltipProps } from "./ui/chartTheme";
 
 const periods = [
   { id: "24h", label: "24 h", duration: 24 * 60 * 60 * 1000 },
@@ -19,6 +21,7 @@ function asDate(value) {
 
 // loadedAt : moment où la page a reçu les données (fixé dans le chargement, pas pendant l'affichage).
 function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt = null }) {
+  const motionOK = useMotionOK();
   const [period, setPeriod] = useState("7d");
   const selected = periods.find((item) => item.id === period) ?? periods[1];
   const cutoff = selected.duration && loadedAt ? loadedAt - selected.duration : null;
@@ -51,7 +54,7 @@ function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt =
     <section className="irrigation-card irrigation-analytics" aria-labelledby="irrigation-analytics-title">
       <div className="irrigation-section-heading">
         <div className="irrigation-heading-title"><span className="irrigation-icon"><ChartIcon /></span><h2 id="irrigation-analytics-title">Irrigation analytics</h2></div>
-        <label className="irrigation-period">Period<select value={period} onChange={(event) => setPeriod(event.target.value)}>
+        <label className="irrigation-period ui-fields">Period<select value={period} onChange={(event) => setPeriod(event.target.value)}>
           {periods.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
         </select></label>
       </div>
@@ -65,8 +68,17 @@ function IrrigationAnalytics({ history, consumption = [], error = "", loadedAt =
       {syncPending > 0 && <p className="irrigation-muted" >{syncPending} operation(s) without water data.</p>}
       {chartData.length ? <div className="irrigation-analytics-chart" aria-label="Measured irrigation water consumption by day">
         <ResponsiveContainer width="100%" height="100%"><BarChart data={chartData} margin={{ top: 8, right: 12, left: 0, bottom: 4 }}>
-          <CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="date" /><YAxis unit=" L" /><Tooltip formatter={(value) => [`${Number(value).toFixed(1)} L`, "Water"]} />
-          <Bar dataKey="liters" fill="#1683bd" radius={[4, 4, 0, 0]} />
+          <defs>
+            <linearGradient id="irrigationBar" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#18afc4" />
+              <stop offset="100%" stopColor="#0b6b7b" />
+            </linearGradient>
+          </defs>
+          <CartesianGrid stroke="#eee9de" vertical={false} />
+          <XAxis dataKey="date" tick={{ fill: "#5e6c65", fontSize: 12 }} axisLine={false} tickLine={false} />
+          <YAxis unit=" L" tick={{ fill: "#5e6c65", fontSize: 12 }} axisLine={false} tickLine={false} />
+          <Tooltip {...chartTooltipProps} cursor={{ fill: "rgba(15, 143, 163, 0.08)" }} formatter={(value) => [`${Number(value).toFixed(1)} L`, "Water"]} />
+          <Bar dataKey="liters" fill="url(#irrigationBar)" radius={[8, 8, 2, 2]} maxBarSize={44} isAnimationActive={motionOK} animationDuration={900} animationEasing="ease-out" />
         </BarChart></ResponsiveContainer>
       </div> : <p className="irrigation-muted">No measured water for this period.</p>}
       {history?.totalElements > (history?.operations?.length ?? 0) && <p className="irrigation-muted">Based on the {history.operations.length} latest of {history.totalElements} operations.</p>}

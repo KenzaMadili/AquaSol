@@ -9,7 +9,9 @@ import ParcelCrops from "../components/ParcelCrops";
 import ParcelForm from "../components/ParcelForm";
 import FarmEditForm from "../components/FarmEditForm";
 import ConfirmDialog from "../components/ConfirmDialog";
+import MiniFarm from "../components/MiniFarm";
 import { formatArea } from "../utils/format";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./FarmDetails.css";
 
 function roundArea(value) {
@@ -184,11 +186,7 @@ function FarmDetails() {
           ← Back to my farms
         </Link>
 
-        {loading && (
-            <p className="page-status" role="status">
-              Loading farm...
-            </p>
-        )}
+        {loading && <SkeletonCards label="Loading farm..." role="status" variant="stack" count={2} />}
 
         {error && (
             <div className="page-error" role="alert">
@@ -198,14 +196,14 @@ function FarmDetails() {
 
         {farm && (
             <>
-              <section className="farm-hero" aria-label="Farm overview">
+              <section className="page-hero farm-hero" aria-label="Farm overview">
                 <div className="farm-hero-text">
                   <h1>{farm.name}</h1>
                   <p className="farm-hero-place"><PinIcon /> {farm.location}</p>
                 </div>
                 <button
                     type="button"
-                    className="farm-hero-button"
+                    className="ui-button ui-button--glass farm-hero-button"
                     onClick={startFarmEdit}
                     disabled={editingFarm || editing !== null}
                 >
@@ -229,6 +227,14 @@ function FarmDetails() {
                       <dd>{formatArea(freeArea)}</dd>
                     </div>
                   </dl>
+                </div>
+                <div className="farm-hero-scene">
+                  <MiniFarm
+                      variant="hero"
+                      parcelCount={parcels.length}
+                      dryCount={parcels.filter((parcel) => soil[parcel.id]?.status === "DRY").length}
+                      usedShare={Number(farm.areaHectares) > 0 ? usedArea / Number(farm.areaHectares) : undefined}
+                  />
                 </div>
               </section>
 

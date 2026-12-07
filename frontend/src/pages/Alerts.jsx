@@ -1,7 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
+import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import { getAlerts, updateAlertStatus } from "../services/alertsApi";
 import { formatDateTime } from "../utils/format";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Alerts.css";
+
+// Icône d'après la gravité (décorative : le mot de gravité reste écrit dans la ligne).
+function SeverityIcon({ severity }) {
+  if (severity === "CRITICAL" || severity === "HIGH") return <TriangleAlert size={18} strokeWidth={2} aria-hidden="true" />;
+  if (severity === "WARNING" || severity === "MEDIUM") return <CircleAlert size={18} strokeWidth={2} aria-hidden="true" />;
+  return <Info size={18} strokeWidth={2} aria-hidden="true" />;
+}
 
 const filters = [
   { id: "unread", label: "Unread", keep: (alert) => alert.status === "NEW" },
@@ -60,7 +69,7 @@ function Alerts() {
       <section className="page-hero" aria-label="Alerts overview">
         <div>
           <h1>Alerts</h1>
-          <p className="alerts-hero-chips">
+          <p className="page-hero-chips alerts-hero-chips">
             <span>{unread.length} unread</span>
             {unreadCritical > 0 && <span className="is-critical">{unreadCritical} critical</span>}
           </p>
@@ -71,19 +80,19 @@ function Alerts() {
               {result.updating === "all" ? "Saving…" : "Mark all read"}
             </button>
           )}
-          <button type="button" className="alerts-refresh" onClick={refresh} disabled={result.loading}>Refresh</button>
+          <button type="button" className="ui-button ui-button--glass alerts-refresh" onClick={refresh} disabled={result.loading}>Refresh</button>
         </div>
       </section>
 
       {result.error && <p className="page-error" role="alert">{result.error}</p>}
 
-      <div className="alerts-filters" role="group" aria-label="Filter alerts">
+      <div className="alerts-filters ui-segmented" role="group" aria-label="Filter alerts">
         {filters.map((item) => (
           <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => setFilter(item.id)}>{item.label}</button>
         ))}
       </div>
 
-      {result.loading && <p className="page-status">Loading alerts…</p>}
+      {result.loading && <SkeletonCards label="Loading alerts…" variant="rows" count={3} />}
       {!result.loading && !result.error && visible.length === 0 && (
         <p className="alerts-empty">{filter === "unread" ? "All caught up." : "No alerts."}</p>
       )}
@@ -91,7 +100,7 @@ function Alerts() {
       <ul className="alerts-list" aria-label="Alerts">
         {visible.map((alert) => (
           <li key={alert.id} className={`alert-row severity-${alert.severity?.toLowerCase()} ${alert.status === "NEW" ? "is-new" : "is-read"}`}>
-            <span className="alert-dot" aria-hidden="true" />
+            <span className="alert-icon" aria-hidden="true"><SeverityIcon severity={alert.severity} /></span>
             <div className="alert-text">
               <p>{alert.message}</p>
               <small>
