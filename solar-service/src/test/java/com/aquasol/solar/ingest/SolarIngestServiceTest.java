@@ -23,7 +23,7 @@ class SolarIngestServiceTest {
 
     @Test
     void persistsPowerAndIntervalEnergyAndMakesRepeatedEventIdempotent() {
-        var event = new SolarSimulatorEvent("solar-system-1", 2500.0, 625.0,
+        var event = new SolarSimulatorEvent("solar-system-1", 1L, 2500.0, 625.0,
                 Instant.parse("2026-11-20T12:00:00Z"));
 
         ingestService.ingest(event);
@@ -44,14 +44,31 @@ class SolarIngestServiceTest {
     @Test
     void rejectsNegativeOrNonFiniteMeasurements() {
         assertThrows(InvalidSolarEventException.class, () -> ingestService.ingest(
-                new SolarSimulatorEvent("solar-system-1", -1.0, 0.0, Instant.now())));
+                new SolarSimulatorEvent("solar-system-1", 1L, -1.0, 0.0, Instant.now())));
         assertEquals(0, measurements.count());
+    }
+
+    @Test
+    void rejectsReadingsDatedInTheFuture() {
+        ingestService.setClock(java.time.Clock.fixed(Instant.parse("2026-12-02T08:00:00Z"), java.time.ZoneOffset.UTC));
+        try {
+            assertThrows(InvalidSolarEventException.class, () -> ingestService.ingest(
+                    new SolarSimulatorEvent("solar-system-1", 1L, 2500.0, 625.0, Instant.parse("2026-12-10T08:35:00Z"))));
+            assertEquals(0, measurements.count());
+
+            // One minute ahead stays accepted (small clock difference between containers)
+            ingestService.ingest(new SolarSimulatorEvent("solar-system-1", 1L, 2500.0, 625.0,
+                    Instant.parse("2026-12-02T08:01:00Z")));
+            assertEquals(2, measurements.count());
+        } finally {
+            ingestService.setClock(java.time.Clock.systemUTC());
+        }
     }
 
     @Test
     void consumesTheSimulatorRabbitPayloadAndPersistsItsReadings() {
         var listener = new SolarMeasurementListener(JsonMapper.builder().findAndAddModules().build(), ingestService);
-        byte[] payload = "{\"systemId\":\"solar-system-1\",\"powerWatts\":1800.0,\"availableEnergyWh\":450.0,\"timestamp\":\"2026-11-20T12:15:00Z\"}"
+        byte[] payload = "{\"systemId\":\"solar-system-1\",\"farmId\":1,\"powerWatts\":1800.0,\"availableEnergyWh\":450.0,\"timestamp\":\"2026-11-20T12:15:00Z\"}"
                 .getBytes(java.nio.charset.StandardCharsets.UTF_8);
 
         listener.onMessage(new Message(payload));

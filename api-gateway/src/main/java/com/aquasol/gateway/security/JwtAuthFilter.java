@@ -2,6 +2,8 @@ package com.aquasol.gateway.security;
 
 import java.io.IOException;
 import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
@@ -15,6 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /** Lit "Authorization: Bearer <token>", verifie le JWT et authentifie la requete (role -> ROLE_<role>). */
 public class JwtAuthFilter extends OncePerRequestFilter {
+
+    private static final Logger log = LoggerFactory.getLogger(JwtAuthFilter.class);
 
     private static final String PREFIX = "Bearer ";
 
@@ -37,6 +41,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JwtException | IllegalArgumentException e) {
                 // Token invalide ou expire : pas d'authentification -> la requete sera refusee (401)
+                log.warn("JWT rejected at gateway for {} {}: {}", request.getMethod(), request.getRequestURI(), e.getMessage());
                 SecurityContextHolder.clearContext();
             }
         }

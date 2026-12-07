@@ -13,7 +13,7 @@ WeatherAPI.com currently lists a free plan with 100,000 calls/month, current con
 - Coordinates outside latitude `[-90, 90]` or longitude `[-180, 180]` are rejected.
 - Provider temperatures are Celsius, wind is km/h, and precipitation is mm. Provider epochs are normalized to UTC `Instant` values.
 - Missing optional provider fields remain null. Invalid/incomplete provider responses and HTTP/network/timeouts become a controlled `WeatherProviderException`; no synthetic weather fallback is generated.
-- Successful responses are cached in process for 10 minutes (current) and 60 minutes (forecast) by exact coordinates. Expired entries trigger a provider request; stale-on-error is not enabled. Use a shared cache if multiple replicas must share freshness or quota.
+- Successful responses are cached in process for the configured TTL (10 minutes for current conditions and 60 minutes for forecasts by default), keyed by coordinates or normalized location. Expired entries trigger a provider request; stale-on-error is not enabled. Use a shared cache if multiple replicas must share freshness or quota.
 - The service allows at most 3,000 provider requests per UTC day per instance by default (configurable). This budgets up to 90,000 requests in 30 days for a single instance. With multiple replicas, configure a shared distributed limiter or reduce the per-instance limit so replicas together stay below the provider quota.
 - Provider key is sent server-to-server and is not included in the internal DTOs or logs.
 
@@ -30,9 +30,10 @@ The service listens on port 8084. Health check: `GET /actuator/health`. Add `WEA
 
 Both routes require an `AGRICULTEUR` bearer token and only return weather when Farm Service confirms the farm is visible to that user:
 
-- `GET /api/weather/current?farmId={id}` — current conditions, observation/retrieval timestamps, provider source, and available fields.
-- `GET /api/weather/forecast?farmId={id}&from={ISO-8601}&to={ISO-8601}` — hourly items filtered to the requested interval. `from` and `to` are optional; the provider's actual three-day availability bounds the returned range.
+- `GET /api/weather/current?farmId={id}` — current conditions, observation/retrieval timestamps, provider source, available fields, and a `cache` object.
+- `GET /api/weather/forecast?farmId={id}&from={ISO-8601}&to={ISO-8601}` — hourly items filtered to the requested interval, with the same `cache` metadata. `from` and `to` are optional; the provider's actual three-day availability bounds the returned range.
 - Swagger UI: `http://localhost:8084/swagger-ui.html`.
+- `cache.status` is `MISS` when fetched into an empty cache, `HIT` when served from a valid entry, and `REFRESHED_AFTER_EXPIRY` when an expired entry was refreshed from the provider. `cache.retrievedAt`, `cache.expiresAt`, and `cache.ttlSeconds` describe the cache entry. An upstream failure is returned as an error; expired weather is never represented as current data.
 
 Missing farm location returns 422, an inaccessible/unknown farm returns 404 from Farm Service, an unavailable dependency/provider returns 503, an invalid forecast range returns 400, and a local request-budget rejection returns 429. Weather is never fabricated when a provider call fails.
 

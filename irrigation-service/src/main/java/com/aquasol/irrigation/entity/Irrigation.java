@@ -35,6 +35,10 @@ public class Irrigation {
     @Column(name = "planned_duration_minutes")
     private Integer plannedDurationMinutes;
 
+    /** Remontee d'humidite de la parcelle pendant cet arrosage (points/h), envoyee au simulateur. Null = defaut. */
+    @Column(name = "soil_gain_percent_per_hour")
+    private Double soilGainPercentPerHour;
+
     protected Irrigation() {
         // Required by JPA
     }
@@ -81,6 +85,10 @@ public class Irrigation {
     }
 
     public Integer getPlannedDurationMinutes() { return plannedDurationMinutes; }
+
+    public Double getSoilGainPercentPerHour() { return soilGainPercentPerHour; }
+
+    public void setSoilGainPercentPerHour(Double soilGainPercentPerHour) { this.soilGainPercentPerHour = soilGainPercentPerHour; }
 
     public void stop() {
         this.status = IrrigationStatus.STOPPED;

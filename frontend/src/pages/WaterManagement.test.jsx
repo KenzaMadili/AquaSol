@@ -49,6 +49,10 @@ function historyOf(points, { totalInPeriod = points.length, sampled = false } = 
 function mockWaterApi({ level = LEVEL, availability = AVAILABILITY, history = historyOf(POINTS) } = {}) {
   const historyRequests = [];
   server.use(
+    http.get("/api/farms", () => HttpResponse.json([{ id: 1, name: "Test farm" }])),
+    http.get("/api/water/reservoirs", () => HttpResponse.json([])),
+    http.get("/api/water/pump/status", () => HttpResponse.json({ pumping: true, storedEnergyWh: 1234.4 })),
+    http.get("/api/water/irrigation-consumption", () => HttpResponse.json([])),
     http.get("/api/water/level", () => HttpResponse.json(level)),
     http.get("/api/water/availability", () => HttpResponse.json(availability)),
     http.get("/api/water/history", ({ request }) => {
@@ -116,13 +120,33 @@ describe("Water management — data", () => {
     expect(await screen.findByText("60%")).toBeInTheDocument();
     expect(calls).toBe(2);
   });
+
+  it("supports a seven-day analytics period using the latest sensor timestamp", async () => {
+    const requests = mockWaterApi();
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole("table");
+    await user.selectOptions(screen.getByLabelText("Period"), "Last 7 days");
+    await screen.findByRole("table");
+    expect(requests.at(-1).searchParams.get("from")).toBe("2026-11-05T08:45:00.000Z");
+    expect(requests.at(-1).searchParams.get("to")).toBeNull();
+  });
 });
+
+// Requêtes annexes de la page (fermes, pompe de remplissage), pour les tests qui ne passent pas par mockWaterApi.
+function sideRequests() {
+  return [
+    http.get("/api/farms", () => HttpResponse.json([])),
+    http.get("/api/water/pump/status", () => HttpResponse.json({ pumping: false, storedEnergyWh: 0 })),
+  ];
+}
 
 describe("Water management — empty states and errors", () => {
   it("shows the empty state when no measurement has been received", async () => {
     server.use(
       http.get("/api/water/level", () => HttpResponse.json({ message: "Aucune mesure" }, { status: 404 })),
       http.get("/api/water/availability", () => HttpResponse.json({ message: "Aucune mesure" }, { status: 404 })),
+      ...sideRequests(),
     );
     renderPage();
 
@@ -133,6 +157,7 @@ describe("Water management — empty states and errors", () => {
     server.use(
       http.get("/api/water/level", () => HttpResponse.json({ message: "Service unavailable" }, { status: 503 })),
       http.get("/api/water/availability", () => HttpResponse.json({ message: "Service unavailable" }, { status: 503 })),
+      ...sideRequests(),
     );
     renderPage();
 
@@ -152,4 +177,14 @@ describe("Water management — empty states and errors", () => {
 
     expect(await screen.findByText(/3 of 17,280 measurements shown/)).toBeInTheDocument();
   });;
+
+  it("shows the real state of the refill pump, even when it started by itself", async () => {
+    mockWaterApi();
+    renderPage();
+
+    expect(await screen.findByText("Running")).toBeInTheDocument();
+    expect(screen.getByText("Refill pump running")).toBeInTheDocument();
+    expect(screen.getByText("1,234 Wh solar stored")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Stop pump" })).toBeEnabled();
+  });
 });

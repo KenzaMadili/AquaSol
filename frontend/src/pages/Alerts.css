@@ -1,0 +1,187 @@
+/* =====================================================================
+   Alerts: hero with unread counts, segmented filters, one tinted row per
+   alert (icon + message + severity word + date), mark-as-read buttons.
+   ===================================================================== */
+
+.page-content.alerts-page {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+  max-width: 1040px;
+}
+.alerts-page .page-hero {
+  margin-bottom: 0;
+}
+.alerts-hero-chips .is-critical {
+  background: #ffffff;
+  color: var(--color-danger-ink);
+  font-weight: 650;
+}
+.alerts-hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.alerts-refresh {
+  min-height: 40px;
+}
+
+.alerts-filters {
+  justify-self: start;
+}
+
+.alerts-empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 40px 24px;
+  border: 1px dashed var(--color-border-strong);
+  border-radius: var(--radius-xl);
+  background: var(--color-surface-glass);
+  color: var(--color-muted);
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  text-align: center;
+}
+.alerts-empty::before {
+  content: "";
+  width: 48px;
+  height: 48px;
+  border-radius: 16px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%230a5c3b' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") no-repeat center,
+    var(--color-primary-soft);
+}
+
+/* ---------- List ---------- */
+.alerts-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.alerts-list:empty {
+  display: none;
+}
+.alert-row {
+  --sev: var(--color-info);
+  --sev-ink: var(--color-info-ink);
+  --sev-soft: var(--color-info-soft);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  animation: ui-rise 500ms var(--ease-out) backwards;
+  transition: background-color var(--duration-base) ease, opacity var(--duration-base) ease;
+}
+.alert-row:nth-child(2) { animation-delay: 40ms; }
+.alert-row:nth-child(3) { animation-delay: 80ms; }
+.alert-row:nth-child(n + 4) { animation-delay: 120ms; }
+.severity-critical,
+.severity-high {
+  --sev: var(--color-danger);
+  --sev-ink: var(--color-danger-ink);
+  --sev-soft: var(--color-danger-soft);
+}
+.severity-medium,
+.severity-warning {
+  --sev: var(--color-warning);
+  --sev-ink: var(--color-warning-ink);
+  --sev-soft: var(--color-warning-soft);
+}
+.alert-row.is-new {
+  border-color: color-mix(in srgb, var(--sev) 28%, transparent);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--sev-soft) 70%, var(--color-surface)), var(--color-surface) 55%);
+}
+.alert-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 14px;
+  background: var(--sev-soft);
+  color: var(--sev-ink);
+}
+.alert-text {
+  min-width: 0;
+}
+.alert-text p {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 0.95rem;
+}
+.alert-text small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 3px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+.alert-severity {
+  color: var(--sev-ink);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+.alert-row.is-new .alert-text p {
+  font-weight: 600;
+}
+.alert-row.is-read {
+  background: var(--color-surface-2);
+  box-shadow: none;
+}
+.alert-row.is-read .alert-icon {
+  background: var(--color-neutral-soft);
+  color: var(--color-muted);
+}
+.alert-row.is-read .alert-text p {
+  color: var(--color-muted);
+}
+.alert-row.is-read .alert-severity {
+  color: var(--color-muted);
+}
+.alert-read {
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: var(--color-surface);
+  color: var(--color-primary-ink);
+  transition:
+    background-color var(--duration-fast) ease,
+    border-color var(--duration-fast) ease,
+    transform var(--duration-press) var(--ease-out);
+}
+.alert-read:hover:not(:disabled) {
+  border-color: var(--color-success-border);
+  background: var(--color-primary-soft);
+}
+.alert-read:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.alert-read:disabled {
+  opacity: 0.5;
+}
+
+@media (max-width: 600px) {
+  .alert-row {
+    gap: 12px;
+    padding: 12px;
+  }
+}
+
+/* Dark theme: the same icons drawn in a light tint */
+:root[data-theme="dark"] .alerts-empty::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%238fdfb4' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+}

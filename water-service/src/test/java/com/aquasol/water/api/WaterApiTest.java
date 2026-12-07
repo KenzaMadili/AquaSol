@@ -76,15 +76,16 @@ class WaterApiTest {
                 .andExpect(jsonPath("$.capacityLiters").value(1000.0))
                 .andExpect(jsonPath("$.levelLiters").value(550.0))
                 .andExpect(jsonPath("$.levelPercent").value(55.0))
-                .andExpect(jsonPath("$.criticalLevelPercent").value(20.0))
+                .andExpect(jsonPath("$.criticalLevelPercent").value(30.0)) // seuil par defaut depuis le sprint 4
                 .andExpect(jsonPath("$.belowCriticalLevel").value(false));
     }
 
     @Test
-    void adminCanReadButOnlyRead() throws Exception {
+    void adminHasNoAccessToFarmWaterData() throws Exception {
         seed();
         String admin = "Bearer " + TestTokens.token(9, "ADMIN");
-        mockMvc.perform(get("/api/water/level").header("Authorization", admin)).andExpect(status().isOk());
+        // Moindre privilege : l'administrateur gere les comptes, pas les donnees agricoles.
+        mockMvc.perform(get("/api/water/level").header("Authorization", admin)).andExpect(status().isForbidden());
         mockMvc.perform(post("/api/water/level").header("Authorization", admin)).andExpect(status().isForbidden());
     }
 

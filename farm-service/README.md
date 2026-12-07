@@ -13,7 +13,7 @@ docker compose up --build
 - API : http://localhost:8082/api/farms
 - Swagger UI : http://localhost:8082/swagger-ui.html (bouton **Authorize** -> coller le token)
 - Sante : http://localhost:8082/actuator/health
-- PostgreSQL (hote) : localhost:5433
+- PostgreSQL (hote) : localhost:5434 (mappé vers le port 5432 dans le conteneur)
 
 Tests (aucun secret ni base necessaires, H2 en memoire) :
 

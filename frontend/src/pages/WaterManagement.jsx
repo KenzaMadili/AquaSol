@@ -1,9 +1,12 @@
 import { useEffect, useState } from "react";
-import { getWaterAvailability, getWaterHistory, getWaterLevel } from "../services/waterApi";
+import { associateReservoir, configureReservoir, getIrrigationWaterConsumption, getReservoirs, getWaterAvailability, getWaterHistory, getWaterLevel, getWaterPumpStatus, startWaterPump, stopWaterPump } from "../services/waterApi";
+import { getFarms } from "../services/farmApi";
 import WaterLevelCard from "../components/WaterLevelCard";
 import WaterAvailabilityCard from "../components/WaterAvailabilityCard";
 import WaterConsumptionChart from "../components/WaterConsumptionChart";
+import { formatDateTime } from "../utils/format";
 import WaterHistory from "../components/WaterHistory";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./WaterManagement.css";
 
 const MINUTE = 60 * 1000;
@@ -12,6 +15,8 @@ const PERIODS = [
   { label: "Last hour", value: 60 * MINUTE },
   { label: "Last 6 hours", value: 6 * 60 * MINUTE },
   { label: "Last 24 hours", value: 24 * 60 * MINUTE },
+  { label: "Last 7 days", value: 7 * 24 * 60 * MINUTE },
+  { label: "Last 30 days", value: 30 * 24 * 60 * MINUTE },
 ];
 // Maximum accepted by the Water Service
 const HISTORY_LIMIT = 1000;
@@ -24,6 +29,84 @@ function WaterManagement() {
   const [current, setCurrent] = useState(EMPTY_CURRENT);
   const [period, setPeriod] = useState(PERIODS[1].value);
   const [historyResult, setHistoryResult] = useState(EMPTY_HISTORY);
+  const [farms, setFarms] = useState([]);
+  const [selectedFarmId, setSelectedFarmId] = useState("");
+  const [reservoir, setReservoir] = useState(null);
+  const [reserveError, setReserveError] = useState("");
+  const [savingReservoir, setSavingReservoir] = useState(false);
+  const [pumpBusy, setPumpBusy] = useState(false);
+  const [pumpMessage, setPumpMessage] = useState("");
+  const [pumpRunning, setPumpRunning] = useState(false);
+  const [storedEnergyWh, setStoredEnergyWh] = useState(null);
+  const [irrigationConsumption, setIrrigationConsumption] = useState([]);
+  const { level, availability, error, noData, loadedAt } = current;
+  const loading = current.key !== refreshKey;
+  const hasData = level && availability;
+
+  useEffect(() => { getFarms().then((items) => { setFarms(items); if (items.length) setSelectedFarmId(String(items[0].id)); }).catch(() => {}); }, []);
+  useEffect(() => {
+    if (!selectedFarmId) return;
+    getReservoirs(selectedFarmId).then((items) => setReservoir(items.find((item) => item.tankId === level?.tankId) ?? items[0] ?? null)).catch(() => setReservoir(null));
+  }, [selectedFarmId, level?.tankId, refreshKey]);
+  useEffect(() => {
+    if (!selectedFarmId) return;
+    getIrrigationWaterConsumption(selectedFarmId).then(setIrrigationConsumption).catch(() => setIrrigationConsumption([]));
+  }, [selectedFarmId, refreshKey]);
+
+  async function saveReservoir(event) {
+    event.preventDefault();
+    if (!level?.tankId || !selectedFarmId) return;
+    const form = new FormData(event.currentTarget);
+    setSavingReservoir(true); setReserveError("");
+    try {
+      if (!reservoir?.farmId) await associateReservoir(level.tankId, Number(selectedFarmId));
+      const updated = await configureReservoir(level.tankId, form.get("capacity"), form.get("reserve"));
+      setReservoir(updated);
+      setRefreshKey((key) => key + 1);
+    } catch (error) { setReserveError(error.message); }
+    finally { setSavingReservoir(false); }
+  }
+
+  async function controlPump(action) {
+    setPumpBusy(true); setPumpMessage("");
+    try {
+      await (action === "start" ? startWaterPump() : stopWaterPump());
+      setPumpRunning(action === "start");
+      setPumpMessage(action === "start" ? "Pump started using stored solar energy." : "Pump stopped.");
+      setRefreshKey((key) => key + 1);
+    } catch (err) { setPumpMessage(err.message || "Unable to control the pump."); }
+    finally { setPumpBusy(false); }
+  }
+
+  useEffect(() => {
+    if (!pumpRunning) return undefined;
+    const timer = window.setInterval(async () => {
+      try {
+        const status = await getWaterPumpStatus();
+        if (!status?.pumping) {
+          setPumpRunning(false);
+          setPumpMessage("The pump stopped automatically: the reservoir is full or solar energy is depleted.");
+        }
+        setRefreshKey((key) => key + 1);
+      } catch (err) { setPumpMessage(err.message || "Unable to read pump status."); }
+    }, 5000);
+    return () => window.clearInterval(timer);
+  }, [pumpRunning]);
+
+  // État réel de la pompe (elle peut avoir démarré seule sous 30 %) et énergie solaire stockée.
+  useEffect(() => {
+    let ignore = false;
+    getWaterPumpStatus()
+      .then((status) => {
+        if (ignore || !status) return;
+        setPumpRunning(Boolean(status.pumping));
+        setStoredEnergyWh(Number.isFinite(Number(status.storedEnergyWh)) ? Number(status.storedEnergyWh) : null);
+      })
+      .catch(() => {});
+    return () => {
+      ignore = true;
+    };
+  }, [refreshKey]);
 
   // Current level and availability, reloaded by the Refresh button.
   // State is only updated when the response arrives: "loading" is derived below.
@@ -55,10 +138,6 @@ function WaterManagement() {
     };
   }, [refreshKey]);
 
-  const { level, availability, error, noData, loadedAt } = current;
-  const loading = current.key !== refreshKey;
-  const hasData = level && availability;
-
   // History: the period is counted back from the latest measurement (simulation time),
   // like the backend does, not from the computer clock
   const lastTimestamp = level?.timestamp;
@@ -89,26 +168,27 @@ function WaterManagement() {
   const points = history?.points ?? [];
 
   return (
-    <main className="page-content">
-      <div className="page-title-row">
+    <main className="page-content water-page">
+      <section className="page-hero water-hero" aria-label="Water overview">
         <div>
-          <p className="page-eyebrow">WATER</p>
           <h1>Water management</h1>
+          <p className="water-hero-chips">
+            <span className={pumpRunning ? "is-on" : ""}>{pumpRunning ? "Refill pump running" : "Refill pump idle"}</span>
+            {storedEnergyWh !== null && <span>{Math.round(storedEnergyWh).toLocaleString("en-GB")} Wh solar stored</span>}
+          </p>
         </div>
         <button
           type="button"
-          className="secondary-button"
+          className="page-hero-button"
           onClick={() => setRefreshKey((key) => key + 1)}
           disabled={loading}
         >
           {loading ? "Refreshing..." : "Refresh"}
         </button>
-      </div>
+      </section>
 
       {loading && !hasData && !error && !noData && (
-        <p className="page-status" role="status">
-          Loading water data...
-        </p>
+        <SkeletonCards label="Loading water data..." role="status" count={2} />
       )}
 
       {error && (
@@ -131,10 +211,41 @@ function WaterManagement() {
             <WaterAvailabilityCard availability={availability} />
           </div>
 
+          <section className="water-card" aria-labelledby="pump-title">
+            <div className="water-card-header">
+              <div>
+                <h2 id="pump-title">Reservoir pump</h2>
+                <p className="field-hint">Auto below 30 %</p>
+              </div>
+              <span className={`pump-state ${pumpRunning ? "is-on" : ""}`}>{pumpRunning ? "Running" : "Idle"}</span>
+            </div>
+            <div className="pump-actions">
+              <button type="button" className="primary-button" disabled={pumpBusy || pumpRunning || Number(level.levelPercent) >= 100} onClick={() => controlPump("start")}>{pumpBusy ? "Working..." : "Start refill"}</button>
+              <button type="button" className="secondary-button" disabled={pumpBusy || !pumpRunning} onClick={() => controlPump("stop")}>Stop pump</button>
+            </div>
+            {pumpMessage && <p role="status">{pumpMessage}</p>}
+          </section>
+
+          <section className="water-card reservoir-settings" aria-labelledby="reservoir-title">
+            <div className="water-card-header"><div><h2 id="reservoir-title">Farm reservoir & safety reserve</h2></div></div>
+            {farms.length > 0 && <form key={`${selectedFarmId}-${reservoir?.tankId ?? "none"}-${reservoir?.updatedAt ?? ""}`} onSubmit={saveReservoir} className="reservoir-form ui-fields">
+              <label>Farm<select aria-label="Reservoir farm" value={selectedFarmId} onChange={(event) => setSelectedFarmId(event.target.value)}>{farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}</select></label>
+              <label>Capacity (L)<input name="capacity" type="number" min="0.01" step="0.1" required defaultValue={reservoir?.capacityLiters ?? level.capacityLiters}/></label>
+              <label>Protected safety reserve (L)<input name="reserve" type="number" min="0" step="0.1" required defaultValue={reservoir?.safetyReserveLiters ?? availability.safetyReserveLiters ?? Math.max(0, level.levelLiters - availability.availableLiters)}/></label>
+              <button type="submit" className="primary-button" disabled={savingReservoir}>{savingReservoir ? "Saving..." : reservoir?.farmId ? "Save configuration" : "Associate & configure"}</button>
+            </form>}
+            {reserveError && <p className="page-error" role="alert">{reserveError}</p>}
+          </section>
+
+          <section className="water-card" aria-labelledby="irrigation-water-title">
+            <div className="water-card-header"><div><h2 id="irrigation-water-title">Irrigation water usage</h2></div></div>
+            {irrigationConsumption.length === 0 ? <p className="water-time">No irrigation yet.</p> : <div className="table-scroll water-history ui-table-wrap"><table className="ui-table"><thead><tr><th>Operation</th><th>Started</th><th>Stopped</th><th>Measured water</th><th>Status</th></tr></thead><tbody>{irrigationConsumption.map((item) => <tr key={item.irrigationId}><td>#{item.irrigationId}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.stoppedAt)}</td><td>{item.consumedLiters == null ? "No sensor data" : `${Number(item.consumedLiters).toFixed(1)} L`}</td><td>{item.syncStatus}</td></tr>)}</tbody></table></div>}
+          </section>
+
           <section className="water-card" aria-labelledby="water-history-title">
             <div className="water-card-header">
               <h2 id="water-history-title">History</h2>
-              <div className="period-filter">
+              <div className="period-filter ui-fields">
                 <label htmlFor="water-period">Period</label>
                 <select
                   id="water-period"
@@ -150,7 +261,7 @@ function WaterManagement() {
               </div>
             </div>
 
-            {historyLoading && !history && <p className="page-status">Loading history...</p>}
+            {historyLoading && !history && <SkeletonCards label="Loading history..." variant="rows" count={3} />}
 
             {historyError && (
               <div className="page-error history-message" role="alert">

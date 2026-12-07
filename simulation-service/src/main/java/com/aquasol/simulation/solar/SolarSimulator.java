@@ -17,12 +17,16 @@ public class SolarSimulator {
     private static final double DAYLIGHT_END_HOUR = 18.0;
 
     private final SolarProperties properties;
+    private final Clock clock;
     private final Random random;
     private final AtomicReference<SolarReading> latest = new AtomicReference<>();
     private Instant simulatedTime;
+    private double storedEnergyWh;
+    private double consumedSinceReadingWh;
 
     public SolarSimulator(SolarProperties properties, Clock clock, Random random) {
         this.properties = properties;
+        this.clock = clock;
         this.random = random;
         this.simulatedTime = clock.instant();
         this.latest.set(readingAt(simulatedTime));
@@ -30,8 +34,16 @@ public class SolarSimulator {
 
     /** Advances simulated time by one configured interval and returns the new reading. */
     public synchronized SolarReading tick() {
-        simulatedTime = simulatedTime.plus(Duration.ofMinutes(properties.stepMinutes()));
+        // Real-time mode (default): timestamps stay on wall time, so solar, weather and irrigation
+        // share one timeline. Accelerated mode (demo): simulated time jumps by stepMinutes.
+        simulatedTime = properties.accelerated()
+                ? simulatedTime.plus(Duration.ofMinutes(properties.stepMinutes()))
+                : clock.instant();
         SolarReading reading = readingAt(simulatedTime);
+        storedEnergyWh = Math.min(20_000.0, storedEnergyWh + reading.availableEnergyWh());
+        reading = new SolarReading(reading.systemId(), reading.farmId(), reading.powerWatts(),
+                reading.availableEnergyWh(), round1(consumedSinceReadingWh), round1(storedEnergyWh), reading.timestamp());
+        consumedSinceReadingWh = 0;
         latest.set(reading);
         return reading;
     }
@@ -39,6 +51,15 @@ public class SolarSimulator {
     public SolarReading current() {
         return latest.get();
     }
+
+    public synchronized boolean consumeEnergy(double energyWh) {
+        if (!Double.isFinite(energyWh) || energyWh <= 0 || storedEnergyWh < energyWh) return false;
+        storedEnergyWh -= energyWh;
+        consumedSinceReadingWh += energyWh;
+        return true;
+    }
+
+    public synchronized double storedEnergyWh() { return storedEnergyWh; }
 
     private SolarReading readingAt(Instant time) {
         double hour = time.atZone(ZoneOffset.UTC).getHour()
@@ -56,7 +77,7 @@ public class SolarSimulator {
 
         power = round1(Math.min(properties.peakPowerWatts(), Math.max(0.0, power)));
         double energy = round1(power * properties.stepMinutes() / 60.0);
-        return new SolarReading(properties.systemId(), power, energy, time);
+        return new SolarReading(properties.systemId(), properties.farmId(), power, energy, 0.0, storedEnergyWh, time);
     }
 
     private static double round1(double value) {

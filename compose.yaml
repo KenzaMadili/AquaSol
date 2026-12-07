@@ -1,0 +1,356 @@
+name: aquasol
+
+services:
+  user-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: userdb
+      POSTGRES_USER: user_service
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5433:5432"
+    volumes:
+      - user-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U user_service -d userdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  farm-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: farmdb
+      POSTGRES_USER: farm
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5434:5432"
+    volumes:
+      - farm-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U farm -d farmdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  irrigation-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: irrigationdb
+      POSTGRES_USER: irrigation
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5435:5432"
+    volumes:
+      - irrigation-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U irrigation -d irrigationdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  solar-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: solardb
+      POSTGRES_USER: solar
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5436:5432"
+    volumes:
+      - solar-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U solar -d solardb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  notification-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: notificationdb
+      POSTGRES_USER: notification
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5437:5432"
+    volumes:
+      - notification-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U notification -d notificationdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  water-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: waterdb
+      POSTGRES_USER: water
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+    ports:
+      - "5438:5432"
+    volumes:
+      - water-db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U water -d waterdb"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  user-service:
+    build: ./user-service
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://user-db:5432/userdb
+      SPRING_DATASOURCE_USERNAME: user_service
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-43200000}
+      AQUASOL_ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    depends_on:
+      user-db:
+        condition: service_healthy
+
+  farm-service:
+    build: ./farm-service
+    ports:
+      - "8082:8082"
+    environment:
+      DB_HOST: farm-db
+      DB_PORT: "5432"
+      DB_NAME: farmdb
+      DB_USER: farm
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      FARM_ALERT_HARVEST_APPROACHING_DAYS: ${FARM_ALERT_HARVEST_APPROACHING_DAYS:-7}
+      FARM_ALERT_MIN_AVAILABLE_AREA_HECTARES: ${FARM_ALERT_MIN_AVAILABLE_AREA_HECTARES:-1}
+      FARM_ALERT_SCAN_INTERVAL_MS: ${FARM_ALERT_SCAN_INTERVAL_MS:-1800000}
+    depends_on:
+      farm-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  water-service:
+    build: ./water-service
+    ports:
+      - "8083:8083"
+    environment:
+      DB_HOST: water-db
+      DB_PORT: "5432"
+      DB_NAME: waterdb
+      DB_USER: water
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      FARM_SERVICE_URL: http://farm-service:8082
+      SIMULATION_SERVICE_URL: http://simulation-service:8087
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      WATER_ALERT_LOW_LEVEL_PERCENT: ${WATER_ALERT_LOW_LEVEL_PERCENT:-40}
+      WATER_ALERT_CRITICAL_LEVEL_PERCENT: ${WATER_ALERT_CRITICAL_LEVEL_PERCENT:-30}
+      WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:-900}
+      WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE: ${WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE:-10}
+      WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER: ${WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER:-1.5}
+      WATER_ALERT_SENSOR_STALE_AFTER: ${WATER_ALERT_SENSOR_STALE_AFTER:-PT15M}
+      WATER_ALERT_SENSOR_SCAN_INTERVAL_MS: ${WATER_ALERT_SENSOR_SCAN_INTERVAL_MS:-300000}
+    depends_on:
+      water-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  solar-service:
+    build: ./solar-service
+    ports:
+      - "8085:8085"
+    environment:
+      DB_HOST: solar-db
+      DB_PORT: "5432"
+      DB_NAME: solardb
+      DB_USER: solar
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      FARM_SERVICE_URL: http://farm-service:8082
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      SOLAR_ALERT_FIRST_MEASUREMENT_GRACE: ${SOLAR_ALERT_FIRST_MEASUREMENT_GRACE:-PT15M}
+      SOLAR_ALERT_LOW_PRODUCTION_WATTS: ${SOLAR_ALERT_LOW_PRODUCTION_WATTS:-500}
+      SOLAR_ALERT_DAYLIGHT_START_HOUR: ${SOLAR_ALERT_DAYLIGHT_START_HOUR:-7}
+      SOLAR_ALERT_DAYLIGHT_END_HOUR: ${SOLAR_ALERT_DAYLIGHT_END_HOUR:-18}
+      SOLAR_ALERT_TIME_ZONE: ${SOLAR_ALERT_TIME_ZONE:-Africa/Casablanca}
+      SOLAR_ALERT_SCAN_INTERVAL_MS: ${SOLAR_ALERT_SCAN_INTERVAL_MS:-300000}
+    depends_on:
+      solar-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  weather-service:
+    build: ./weather-service
+    ports:
+      - "8084:8084"
+    environment:
+      WEATHER_API_KEY: ${WEATHER_API_KEY:?Set WEATHER_API_KEY in the root .env file}
+      WEATHER_API_BASE_URL: ${WEATHER_API_BASE_URL:-https://api.weatherapi.com/v1}
+      WEATHER_CONNECT_TIMEOUT: ${WEATHER_CONNECT_TIMEOUT:-2s}
+      WEATHER_READ_TIMEOUT: ${WEATHER_READ_TIMEOUT:-5s}
+      WEATHER_CURRENT_CACHE_TTL: ${WEATHER_CURRENT_CACHE_TTL:-10m}
+      WEATHER_FORECAST_CACHE_TTL: ${WEATHER_FORECAST_CACHE_TTL:-60m}
+      WEATHER_FORECAST_DAYS: ${WEATHER_FORECAST_DAYS:-3}
+      WEATHER_MAX_CALLS_PER_DAY: ${WEATHER_MAX_CALLS_PER_DAY:-3000}
+      FARM_SERVICE_URL: http://farm-service:8082
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      WEATHER_ALERT_HEAT_CELSIUS: ${WEATHER_ALERT_HEAT_CELSIUS:-40}
+      WEATHER_ALERT_FROST_CELSIUS: ${WEATHER_ALERT_FROST_CELSIUS:-0}
+      WEATHER_ALERT_HEAVY_RAIN_MM: ${WEATHER_ALERT_HEAVY_RAIN_MM:-20}
+      WEATHER_ALERT_STRONG_WIND_KPH: ${WEATHER_ALERT_STRONG_WIND_KPH:-50}
+      WEATHER_ALERT_DROUGHT_DAILY_RAIN_MM: ${WEATHER_ALERT_DROUGHT_DAILY_RAIN_MM:-1}
+      WEATHER_ALERT_DROUGHT_DAYS: ${WEATHER_ALERT_DROUGHT_DAYS:-3}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  irrigation-service:
+    build: ./irrigation-service
+    ports:
+      - "8088:8088"
+    environment:
+      DB_HOST: irrigation-db
+      DB_PORT: "5432"
+      DB_NAME: irrigationdb
+      DB_USER: irrigation
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      TZ: UTC
+      FARM_SERVICE_URL: http://farm-service:8082
+      WEATHER_SERVICE_URL: http://weather-service:8084
+      SIMULATION_SERVICE_URL: http://simulation-service:8087
+      WATER_SERVICE_URL: http://water-service:8083
+      SOLAR_SERVICE_URL: http://solar-service:8085
+      AQUASOL_RECOMMENDATION_SOIL_MOISTURE_THRESHOLD_PERCENT: ${AQUASOL_RECOMMENDATION_SOIL_MOISTURE_THRESHOLD_PERCENT:-30}
+      AQUASOL_RECOMMENDATION_MILLIMETERS_PER_MOISTURE_DEFICIT_POINT: ${AQUASOL_RECOMMENDATION_MM_PER_DEFICIT_POINT:-1}
+      AQUASOL_RECOMMENDATION_PUMP_FLOW_LITERS_PER_MINUTE: ${AQUASOL_RECOMMENDATION_PUMP_FLOW_LITERS_PER_MINUTE:-10}
+      AQUASOL_RECOMMENDATION_RAIN_PROBABILITY_THRESHOLD_PERCENT: ${AQUASOL_RECOMMENDATION_RAIN_PROBABILITY_THRESHOLD_PERCENT:-60}
+      AQUASOL_RECOMMENDATION_RAIN_PRECIPITATION_THRESHOLD_MM: ${AQUASOL_RECOMMENDATION_RAIN_PRECIPITATION_THRESHOLD_MM:-2}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      IRRIGATION_ALERT_PUMP_FLOW_LITERS_PER_MINUTE: ${IRRIGATION_ALERT_PUMP_FLOW_LITERS_PER_MINUTE:-10}
+    depends_on:
+      irrigation-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  notification-service:
+    build: ./notification-service
+    ports:
+      - "8086:8086"
+    environment:
+      DB_HOST: notification-db
+      DB_PORT: "5432"
+      DB_NAME: notificationdb
+      DB_USER: notification
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the root .env file}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_PORT: "5672"
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      FARM_SERVICE_URL: http://farm-service:8082
+    depends_on:
+      notification-db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
+  simulation-service:
+    build: ./simulation-service
+    ports:
+      - "8087:8087"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-aquasol}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:?Set RABBITMQ_PASSWORD in the root .env file}
+      SOLAR_FARM_ID: ${SOLAR_FARM_ID:?Set SOLAR_FARM_ID in the root .env file}
+      SOLAR_TICK_INTERVAL_MS: ${SOLAR_TICK_INTERVAL_MS:-60000}
+      SOLAR_STEP_MINUTES: ${SOLAR_STEP_MINUTES:-1}
+      SOLAR_ACCELERATED: ${SOLAR_ACCELERATED:-false}
+      WATER_TICK_INTERVAL_MS: ${WATER_TICK_INTERVAL_MS:-60000}
+      WATER_STEP_MINUTES: ${WATER_STEP_MINUTES:-1}
+      WATER_ACCELERATED: ${WATER_ACCELERATED:-false}
+      SIMULATION_SOIL_SPEED: ${SOIL_SPEED:-1}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy
+
+  dashboard-service:
+    build: ./dashboard-service
+    ports:
+      - "8089:8089"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      FARM_SERVICE_URL: http://farm-service:8082
+      WATER_SERVICE_URL: http://water-service:8083
+      WEATHER_SERVICE_URL: http://weather-service:8084
+      SOLAR_SERVICE_URL: http://solar-service:8085
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+      IRRIGATION_SERVICE_URL: http://irrigation-service:8088
+      USER_SERVICE_URL: http://user-service:8081
+      SIMULATION_SERVICE_URL: http://simulation-service:8087
+      API_GATEWAY_URL: http://api-gateway:8080
+
+  api-gateway:
+    build: ./api-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in the root .env file}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      USER_SERVICE_URL: http://user-service:8081
+      FARM_SERVICE_URL: http://farm-service:8082
+      WATER_SERVICE_URL: http://water-service:8083
+      SOLAR_SERVICE_URL: http://solar-service:8085
+      WEATHER_SERVICE_URL: http://weather-service:8084
+      IRRIGATION_SERVICE_URL: http://irrigation-service:8088
+      DASHBOARD_SERVICE_URL: http://dashboard-service:8089
+      NOTIFICATION_SERVICE_URL: http://notification-service:8086
+
+volumes:
+  user-db-data:
+  farm-db-data:
+  irrigation-db-data:
+  solar-db-data:
+  notification-db-data:
+  water-db-data:
+  rabbitmq-data:

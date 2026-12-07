@@ -34,3 +34,23 @@ export function isAuthenticated() {
     return false;
   }
 }
+
+/** Email of the connected user, read from the token (not verified here). */
+export function getEmail() {
+  const token = getToken();
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return payload.email ?? payload.sub ?? null;
+  } catch {
+    return null;
+  }
+}
+
+// Page d'accueil selon le rôle : le Dashboard pour l'agriculteur, l'administration pour l'admin.
+export function homePath() {
+  const role = getRole();
+  if (role === "AGRICULTEUR") return "/dashboard";
+  if (role === "ADMIN") return "/admin";
+  return "/profile";
+}

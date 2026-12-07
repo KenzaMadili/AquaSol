@@ -22,10 +22,21 @@ jwt:
   secret: ${JWT_SECRET}
 
 solar:
+  stale-after: ${SOLAR_STALE_AFTER:PT5M}
+  alerts:
+    first-measurement-grace: ${SOLAR_ALERT_FIRST_MEASUREMENT_GRACE:PT15M}
+    low-production-watts: ${SOLAR_ALERT_LOW_PRODUCTION_WATTS:500}
+    daylight-start-hour: ${SOLAR_ALERT_DAYLIGHT_START_HOUR:7}
+    daylight-end-hour: ${SOLAR_ALERT_DAYLIGHT_END_HOUR:18}
+    time-zone: ${SOLAR_ALERT_TIME_ZONE:Africa/Casablanca}
+    scan-interval-ms: ${SOLAR_ALERT_SCAN_INTERVAL_MS:300000}
   exchange: simulation.exchange
   routing-key: simulation.solar
   queue: solar.measurements
-  default-farm-id: ${SOLAR_FARM_ID:}
+
+farm:
+  service:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
 
 management:
   endpoints:

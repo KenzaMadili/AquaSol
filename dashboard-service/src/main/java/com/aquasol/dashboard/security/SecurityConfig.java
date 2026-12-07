@@ -30,6 +30,7 @@ public class SecurityConfig {
                         // Le tableau de bord est celui de l agriculteur (l admin n a pas d exploitation : le Farm Service
                         // lui refuse /api/farms). Lecture seule : aucune ecriture par cette API.
                         .requestMatchers(HttpMethod.GET, "/api/dashboard", "/api/dashboard/**").hasRole("AGRICULTEUR")
+                        .requestMatchers(HttpMethod.GET, "/api/admin/services/health").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 // Pas de token ou token invalide -> 401 (et non 403)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

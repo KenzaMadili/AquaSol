@@ -35,6 +35,11 @@ public class IrrigationScheduleService {
         this.clock = clock;
     }
 
+    private SoilEffect soilEffect;
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    public void setSoilEffect(SoilEffect soilEffect) { this.soilEffect = soilEffect; }
+
     @Transactional
     public IrrigationSchedule createSchedule(
             ScheduleIrrigationRequestDTO request,
@@ -109,6 +114,11 @@ public class IrrigationScheduleService {
                 request.scheduledAt(),
                 request.durationMinutes()
         );
+        // Calculee maintenant, car l'arrosage programme demarrera sans le jeton de l'utilisateur
+        if (soilEffect != null) {
+            schedule.setSoilGainPercentPerHour(
+                    soilEffect.forParcel(request.farmId(), request.parcelId(), authorizationHeader));
+        }
 
         return scheduleRepository.save(schedule);
     }

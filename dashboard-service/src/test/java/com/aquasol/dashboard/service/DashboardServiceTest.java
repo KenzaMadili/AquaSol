@@ -3,12 +3,12 @@ package com.aquasol.dashboard.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.concurrent.ExecutorService;
@@ -21,9 +21,13 @@ import com.aquasol.dashboard.client.AlertPageDTO;
 import com.aquasol.dashboard.client.AlertsClient;
 import com.aquasol.dashboard.client.FarmClient;
 import com.aquasol.dashboard.client.FarmDTO;
+import com.aquasol.dashboard.client.IrrigationClient;
+import com.aquasol.dashboard.client.IrrigationHistoryPageDTO;
+import com.aquasol.dashboard.client.IrrigationOperationDTO;
 import com.aquasol.dashboard.client.ParcelDTO;
 import com.aquasol.dashboard.client.ServiceCallException;
 import com.aquasol.dashboard.client.SolarClient;
+import com.aquasol.dashboard.client.SolarInstallationDTO;
 import com.aquasol.dashboard.client.SolarProductionDTO;
 import com.aquasol.dashboard.client.WaterAvailabilityDTO;
 import com.aquasol.dashboard.client.WaterClient;
@@ -57,6 +61,8 @@ class DashboardServiceTest {
     private WeatherClient weatherClient;
     @Mock
     private AlertsClient alertsClient;
+    @Mock
+    private IrrigationClient irrigationClient;
 
     private ExecutorService executor;
 
@@ -72,8 +78,8 @@ class DashboardServiceTest {
 
     private DashboardService service(String solarInstallationId, int sectionTimeoutMs) {
         DashboardSettings settings = new DashboardSettings(sectionTimeoutMs, 15, 15, 120, solarInstallationId, 5);
-        return new DashboardService(farmClient, waterClient, solarClient, weatherClient, alertsClient, executor,
-                Clock.fixed(NOW, ZoneOffset.UTC), settings);
+        return new DashboardService(farmClient, waterClient, solarClient, weatherClient, alertsClient,
+                irrigationClient, executor, Clock.fixed(NOW, ZoneOffset.UTC), settings);
     }
 
     private DashboardService service() {
@@ -106,18 +112,55 @@ class DashboardServiceTest {
         return new AlertPageDTO(List.of(items), items.length);
     }
 
+    private static IrrigationHistoryPageDTO irrigationHistory(long total, IrrigationOperationDTO... operations) {
+        return new IrrigationHistoryPageDTO(5L, null, List.of(operations), total, 0,
+                operations.length == 0 ? 1 : operations.length, total == 0 ? 0 : 1);
+    }
+
     private void stubAllHealthy() {
         when(farmClient.farms(AUTH)).thenReturn(List.of(farm(5)));
         when(farmClient.parcels(AUTH, 5)).thenReturn(List.of(new ParcelDTO(1L, "Parcelle 1", new BigDecimal("3.2"))));
-        when(waterClient.level(AUTH)).thenReturn(level(RECENT));
-        when(waterClient.availability(AUTH)).thenReturn(availability(RECENT));
+        org.mockito.Mockito.lenient().when(waterClient.level(AUTH)).thenReturn(level(RECENT));
+        org.mockito.Mockito.lenient().when(waterClient.availability(AUTH)).thenReturn(availability(RECENT));
+        when(solarClient.installations(AUTH)).thenReturn(List.of(new SolarInstallationDTO("solar-system-1", 5L, RECENT)));
         when(solarClient.production(AUTH, "solar-system-1")).thenReturn(production(RECENT));
         when(weatherClient.current(AUTH, 5)).thenReturn(weather(RECENT));
-        when(alertsClient.recent(AUTH, 5)).thenReturn(alerts(
+        when(alertsClient.recent(AUTH, 5L, 5)).thenReturn(alerts(
                 new AlertItemDTO(12L, "WATER_LEVEL_CRITICAL", "CRITICAL", "Niveau critique", RECENT, "NEW")));
+        when(irrigationClient.recent(AUTH, 5, 0, 5)).thenReturn(irrigationHistory(2,
+                new IrrigationOperationDTO(31L, null, 1L, 2L, "EXECUTED", "COMPLETED",
+                        null, LocalDateTime.of(2026, 11, 21, 9, 30), LocalDateTime.of(2026, 11, 21, 9, 50),
+                        20, null, 120.0)));
+        when(irrigationClient.history(AUTH, 5, "RUNNING", 0, 1)).thenReturn(irrigationHistory(1));
+        when(irrigationClient.history(AUTH, 5, "SCHEDULED", 0, 1)).thenReturn(irrigationHistory(2));
     }
 
     // ---------------------------------------------------------------- agregation
+
+    @Test
+    void waterIsCompleteWhenTheTankIsLinkedToTheFarm() {
+        stubAllHealthy();
+        when(waterClient.reservoirs(AUTH, 5)).thenReturn(List.of(
+                new com.aquasol.dashboard.client.WaterReservoirDTO("tank-1", 5L)));
+        when(waterClient.level(AUTH, "tank-1")).thenReturn(level(RECENT));
+        when(waterClient.availability(AUTH, "tank-1")).thenReturn(availability(RECENT));
+
+        DashboardResponseDTO r = service().build(AUTH, null);
+
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.waterSummary().reason()).isNull();
+        assertThat(r.waterSummary().data().availableLiters()).isEqualTo(380.0);
+    }
+
+    @Test
+    void waterStaysPartialWhileNoTankIsLinkedToTheFarm() {
+        stubAllHealthy(); // aucune cuve rattachee : le faux client renvoie une liste vide
+
+        DashboardResponseDTO r = service().build(AUTH, null);
+
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.PARTIAL);
+        assertThat(r.waterSummary().reason()).isEqualTo("TANK_NOT_FARM_SCOPED");
+    }
 
     @Test
     void aggregatesEverySourceIntoOneResponse() {
@@ -132,7 +175,7 @@ class DashboardServiceTest {
         assertThat(r.farmSummary().parcels().data()).hasSize(1);
         assertThat(r.farmSummary().parcels().data().get(0).name()).isEqualTo("Parcelle 1");
 
-        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.PARTIAL);
         assertThat(r.waterSummary().asOf()).isEqualTo(RECENT);
         assertThat(r.waterSummary().data().levelPercent()).isEqualTo(42.5);
         assertThat(r.waterSummary().data().availableLiters()).isEqualTo(380.0);
@@ -151,7 +194,10 @@ class DashboardServiceTest {
         assertThat(r.recentAlerts().data()).hasSize(1);
         assertThat(r.recentAlerts().data().get(0).severity()).isEqualTo("CRITICAL");
 
-        assertThat(r.dataAvailability()).containsEntry("waterSummary", DataStatus.AVAILABLE)
+        assertThat(r.irrigationSummary().data().runningCount()).isEqualTo(1L);
+        assertThat(r.irrigationSummary().data().scheduledCount()).isEqualTo(2L);
+        assertThat(r.irrigationSummary().data().recentOperations()).hasSize(1);
+        assertThat(r.dataAvailability()).containsEntry("waterSummary", DataStatus.PARTIAL)
                 .containsEntry("solarSummary", DataStatus.AVAILABLE)
                 .containsEntry("weatherSummary", DataStatus.AVAILABLE)
                 .containsEntry("recentAlerts", DataStatus.AVAILABLE);
@@ -167,20 +213,21 @@ class DashboardServiceTest {
         verify(farmClient).parcels(AUTH, 5);
         verify(waterClient).level(AUTH);
         verify(waterClient).availability(AUTH);
+        verify(solarClient).installations(AUTH);
         verify(solarClient).production(AUTH, "solar-system-1");
         verify(weatherClient).current(AUTH, 5);
-        verify(alertsClient).recent(AUTH, 5);
+        verify(alertsClient).recent(AUTH, 5L, 5);
     }
 
     @Test
-    void irrigationIsReportedUnavailableBecauseItsServiceDoesNotExistYet() {
+    void irrigationCountsAndRecentOperationsAreAggregated() {
         stubAllHealthy();
 
         DashboardResponseDTO r = service().build(AUTH, null);
 
-        assertThat(r.irrigationSummary().status()).isEqualTo(DataStatus.UNAVAILABLE);
-        assertThat(r.irrigationSummary().reason()).isEqualTo("SERVICE_NOT_DEPLOYED");
-        assertThat(r.irrigationSummary().data()).isNull();
+        assertThat(r.irrigationSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.irrigationSummary().data().runningCount()).isEqualTo(1L);
+        assertThat(r.irrigationSummary().data().recentOperations()).hasSize(1);
     }
 
     // ---------------------------------------------------------------- pannes partielles
@@ -214,7 +261,7 @@ class DashboardServiceTest {
     @Test
     void aServiceThatRefusesAccessIsReportedAsRefused() {
         stubAllHealthy();
-        when(alertsClient.recent(AUTH, 5)).thenThrow(new ServiceCallException(403, "interdit"));
+        when(alertsClient.recent(AUTH, 5L, 5)).thenThrow(new ServiceCallException(403, "interdit"));
 
         DashboardResponseDTO r = service().build(AUTH, null);
 
@@ -258,7 +305,7 @@ class DashboardServiceTest {
 
         assertThat(r.weatherSummary().status()).isEqualTo(DataStatus.UNAVAILABLE);
         assertThat(r.weatherSummary().reason()).isEqualTo("TIMEOUT");
-        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.PARTIAL);
         assertThat(elapsedMs).isLessThan(1200);
     }
 
@@ -280,7 +327,7 @@ class DashboardServiceTest {
 
         DashboardResponseDTO r = service().build(AUTH, null);
 
-        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.AVAILABLE);
+        assertThat(r.waterSummary().status()).isEqualTo(DataStatus.PARTIAL);
         assertThat(r.waterSummary().data().levelPercent()).isEqualTo(42.5);
         assertThat(r.waterSummary().data().availableLiters()).isNull();
         assertThat(r.waterSummary().data().consumptionLitersPerHour()).isNull();
@@ -298,13 +345,14 @@ class DashboardServiceTest {
 
         assertThat(r.waterSummary().status()).isEqualTo(DataStatus.STALE);
         assertThat(r.waterSummary().asOf()).isEqualTo(old);
-        assertThat(r.waterSummary().reason()).isEqualTo("OLDER_THAN_15_MINUTES");
+        assertThat(r.waterSummary().reason()).isEqualTo("OLDER_THAN_15_MINUTES_AND_TANK_NOT_FARM_SCOPED");
         assertThat(r.waterSummary().data().levelPercent()).isEqualTo(42.5);
     }
 
     @Test
     void solarWithoutMeasurementIsNoData() {
         stubAllHealthy();
+        when(solarClient.installations(AUTH)).thenReturn(List.of(new SolarInstallationDTO("solar-system-1", 5L, RECENT)));
         when(solarClient.production(AUTH, "solar-system-1"))
                 .thenReturn(new SolarProductionDTO("solar-system-1", null, null, "W", "Wh", null));
 
@@ -315,25 +363,26 @@ class DashboardServiceTest {
     }
 
     @Test
-    void solarIsUnavailableWhenNoInstallationIsConfigured() {
+    void solarIsNoDataWhenTheFarmHasNoInstallation() {
         when(farmClient.farms(AUTH)).thenReturn(List.of(farm(5)));
         when(farmClient.parcels(AUTH, 5)).thenReturn(List.of());
         when(waterClient.level(AUTH)).thenReturn(level(RECENT));
         when(waterClient.availability(AUTH)).thenReturn(availability(RECENT));
         when(weatherClient.current(AUTH, 5)).thenReturn(weather(RECENT));
-        when(alertsClient.recent(AUTH, 5)).thenReturn(alerts());
+        when(alertsClient.recent(AUTH, 5L, 5)).thenReturn(alerts());
+        when(solarClient.installations(AUTH)).thenReturn(List.of());
 
         DashboardResponseDTO r = service("", 2000).build(AUTH, null);
 
-        assertThat(r.solarSummary().status()).isEqualTo(DataStatus.UNAVAILABLE);
-        assertThat(r.solarSummary().reason()).isEqualTo("NOT_CONFIGURED");
-        verifyNoInteractions(solarClient);
+        assertThat(r.solarSummary().status()).isEqualTo(DataStatus.NO_DATA);
+        assertThat(r.solarSummary().reason()).isEqualTo("NO_INSTALLATION_FOR_FARM");
+        verify(solarClient).installations(AUTH);
     }
 
     @Test
     void noAlertIsAValidStateNotMissingData() {
         stubAllHealthy();
-        when(alertsClient.recent(AUTH, 5)).thenReturn(alerts());
+        when(alertsClient.recent(AUTH, 5L, 5)).thenReturn(alerts());
 
         DashboardResponseDTO r = service().build(AUTH, null);
 
