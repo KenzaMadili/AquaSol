@@ -1,8 +1,15 @@
 import { Link } from "react-router";
+import { LiveDot } from "../ui/Badge";
+import { SkeletonBlock } from "../ui/Skeleton";
 import { ArrowIcon, SproutIcon } from "./icons";
+
+function clampPercent(value) {
+  return Math.max(0, Math.min(100, value));
+}
 
 // Humidité du sol par parcelle (irrigation-service). Elle ne fait pas partie du résumé du dashboard-service :
 // la page la charge à part, et un échec ici n'empêche pas les autres cartes de s'afficher.
+// Échelle : sous le seuil de la culture = trop sec (ocre), au-dessus = suffisant (vert) ; le rond = la mesure.
 function SoilSummaryCard({ soil }) {
   const parcels = soil.parcels ?? [];
   const dry = parcels.filter((parcel) => parcel.status === "DRY").length;
@@ -16,10 +23,10 @@ function SoilSummaryCard({ soil }) {
           <span className="dashboard-icon"><SproutIcon /></span>
           <h2>Soil moisture</h2>
         </div>
-        {label ? <span className="dashboard-status">{label}</span> : <span className="dashboard-live" role="img" aria-label="Up to date" title="Up to date" />}
+        {label ? <span className="dashboard-status">{label}</span> : <LiveDot />}
       </header>
       <div className="dashboard-card-body">
-        {!soil.loaded && !soil.error && <p className="dashboard-empty">Loading...</p>}
+        {!soil.loaded && !soil.error && <SkeletonBlock label="Loading..." lines={3} />}
         {soil.error && <p className="dashboard-empty">Soil moisture is unavailable right now.</p>}
         {soil.loaded && !soil.error && parcels.length === 0 && <p className="dashboard-empty">No parcel yet.</p>}
         {parcels.length > 0 && (
@@ -27,15 +34,27 @@ function SoilSummaryCard({ soil }) {
             {parcels.map((parcel) => {
               const value = parcel.moisturePercent;
               const known = value !== null && value !== undefined;
+              const threshold = parcel.thresholdPercent;
+              const hasThreshold = threshold !== null && threshold !== undefined;
               return (
                 <li key={parcel.parcelId} className={parcel.status === "DRY" ? "is-dry" : ""}>
                   <div className="dashboard-soil-row">
                     <span>{parcel.parcelName || `Parcel #${parcel.parcelId}`}{parcel.cropName && <small> · {parcel.cropName}</small>}</span>
                     <strong>{known ? `${value} %` : "—"}</strong>
                   </div>
-                  <div className="dashboard-soil-bar" aria-hidden="true">
-                    <span style={{ width: `${known ? Math.max(0, Math.min(100, value)) : 0}%` }} />
-                    {parcel.thresholdPercent != null && <i style={{ left: `${parcel.thresholdPercent}%` }} />}
+                  <div
+                    className={`dashboard-soil-scale ${hasThreshold ? "has-threshold" : ""}`}
+                    style={{ "--threshold": `${hasThreshold ? clampPercent(threshold) : 0}%` }}
+                    aria-hidden="true"
+                  >
+                    {hasThreshold && <i style={{ left: `${clampPercent(threshold)}%` }} />}
+                    {known && (
+                      <span className="dashboard-soil-clip">
+                        <span className="dashboard-soil-marker" style={{ transform: `translateX(${clampPercent(value)}%)` }}>
+                          <span />
+                        </span>
+                      </span>
+                    )}
                   </div>
                 </li>
               );

@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import AlertsCard from "../components/dashboard/AlertsCard";
-import { PinIcon, RefreshIcon } from "../components/dashboard/icons";
+import FarmScene from "../components/dashboard/FarmScene";
+import { DropIcon, PinIcon, RefreshIcon, SproutIcon, SunIcon } from "../components/dashboard/icons";
 import IrrigationSummaryCard from "../components/dashboard/IrrigationSummaryCard";
 import SolarSummaryCard from "../components/dashboard/SolarSummaryCard";
 import WaterSummaryCard from "../components/dashboard/WaterSummaryCard";
@@ -10,7 +11,11 @@ import SoilSummaryCard from "../components/dashboard/SoilSummaryCard";
 import { getDashboard } from "../services/dashboardApi";
 import { getFarms } from "../services/farmApi";
 import { getSoilMoisture } from "../services/soilApi";
+import AnimatedNumber from "../components/ui/AnimatedNumber";
+import ProgressBar from "../components/ui/ProgressBar";
+import { Skeleton, SkeletonBlock } from "../components/ui/Skeleton";
 import { formatTime } from "../utils/format";
+import { formatMeasure } from "../utils/measure";
 import { isUnreadCritical } from "../utils/dashboard";
 import "./Dashboard.css";
 
@@ -130,25 +135,92 @@ function Dashboard() {
   const noFarmConfirmed = result.noFarm && farms.loaded && !farms.failed && farms.list.length === 0;
   const notFoundUnexplained = result.noFarm && farms.loaded && !noFarmConfirmed;
 
+  // Valeurs déjà chargées, reprises par l'en-tête et le modèle 3D (aucune nouvelle requête).
+  const water = dashboard?.waterSummary?.data;
+  const solar = dashboard?.solarSummary?.data;
+  const tankLevel = Number(water?.levelPercent);
+  const solarPower = Number(solar?.currentPower);
+  const soilKnown = soilView.loaded && !soilView.error && soilView.parcels.length > 0;
+  const soilPending = !soilView.loaded && Boolean(dashboard?.farmSummary?.id);
+  const dryParcels = soilView.parcels.filter((parcel) => parcel.status === "DRY").length;
+  const showTank = Boolean(water) && Number.isFinite(tankLevel);
+  const showSolar = Boolean(solar) && Number.isFinite(solarPower);
+
   return (
     <main className="page-content dashboard-page">
       <section className="dashboard-hero" aria-label="Farm overview">
         <div className="dashboard-hero-text">
-          <h1>{dashboard?.farmSummary?.name ?? "My farm"}</h1>
-          {dashboard?.farmSummary && (
-            <p className="dashboard-hero-meta">
-              <span className="dashboard-hero-place"><PinIcon /> {dashboard.farmSummary.location || "—"}</span>
-              {dashboard.farmSummary.areaHectares != null && <span>{dashboard.farmSummary.areaHectares} ha</span>}
-              {Array.isArray(dashboard.farmSummary.parcels?.data) && (
-                <span>
-                  {dashboard.farmSummary.parcels.data.length} parcel{dashboard.farmSummary.parcels.data.length === 1 ? "" : "s"}
-                </span>
+          <div>
+            {dashboard?.generatedAt && (
+              <p className="dashboard-updated">
+                <span className="ui-live-dot ui-live-dot--lime" aria-hidden="true" />
+                Updated {formatTime(dashboard.generatedAt)}
+              </p>
+            )}
+            <h1>{dashboard?.farmSummary?.name ?? "My farm"}</h1>
+            {dashboard?.farmSummary && (
+              <p className="dashboard-hero-meta">
+                <span className="dashboard-hero-place"><PinIcon /> {dashboard.farmSummary.location || "—"}</span>
+                {dashboard.farmSummary.areaHectares != null && <span>{dashboard.farmSummary.areaHectares} ha</span>}
+                {Array.isArray(dashboard.farmSummary.parcels?.data) && (
+                  <span>
+                    {dashboard.farmSummary.parcels.data.length} parcel{dashboard.farmSummary.parcels.data.length === 1 ? "" : "s"}
+                  </span>
+                )}
+                <Link to={`/farms/${dashboard.farmSummary.id}`}>Manage parcels →</Link>
+              </p>
+            )}
+          </div>
+
+          {dashboard && (showTank || showSolar || soilKnown || soilPending) && (
+            <dl className="dashboard-kpis">
+              {showTank && (
+                <div className="dashboard-kpi">
+                  <dt><DropIcon /> Water tank</dt>
+                  <dd>
+                    <span className="dashboard-kpi-value"><AnimatedNumber value={tankLevel} format={(value) => formatMeasure(value)} /></span>
+                    <span className="dashboard-kpi-unit">%</span>
+                    <ProgressBar value={tankLevel} tone={water.belowCriticalLevel === true ? "danger" : "glass"} size="sm" className="dashboard-kpi-bar" />
+                  </dd>
+                </div>
               )}
-              <Link to={`/farms/${dashboard.farmSummary.id}`}>Manage parcels →</Link>
-            </p>
+              {showSolar && (
+                <div className="dashboard-kpi">
+                  <dt><SunIcon /> Solar now</dt>
+                  <dd>
+                    <span className="dashboard-kpi-value"><AnimatedNumber value={solarPower} format={(value) => formatMeasure(value)} /></span>
+                    <span className="dashboard-kpi-unit">{solar.powerUnit}</span>
+                    <span className="dashboard-kpi-note">{solarPower > 0 ? "Producing" : "No sun right now"}</span>
+                  </dd>
+                </div>
+              )}
+              {soilPending && (
+                <div className="dashboard-kpi" aria-busy="true">
+                  <dt><SproutIcon /> Soil</dt>
+                  <dd>
+                    <Skeleton width={84} height={30} radius={10} className="dashboard-kpi-skeleton" />
+                    <Skeleton width="70%" height={10} radius={6} className="dashboard-kpi-skeleton dashboard-kpi-note" />
+                  </dd>
+                </div>
+              )}
+              {soilKnown && (
+                <div className="dashboard-kpi">
+                  <dt><SproutIcon /> Soil</dt>
+                  <dd>
+                    <span className="dashboard-kpi-value">{dryParcels}</span>
+                    <span className="dashboard-kpi-unit">
+                      of {soilView.parcels.length} parcel{soilView.parcels.length > 1 ? "s" : ""}
+                    </span>
+                    <span className="dashboard-kpi-note">
+                      {dryParcels === 0 ? "All moist enough" : dryParcels === 1 ? "needs water" : "need water"}
+                    </span>
+                  </dd>
+                </div>
+              )}
+            </dl>
           )}
-          {dashboard?.generatedAt && <p className="dashboard-updated">Updated {formatTime(dashboard.generatedAt)}</p>}
         </div>
+
         <div className="dashboard-actions">
           {farms.list.length > 1 && (
             <label className="dashboard-farm">
@@ -164,27 +236,32 @@ function Dashboard() {
           )}
           <button
             type="button"
-            className="dashboard-button"
+            className={`dashboard-button ${loading ? "is-loading" : ""}`}
             onClick={() => setRefreshKey((key) => key + 1)}
             disabled={loading}
           >
             <RefreshIcon /> {loading ? "Refreshing..." : "Refresh"}
           </button>
         </div>
-        {dashboard && (
-          <ul className="dashboard-attention" aria-label="Needs your attention">
-            {attentionItems(dashboard, soilView).length === 0 ? (
-              <li className="chip-ok">Everything looks good</li>
-            ) : (
-              attentionItems(dashboard, soilView).map((item) => (
-                <li key={item.text} className={`chip-${item.tone}`}>
-                  <Link to={item.to}>{item.text}</Link>
-                </li>
-              ))
-            )}
-          </ul>
-        )}
+
+        <div className="dashboard-scene">
+          {dashboard && <FarmScene dashboard={dashboard} soil={soilView} />}
+        </div>
       </section>
+
+      {dashboard && (
+        <ul className="dashboard-attention" aria-label="Needs your attention">
+          {attentionItems(dashboard, soilView).length === 0 ? (
+            <li className="chip-ok">Everything looks good</li>
+          ) : (
+            attentionItems(dashboard, soilView).map((item) => (
+              <li key={item.text} className={`chip-${item.tone}`}>
+                <Link to={item.to}>{item.text}</Link>
+              </li>
+            ))
+          )}
+        </ul>
+      )}
 
       {result.error && (
         <p className="page-error" role="alert">
@@ -192,7 +269,13 @@ function Dashboard() {
         </p>
       )}
 
-      {loading && !dashboard && !result.noFarm && <p className="page-status">Loading...</p>}
+      {loading && !dashboard && !result.noFarm && (
+        <SkeletonBlock label="Loading..." className="dashboard-skeleton">
+          {Array.from({ length: 6 }, (_, index) => (
+            <Skeleton key={index} className="dashboard-skeleton-card" height={index < 3 ? 280 : 220} radius={24} />
+          ))}
+        </SkeletonBlock>
+      )}
 
       {noFarmConfirmed && (
         <section className="empty-state">
@@ -214,13 +297,14 @@ function Dashboard() {
               {incomplete === 1 ? "1 section is" : `${incomplete} sections are`} incomplete or unavailable.
             </p>
           )}
+          {/* Ordre de lecture = ordre visuel de la grille (météo, eau, alertes, sol, solaire, irrigation). */}
           <div className="dashboard-grid">
-            <WaterSummaryCard section={dashboard.waterSummary} />
-            <SolarSummaryCard section={dashboard.solarSummary} />
             <WeatherSummaryCard section={dashboard.weatherSummary} />
-            <SoilSummaryCard soil={soilView} />
-            <IrrigationSummaryCard section={dashboard.irrigationSummary} />
+            <WaterSummaryCard section={dashboard.waterSummary} />
             <AlertsCard section={dashboard.recentAlerts} />
+            <SoilSummaryCard soil={soilView} />
+            <SolarSummaryCard section={dashboard.solarSummary} />
+            <IrrigationSummaryCard section={dashboard.irrigationSummary} />
           </div>
         </>
       )}

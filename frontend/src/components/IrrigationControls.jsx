@@ -25,7 +25,7 @@ function IrrigationControls({ farmId, parcelId, pumps, activeOperation, busy, on
       <div className="irrigation-command-row">
         <button type="button" className="primary-button" disabled={busy || !farmId || !parcelId || Boolean(activeOperation) || pumpRunning} onClick={onStart}>Start irrigation</button>
       </div>
-      <form className="irrigation-schedule-form" onSubmit={async (event) => {
+      <form className="irrigation-schedule-form ui-fields" onSubmit={async (event) => {
         event.preventDefault();
         const formElement = event.currentTarget;
         const form = new FormData(formElement);

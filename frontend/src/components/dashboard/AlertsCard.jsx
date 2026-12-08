@@ -7,6 +7,7 @@ import { isUnreadCritical } from "../../utils/dashboard";
 const VISIBLE_ALERTS = 3;
 
 // Aucune alerte est un état normal (liste vide), pas une erreur. Les alertes CRITICAL sont mises en avant.
+// Chaque ligne a la couleur de sa gravité (rouge critique, ambre avertissement, bleu-vert information), et le mot reste écrit.
 function AlertsCard({ section }) {
   return (
     <DashboardCard title="Recent alerts" icon={<BellIcon />} tone="alerts" section={section} link={{ to: "/alerts", label: "All alerts" }}>
@@ -20,11 +21,15 @@ function AlertsCard({ section }) {
                 {criticalCount} critical alert{criticalCount > 1 ? "s" : ""}
               </p>
             )}
-            <ul className="dashboard-list" aria-label="Recent alerts">
+            <ul className="dashboard-list dashboard-alerts" aria-label="Recent alerts">
               {[...alerts].sort((a, b) => Number(isUnreadCritical(b)) - Number(isUnreadCritical(a))).slice(0, VISIBLE_ALERTS).map((alert, index) => (
-                <li key={alert.id ?? index} className={isUnreadCritical(alert) ? "is-critical" : ""}>
+                <li
+                  key={alert.id ?? index}
+                  className={`severity-${(alert.severity || "info").toLowerCase()} ${isUnreadCritical(alert) ? "is-critical" : ""}`}
+                >
+                  <span className="dashboard-alert-dot" aria-hidden="true" />
                   <span className="dashboard-tag">{alert.severity || "—"}</span>
-                  <span>{alert.message || alert.alertType || "—"}</span>
+                  <span className="dashboard-alert-message">{alert.message || alert.alertType || "—"}</span>
                   <span className="field-hint">{formatDateTime(alert.createdAt)}</span>
                 </li>
               ))}

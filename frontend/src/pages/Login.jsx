@@ -2,6 +2,9 @@ import { useState } from "react";
 import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { loginUser } from "../services/api";
 import { homePath, isAuthenticated, saveSession } from "../services/auth";
+import { Droplets, Sprout, Sun } from "lucide-react";
+import BrandMark from "../components/BrandMark";
+import LoginScene from "../components/LoginScene";
 import "./Login.css";
 
 function Login() {
@@ -50,9 +53,11 @@ function Login() {
 
       <section className="login-visual">
         <div className="brand">
-          <span className="brand-icon">🌱</span>
+          <BrandMark size={44} className="login-brand-mark" />
           <h1>Aqua<span>Sol</span></h1>
         </div>
+
+        <LoginScene />
 
         <div className="visual-content">
           <p className="eyebrow">
@@ -70,9 +75,9 @@ function Login() {
           </p>
 
           <div className="features">
-            <div>🌿 <span>Manage your farm</span></div>
-            <div>💧 <span>Optimize water usage</span></div>
-            <div>☀️ <span>Track solar energy</span></div>
+            <div><Sprout size={16} /> <span>Manage your farm</span></div>
+            <div><Droplets size={16} /> <span>Optimize water usage</span></div>
+            <div><Sun size={16} /> <span>Track solar energy</span></div>
           </div>
         </div>
 
@@ -84,7 +89,7 @@ function Login() {
       <section className="login-form-section">
         <div className="login-card">
 
-          <div className="login-logo">☀️</div>
+          <div className="login-logo"><BrandMark size={48} /></div>
 
           <p className="welcome-label">WELCOME BACK</p>
 
@@ -138,13 +143,13 @@ function Login() {
             </div>
 
             {error && (
-              <div className="login-error">
+              <div className="login-error" role="alert">
                 {error}
               </div>
             )}
 
             {sessionExpired && !error && (
-              <div className="login-error">
+              <div className="login-error login-notice">
                 Your session has expired. Please sign in again.
               </div>
             )}

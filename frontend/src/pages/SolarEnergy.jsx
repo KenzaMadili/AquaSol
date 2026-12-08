@@ -11,6 +11,8 @@ import {
 } from "../services/solarApi";
 import { formatDateTime } from "../utils/format";
 import { formatMeasure } from "../utils/measure";
+import AnimatedNumber from "../components/ui/AnimatedNumber";
+import { Skeleton, SkeletonBlock, SkeletonCards } from "../components/ui/Skeleton";
 import "./SolarEnergy.css";
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -213,11 +215,11 @@ function SolarEnergy() {
       <section className="page-hero" aria-label="Solar overview">
         <div>
           <h1>Solar energy</h1>
-          {chip && <p className="solar-hero-chips"><span className={`solar-chip solar-chip-${chip.tone}`}>{chip.text}</span></p>}
+          {chip && <p className="page-hero-chips solar-hero-chips"><span className={`solar-chip solar-chip-${chip.tone}`}>{chip.text}</span></p>}
         </div>
         <div className="solar-hero-actions">
           {installations.list.length > 1 && (
-            <label className="solar-installation">
+            <label className="page-hero-select solar-installation">
               <span>Installation</span>
               <select value={installationId ?? ""} onChange={(event) => setSelectedInstallationId(event.target.value)}>
                 {installations.list.map((installation) => (
@@ -228,7 +230,7 @@ function SolarEnergy() {
               </select>
             </label>
           )}
-          <button type="button" className="solar-ghost-button" onClick={openForm} disabled={!canAdd}>+ Add installation</button>
+          <button type="button" className="ui-button ui-button--glass solar-add-button" onClick={openForm} disabled={!canAdd}>+ Add installation</button>
           <button type="button" className="page-hero-button" onClick={() => setRefreshKey((key) => key + 1)} disabled={installationId === null || loading}>
             {loading ? "Refreshing…" : "Refresh"}
           </button>
@@ -238,13 +240,13 @@ function SolarEnergy() {
       {notice && <p className="page-success" role="status">{notice}</p>}
       {installations.error && <p className="page-error" role="alert">{installations.error}</p>}
       {farms.error && <p className="page-error" role="alert">{farms.error}</p>}
-      {(!installations.loaded || !farms.loaded) && <p className="page-status">Loading…</p>}
+      {(!installations.loaded || !farms.loaded) && <SkeletonCards label="Loading…" variant="tiles" count={4} />}
 
       {showForm && (
         <section className="solar-card solar-form-card" aria-labelledby="solar-form-title">
           <h2 id="solar-form-title">New solar installation</h2>
           {formError && <p className="page-error" role="alert">{formError}</p>}
-          <form onSubmit={handleSubmit} noValidate className="solar-form">
+          <form onSubmit={handleSubmit} noValidate className="solar-form ui-fields">
             <div className="solar-form-field">
               <label htmlFor="solar-installation-id">Installation ID</label>
               <input
@@ -268,8 +270,8 @@ function SolarEnergy() {
               {formErrors.farmId && <p className="field-error" id="solar-farm-id-error">{formErrors.farmId}</p>}
             </div>
             <div className="solar-form-actions">
-              <button type="button" className="solar-button" onClick={cancelForm} disabled={saving}>Cancel</button>
-              <button type="submit" className="solar-button solar-submit-button" disabled={saving || !canAdd}>
+              <button type="button" className="secondary-button" onClick={cancelForm} disabled={saving}>Cancel</button>
+              <button type="submit" className="primary-button" disabled={saving || !canAdd}>
                 {saving ? "Saving…" : "Register"}
               </button>
             </div>
@@ -286,7 +288,7 @@ function SolarEnergy() {
       )}
 
       {current.error && <p className="page-error" role="alert">{current.error}</p>}
-      {loading && !production && !current.noData && installationId && <p className="page-status">Loading production…</p>}
+      {loading && !production && !current.noData && installationId && <SkeletonCards label="Loading production…" variant="tiles" count={4} />}
       {current.noData && (
         <section className="solar-card solar-empty"><h2>No solar data yet</h2><p>Waiting for the first reading.</p></section>
       )}
@@ -296,7 +298,7 @@ function SolarEnergy() {
           <dl className="solar-stats" aria-label="Solar figures">
             <div className="solar-stat solar-stat-main">
               <dt>Power now</dt>
-              <dd>{formatMeasure(production.currentPower, production.powerUnit)}</dd>
+              <dd><AnimatedNumber value={production.currentPower} format={(value) => formatMeasure(value, production.powerUnit)} /></dd>
             </div>
             <div className="solar-stat">
               <dt>Produced · {periodLabel}</dt>
@@ -312,10 +314,10 @@ function SolarEnergy() {
             </div>
           </dl>
 
-          <section className="solar-card" aria-labelledby="solar-history-title">
+          <section className="solar-card solar-card--dark" aria-labelledby="solar-history-title">
             <div className="solar-card-head">
               <h2 id="solar-history-title">Production</h2>
-              <div className="solar-periods" role="group" aria-label="Period">
+              <div className="solar-periods ui-segmented ui-segmented--dark" role="group" aria-label="Period">
                 {PERIODS.map((option) => (
                   <button key={option.ms} type="button" aria-pressed={period === option.ms} onClick={() => setPeriod(option.ms)}>
                     {option.label}
@@ -325,7 +327,7 @@ function SolarEnergy() {
             </div>
 
             {periodResult.error && <p className="page-error" role="alert">{periodResult.error}</p>}
-            {periodLoading && !history && <p className="page-status">Loading…</p>}
+            {periodLoading && !history && <SkeletonBlock label="Loading…" className="solar-chart-skeleton"><Skeleton height={220} radius={16} /></SkeletonBlock>}
             {history && powerPoints.length === 0 && <p className="solar-muted">No measurements in this period.</p>}
             {powerPoints.length > 0 && (
               <SolarProductionChart points={powerPoints} unit={powerPoints[0].unit} from={periodResult.range.from} to={periodResult.range.to} />

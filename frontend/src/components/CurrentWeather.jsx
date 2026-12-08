@@ -2,6 +2,8 @@ import { formatTime } from "../utils/format";
 import { formatMeasure } from "../utils/measure";
 import { isCached, minutesAgo, WEATHER_UNITS } from "../utils/weather";
 import WeatherIcon from "./WeatherIcon";
+import AnimatedNumber from "./ui/AnimatedNumber";
+import { weatherKind } from "../utils/weather";
 
 // Source réelle et heure de récupération, avec un badge si la donnée sort du cache.
 export function WeatherSource({ source, retrievedAt, loadedAt }) {
@@ -16,12 +18,14 @@ export function WeatherSource({ source, retrievedAt, loadedAt }) {
 
 function CurrentWeather({ weather, loadedAt }) {
   return (
-    <article className="weather-card weather-now-card" aria-labelledby="current-weather-title">
+    <article className={`weather-card weather-now-card sky-${weatherKind(weather.weatherCondition)}`} aria-labelledby="current-weather-title">
       <h2 id="current-weather-title" className="visually-hidden">Current weather</h2>
       <div className="weather-now">
-        <WeatherIcon condition={weather.weatherCondition} size={64} />
+        <span className="weather-now-icon"><WeatherIcon condition={weather.weatherCondition} size={88} /></span>
         <div>
-          <span className="weather-temperature">{formatMeasure(weather.temperature, WEATHER_UNITS.temperature)}</span>
+          <span className="weather-temperature">
+            <AnimatedNumber value={weather.temperature} format={(value) => formatMeasure(value, WEATHER_UNITS.temperature)} />
+          </span>
           <span className="weather-condition">{weather.weatherCondition || "—"}</span>
         </div>
       </div>

@@ -3,6 +3,7 @@ import CurrentWeather from "../components/CurrentWeather";
 import WeatherForecast from "../components/WeatherForecast";
 import { getFarms } from "../services/farmApi";
 import { getCurrentWeather, getWeatherForecast } from "../services/weatherApi";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Weather.css";
 
 // Messages clairs pour les erreurs documentées par le weather-service (README).
@@ -107,7 +108,7 @@ function Weather() {
         </div>
         <div className="weather-hero-actions">
           {farms.list.length > 1 && (
-            <label className="weather-farm">
+            <label className="page-hero-select weather-farm">
               <span>Farm</span>
               <select value={farmId} onChange={(event) => setSelectedFarmId(Number(event.target.value))}>
                 {farms.list.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
@@ -121,14 +122,14 @@ function Weather() {
       </section>
 
       {farms.error && <p className="page-error" role="alert">{farms.error}</p>}
-      {!farms.loaded && <p className="page-status">Loading…</p>}
+      {!farms.loaded && <SkeletonCards label="Loading…" variant="stack" count={2} />}
 
       {farms.loaded && !farms.error && farms.list.length === 0 && (
         <section className="weather-card weather-empty"><h2>No farm yet</h2><p>Create a farm in My farms first.</p></section>
       )}
 
       {errors.map((message) => <p key={message} className="page-error" role="alert">{message}</p>)}
-      {weatherLoading && !current && !forecast && <p className="page-status">Loading weather…</p>}
+      {weatherLoading && !current && !forecast && <SkeletonCards label="Loading weather…" variant="stack" count={2} />}
 
       {current && <CurrentWeather weather={current} loadedAt={weather.loadedAt} />}
       {forecast && <WeatherForecast key={farmId} forecast={forecast} loadedAt={weather.loadedAt} />}

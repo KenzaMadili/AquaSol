@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createUser, getServicesHealth, listUsers, setUserActive, setUserRole } from "../services/adminApi";
 import { getEmail } from "../services/auth";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Admin.css";
 
 const emptyForm = { email: "", password: "", firstName: "", lastName: "", role: "AGRICULTEUR" };
@@ -88,7 +89,7 @@ function Admin() {
       <section className="page-hero" aria-label="Administration overview">
         <div>
           <h1>Administration</h1>
-          <p className="admin-chips">
+          <p className="page-hero-chips admin-chips">
             {users && <span>{users.length} accounts</span>}
             {users && <span>{activeCount} active</span>}
             {health.items && (
@@ -98,8 +99,8 @@ function Admin() {
             )}
           </p>
         </div>
-        <div className="admin-hero-actions">
-          <button type="button" className="admin-ghost-button" onClick={() => { setShowForm((value) => !value); setFormError(""); }}>
+        <div className="page-hero-actions admin-hero-actions">
+          <button type="button" className="ui-button ui-button--glass admin-ghost-button" onClick={() => { setShowForm((value) => !value); setFormError(""); }}>
             {showForm ? "Close form" : "+ New account"}
           </button>
           <button type="button" className="page-hero-button" onClick={() => setRefreshKey((key) => key + 1)}>Refresh</button>
@@ -111,7 +112,7 @@ function Admin() {
       {showForm && (
         <section className="admin-card" aria-labelledby="create-title">
           <h2 id="create-title">New account</h2>
-          <form className="admin-form" onSubmit={handleCreate}>
+          <form className="admin-form ui-fields" onSubmit={handleCreate}>
             <label>First name<input name="firstName" value={form.firstName} onChange={updateField} required /></label>
             <label>Last name<input name="lastName" value={form.lastName} onChange={updateField} required /></label>
             <label>Email<input name="email" type="email" value={form.email} onChange={updateField} required /></label>
@@ -122,13 +123,13 @@ function Admin() {
                 <option value="ADMIN">Administrator</option>
               </select>
             </label>
-            <button type="submit" className="admin-primary-button" disabled={saving}>{saving ? "Creating…" : "Create account"}</button>
+            <button type="submit" className="primary-button admin-primary-button" disabled={saving}>{saving ? "Creating…" : "Create account"}</button>
           </form>
           {formError && <p className="page-error" role="alert">{formError}</p>}
         </section>
       )}
 
-      <section className="admin-card" aria-labelledby="health-title">
+      <section className="admin-card admin-services" aria-labelledby="health-title">
         <h2 id="health-title">Services</h2>
         {health.error && <p className="page-error" role="alert">{health.error}</p>}
         {health.items === null && !health.error && <p className="page-status">Checking services…</p>}
@@ -153,10 +154,10 @@ function Admin() {
         </div>
         {usersError && <p className="page-error" role="alert">{usersError}</p>}
         {actionError && <p className="page-error" role="alert">{actionError}</p>}
-        {users === null && !usersError && <p className="page-status">Loading accounts…</p>}
+        {users === null && !usersError && <SkeletonCards label="Loading accounts…" variant="rows" count={4} />}
         {users && (
-          <div className="admin-table-wrapper">
-            <table className="admin-table">
+          <div className="admin-table-wrapper ui-table-wrap">
+            <table className="admin-table ui-table">
               <thead><tr><th>Account</th><th>Role</th><th>Status</th><th><span className="visually-hidden">Actions</span></th></tr></thead>
               <tbody>
                 {visibleUsers.map((user) => {

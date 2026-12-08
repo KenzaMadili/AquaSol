@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getMyProfile } from "../services/api";
 import ProfileForm from "../components/ProfileForm";
 import PasswordForm from "../components/PasswordForm";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Profile.css";
 
 const ROLE_LABELS = {
@@ -56,7 +57,7 @@ function Profile() {
             <div className="profile-avatar" aria-hidden="true">{getInitials(profile)}</div>
             <div>
               <h1 id="profile-name">{profile.firstName} {profile.lastName}</h1>
-              <p className="profile-chips">
+              <p className="page-hero-chips profile-chips">
                 <span>{profile.email}</span>
                 <span>{ROLE_LABELS[profile.role] ?? profile.role}</span>
                 <span>Since {formatDate(profile.createdAt)}</span>
@@ -68,7 +69,7 @@ function Profile() {
         )}
       </section>
 
-      {loading && <p className="page-status" role="status">Loading your profile...</p>}
+      {loading && <SkeletonCards label="Loading your profile..." role="status" count={2} />}
       {error && <div className="profile-error" role="alert">{error}</div>}
 
       {profile && (

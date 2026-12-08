@@ -5,7 +5,9 @@ import { createFarm, getFarms } from "../services/farmApi";
 import { getParcels } from "../services/parcelApi";
 import { getSoilMoisture } from "../services/soilApi";
 import { ArrowIcon, PinIcon, SproutIcon } from "../components/dashboard/icons";
+import MiniFarm from "../components/MiniFarm";
 import { formatArea } from "../utils/format";
+import { SkeletonCards } from "../components/ui/Skeleton";
 import "./Farms.css";
 
 const INITIAL_FORM = {
@@ -192,11 +194,11 @@ function Farms() {
 
   return (
       <main className="page-content farms-page">
-        <section className="farms-hero" aria-label="My farms overview">
+        <section className="page-hero farms-hero" aria-label="My farms overview">
           <div>
             <h1>My farms</h1>
             {farms.length > 0 && (
-                <p className="farms-hero-stats">
+                <p className="page-hero-chips farms-hero-stats">
                   <span>{farms.length} farm{farms.length > 1 ? "s" : ""}</span>
                   <span>{formatArea(Math.round(totalArea * 100) / 100)} in total</span>
                   {totalParcels > 0 && <span>{totalParcels} parcel{totalParcels > 1 ? "s" : ""}</span>}
@@ -206,7 +208,7 @@ function Farms() {
           {!showForm && (
               <button
                   type="button"
-                  className="farms-hero-button"
+                  className="page-hero-button"
                   onClick={() => {
                     setShowForm(true);
                     setNotice("");
@@ -218,11 +220,7 @@ function Farms() {
           )}
         </section>
 
-        {loading && (
-            <p className="page-status" role="status">
-              Loading your farms...
-            </p>
-        )}
+        {loading && <SkeletonCards label="Loading your farms..." role="status" count={2} />}
 
         {error && (
             <div className="page-error" role="alert">
@@ -359,6 +357,11 @@ function Farms() {
               {farms.map((farm) => (
                   <li key={farm.id}>
                     <Link to={`/farms/${farm.id}`} className="farm-card">
+                      <MiniFarm
+                        parcelCount={details[farm.id]?.parcelCount}
+                        dryCount={details[farm.id]?.dryCount}
+                        usedShare={Number(farm.areaHectares) > 0 ? (details[farm.id]?.usedArea ?? 0) / Number(farm.areaHectares) : undefined}
+                      />
                       <div className="farm-card-top">
                         <span className="farm-card-icon"><SproutIcon /></span>
                         <h2>{farm.name}</h2>

@@ -17,6 +17,7 @@ import IrrigationAnalytics from "../components/IrrigationAnalytics";
 import IrrigationRecommendations from "../components/IrrigationRecommendations";
 import "./Irrigation.css";
 import { getLocalDateTimeMinimum } from "../utils/dateTime";
+import { SkeletonCards } from "../components/ui/Skeleton";
 
 const emptyData = { farmId: null, parcelId: null, pumps: [], schedules: [], history: null, recommendations: [], waterConsumption: [], analyticsError: "", loadedAt: null };
 
@@ -173,7 +174,7 @@ function Irrigation() {
     await execute(request, success, action.type === "stop");
   };
 
-  if (loadingFarms) return <main className="page-content"><p className="page-status" role="status">Loading farms…</p></main>;
+  if (loadingFarms) return <main className="page-content"><SkeletonCards label="Loading farms…" role="status" count={2} /></main>;
 
   return (
     <main className="page-content irrigation-page">
@@ -182,10 +183,10 @@ function Irrigation() {
         <button type="button" className="page-hero-button" onClick={refresh} disabled={loadingData || !parcelId}>{loadingData ? "Refreshing…" : "Refresh"}</button>
         {farms.length > 0 && (
           <div className="irrigation-hero-selects" aria-label="Farm and parcel selection">
-          <label>Farm<select value={farmId} onChange={(event) => { setFarmId(event.target.value); setParcels([]); setParcelsForFarm(null); setParcelId(""); setLoadErrors([]); setNotice(""); }}>
+          <label className="page-hero-select">Farm<select value={farmId} onChange={(event) => { setFarmId(event.target.value); setParcels([]); setParcelsForFarm(null); setParcelId(""); setLoadErrors([]); setNotice(""); }}>
             {farms.map((farm) => <option key={farm.id} value={farm.id}>{farm.name}</option>)}
           </select></label>
-          <label>Parcel<select value={parcelId} onChange={(event) => { setParcelId(event.target.value); setNotice(""); }} disabled={loadingParcels || parcels.length === 0}>
+          <label className="page-hero-select">Parcel<select value={parcelId} onChange={(event) => { setParcelId(event.target.value); setNotice(""); }} disabled={loadingParcels || parcels.length === 0}>
             {parcels.map((parcel) => <option key={parcel.id} value={parcel.id}>{parcel.name}</option>)}
           </select></label>
         </div>
@@ -196,10 +197,10 @@ function Irrigation() {
       {actionError && !dialogAction && <div className="page-error irrigation-message" role="alert">{actionError}</div>}
 
       {farms.length === 0 ? <div className="empty-state"><h2>No farm available</h2><p>Create a farm and parcel before managing irrigation.</p></div> : <>
-        {loadingParcels && <p className="page-status" role="status">Loading parcels…</p>}
+        {loadingParcels && <SkeletonCards label="Loading parcels…" role="status" count={2} />}
         {!loadingParcels && parcels.length === 0 && <div className="empty-state"><h2>No parcel in this farm</h2><p>Add a parcel to view its irrigation data.</p></div>}
         {parcelId && <>
-          {loadingData && <p className="page-status" role="status">Loading irrigation data…</p>}
+          {loadingData && <SkeletonCards label="Loading irrigation data…" role="status" count={2} />}
           <div className="irrigation-top">
           <IrrigationControls farmId={farmId} parcelId={parcelId} pumps={currentData.pumps} activeOperation={activeOperation} busy={busy} onStart={() => { setActionError(""); setDialogAction({ type: "start" }); }} onStop={(irrigationId) => { setActionError(""); setDialogAction({ type: "stop", irrigationId }); }} onSchedule={handleSchedule} />
           <IrrigationRecommendations recommendations={currentData.recommendations} details={selectedRecommendation} busy={busy} onGenerate={handleGenerate} onDetails={handleDetails} onApply={(recommendation, executionMode) => {
@@ -222,7 +223,7 @@ function Irrigation() {
         busyLabel="Waiting for server…" busy={busy} error={actionError} onConfirm={confirmDialogAction}
         onCancel={() => { if (!busy) { setDialogAction(null); setActionError(""); } }}
       >
-        {dialogAction.type === "apply" && dialogAction.executionMode === "SCHEDULED" && <label className="irrigation-dialog-date">Execution date and time<input type="datetime-local" min={earliestApplyTime} value={scheduledApplyAt} onChange={(event) => setScheduledApplyAt(event.target.value)} /></label>}
+        {dialogAction.type === "apply" && dialogAction.executionMode === "SCHEDULED" && <label className="irrigation-dialog-date ui-fields">Execution date and time<input type="datetime-local" min={earliestApplyTime} value={scheduledApplyAt} onChange={(event) => setScheduledApplyAt(event.target.value)} /></label>}
       </ConfirmDialog>}
     </main>
   );
