@@ -43,14 +43,26 @@ function WaterManagement() {
   const loading = current.key !== refreshKey;
   const hasData = level && availability;
 
-  useEffect(() => { getFarms().then((items) => { setFarms(items); if (items.length) setSelectedFarmId(String(items[0].id)); }).catch(() => {}); }, []);
   useEffect(() => {
-    if (!selectedFarmId) return;
-    getReservoirs(selectedFarmId).then((items) => setReservoir(items.find((item) => item.tankId === level?.tankId) ?? items[0] ?? null)).catch(() => setReservoir(null));
+    let ignore = false; // la page a pu être quittée avant la réponse : on ignore alors le résultat
+    getFarms().then((items) => { if (ignore) return; setFarms(items); if (items.length) setSelectedFarmId(String(items[0].id)); }).catch(() => {});
+    return () => { ignore = true; };
+  }, []);
+  useEffect(() => {
+    if (!selectedFarmId) return undefined;
+    let ignore = false; // même principe : pas de mise à jour si la page ou la ferme a changé entre-temps
+    getReservoirs(selectedFarmId)
+      .then((items) => { if (!ignore) setReservoir(items.find((item) => item.tankId === level?.tankId) ?? items[0] ?? null); })
+      .catch(() => { if (!ignore) setReservoir(null); });
+    return () => { ignore = true; };
   }, [selectedFarmId, level?.tankId, refreshKey]);
   useEffect(() => {
-    if (!selectedFarmId) return;
-    getIrrigationWaterConsumption(selectedFarmId).then(setIrrigationConsumption).catch(() => setIrrigationConsumption([]));
+    if (!selectedFarmId) return undefined;
+    let ignore = false; // pas de mise à jour si la page ou la ferme a changé entre-temps
+    getIrrigationWaterConsumption(selectedFarmId)
+      .then((items) => { if (!ignore) setIrrigationConsumption(items); })
+      .catch(() => { if (!ignore) setIrrigationConsumption([]); });
+    return () => { ignore = true; };
   }, [selectedFarmId, refreshKey]);
 
   async function saveReservoir(event) {
