@@ -25,7 +25,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Sans cette ligne, un 403 est transforme en 401 lors du redispatch vers /error
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                        .requestMatchers("/actuator/health/**", "/swagger-ui/**", "/swagger-ui.html",
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**").permitAll()
                         // Les alertes sont celles des exploitations de l agriculteur. L admin n a pas
                         // d exploitation (le Farm Service lui refuse /api/farms) : il n y accede pas.

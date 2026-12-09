@@ -22,7 +22,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/actuator/health/**", "/swagger-ui/**", "/swagger-ui.html",
+                        .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**").permitAll()
                         // Matrice de permissions : l'eau est consultable par l'agriculteur et, en lecture seule, par l'admin
                         .requestMatchers(HttpMethod.GET, "/api/water/**").hasRole("AGRICULTEUR") // l'admin n'a pas acces aux donnees agricoles
