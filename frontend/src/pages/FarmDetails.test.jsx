@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { MemoryRouter, Route, Routes } from "react-router";
@@ -25,6 +25,10 @@ function mockFarmApi({ parcels = PARCELS } = {}) {
     http.get("/api/farms/1/parcels/:parcelId/crops", ({ params }) =>
       HttpResponse.json(params.parcelId === "10" ? CROPS_P1 : []),
     ),
+    http.get("/api/irrigation/soil", () => HttpResponse.json([
+      { parcelId: 10, parcelName: "P1", moisturePercent: 18.5, thresholdPercent: 30, status: "DRY" },
+      { parcelId: 11, parcelName: "P2", moisturePercent: 41, thresholdPercent: 30, status: "OK" },
+    ])),
   );
 }
 
@@ -51,9 +55,11 @@ describe("Farm details — display", () => {
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
     expect(screen.getByText("Nord · 4 ha")).toBeInTheDocument();
     expect(await screen.findByText(/Tomate/)).toBeInTheDocument();
-    expect(screen.getByText(/harvest expected 1 Jul 2026/)).toBeInTheDocument();
-    expect(screen.getByText("Past crops: Blé")).toBeInTheDocument();
-    expect(await screen.findByText("No crop yet.")).toBeInTheDocument();
+    expect(screen.getByText(/Expected harvest:\s*1 Jul 2026/)).toBeInTheDocument();
+    // Les cultures récoltées sont maintenant listées dans « Crop history ».
+    expect(screen.getByRole("heading", { name: "Crop history" })).toBeInTheDocument();
+    expect(screen.getByText("Blé")).toBeInTheDocument();
+    expect(await screen.findByText("No active crop.")).toBeInTheDocument(); // P2 n'a aucune culture en cours
   });
 
   it("shows a message when the farm has no parcel", async () => {
@@ -83,6 +89,7 @@ describe("Farm details — display", () => {
     server.use(
       http.get("/api/farms/1", () => HttpResponse.json({ message: "Not found" }, { status: 404 })),
       http.get("/api/farms/1/parcels", () => HttpResponse.json({ message: "Not found" }, { status: 404 })),
+      http.get("/api/irrigation/soil", () => HttpResponse.json([])),
     );
     renderFarmDetails();
 
@@ -201,5 +208,46 @@ describe("Farm details — parcel management", () => {
     const dialog = screen.getByRole("alertdialog");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("Suppression impossible");
     expect(screen.getByRole("heading", { name: "P1" })).toBeInTheDocument();
+  });
+});
+
+describe("Farm details — irrigation shortcuts", () => {
+  it("shows the soil moisture of each parcel and links to its irrigation", async () => {
+    mockFarmApi();
+    renderFarmDetails();
+
+    expect(await screen.findByText(/18.5 % · needs water/)).toBeInTheDocument();
+    expect(screen.getByText(/41 %/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Irrigate P1" })).toHaveAttribute("href", "/irrigation?farmId=1&parcelId=10");
+  });
+
+  it("reloads the soil badge after a crop is added, because the threshold depends on the crop", async () => {
+    mockFarmApi();
+    let soilCalls = 0;
+    server.use(
+      http.get("/api/irrigation/soil", () => {
+        soilCalls += 1;
+        const p2 = soilCalls === 1
+          ? { parcelId: 11, parcelName: "P2", moisturePercent: 28.9, thresholdPercent: 30, status: "DRY" }
+          : { parcelId: 11, parcelName: "P2", moisturePercent: 28.9, thresholdPercent: 20, status: "OK", cropName: "Olivier" };
+        return HttpResponse.json([p2]);
+      }),
+      http.post("/api/farms/1/parcels/11/crops", async ({ request }) =>
+        HttpResponse.json({ id: 200, parcelId: 11, status: "ACTIVE", ...(await request.json()) }, { status: 201 })),
+    );
+    const user = userEvent.setup();
+    renderFarmDetails();
+
+    const p2 = (await screen.findByRole("heading", { name: "P2" })).closest("article") ?? document.body;
+    expect(await within(p2).findByText(/needs water/)).toBeInTheDocument();
+    await user.click(await within(p2).findByRole("button", { name: "+ Add crop" }));
+    await user.type(within(p2).getByLabelText("Crop name"), "Olivier");
+    await user.type(within(p2).getByLabelText("Planting date"), "2026-11-01");
+    await user.click(within(p2).getByRole("button", { name: /Add crop|Save/ }));
+
+    expect(await within(p2).findByText("Crop added successfully.")).toBeInTheDocument();
+    // Même humidité, mais le seuil de l'olivier (20 %) est plus bas : la parcelle n'a plus soif
+    await waitFor(() => expect(within(p2).queryByText(/needs water/)).not.toBeInTheDocument());
+    expect(soilCalls).toBe(2);
   });
 });

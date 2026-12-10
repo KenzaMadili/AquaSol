@@ -2,12 +2,21 @@ server:
   port: 8082
 
 spring:
+  # Jackson 3 (Spring Boot 4) refuse null pour un int/double/boolean : on garde le comportement de Boot 3
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
   application:
     name: farm-service
   datasource:
     url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5434}/${DB_NAME:farmdb}
     username: ${DB_USER:farm}
     password: ${DB_PASSWORD:}
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
   jpa:
     hibernate:
       ddl-auto: update          # simple pour le developpement ; Flyway pourra remplacer plus tard
@@ -21,3 +30,10 @@ management:
     web:
       exposure:
         include: health,info
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}
+  farm:
+    harvest-approaching-days: ${FARM_ALERT_HARVEST_APPROACHING_DAYS:7}
+    minimum-available-area-hectares: ${FARM_ALERT_MIN_AVAILABLE_AREA_HECTARES:1}
+    scan-interval-ms: ${FARM_ALERT_SCAN_INTERVAL_MS:1800000}

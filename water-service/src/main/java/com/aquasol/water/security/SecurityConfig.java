@@ -25,7 +25,9 @@ public class SecurityConfig {
                         .requestMatchers("/actuator/health/**", "/swagger-ui/**", "/swagger-ui.html",
                                 "/v3/api-docs/**").permitAll()
                         // Matrice de permissions : l'eau est consultable par l'agriculteur et, en lecture seule, par l'admin
-                        .requestMatchers(HttpMethod.GET, "/api/water/**").hasAnyRole("AGRICULTEUR", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/water/**").hasRole("AGRICULTEUR") // l'admin n'a pas acces aux donnees agricoles
+                        .requestMatchers(HttpMethod.POST, "/api/water/pump/**").hasRole("AGRICULTEUR")
+                        .requestMatchers(HttpMethod.PUT, "/api/water/reservoirs/**").hasRole("AGRICULTEUR")
                         .anyRequest().denyAll())
                 // Pas de token ou token invalide -> 401 (et non 403)
                 .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))

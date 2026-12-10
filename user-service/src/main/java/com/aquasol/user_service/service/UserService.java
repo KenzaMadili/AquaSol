@@ -77,15 +77,45 @@ public class UserService {
     }
 
     public UserResponse setRole(Long id, Role role) {
+        return setRole(id, role, null);
+    }
+
+    /** actorEmail : l'administrateur qui fait la demande (il ne peut pas retirer son propre role). */
+    public UserResponse setRole(Long id, Role role, String actorEmail) {
         User user = findById(id);
+        if (role != Role.ADMIN) {
+            protectAdministration(user, actorEmail, "You cannot remove your own administrator role.");
+        }
         user.setRole(role);
         return UserResponse.from(userRepository.save(user));
     }
 
     public UserResponse setActive(Long id, boolean active) {
+        return setActive(id, active, null);
+    }
+
+    /** actorEmail : l'administrateur qui fait la demande (il ne peut pas desactiver son propre compte). */
+    public UserResponse setActive(Long id, boolean active, String actorEmail) {
         User user = findById(id);
+        if (!active) {
+            protectAdministration(user, actorEmail, "You cannot disable your own account.");
+        }
         user.setActive(active);
         return UserResponse.from(userRepository.save(user));
+    }
+
+    /**
+     * Evite de se retrouver sans administrateur : on ne peut ni se retirer soi-meme,
+     * ni retirer (desactiver ou retrograder) le dernier administrateur actif.
+     */
+    private void protectAdministration(User target, String actorEmail, String selfMessage) {
+        if (actorEmail != null && actorEmail.equalsIgnoreCase(target.getEmail())) {
+            throw new IllegalArgumentException(selfMessage);
+        }
+        if (target.getRole() == Role.ADMIN && target.isActive()
+                && userRepository.countByRoleAndActiveTrue(Role.ADMIN) <= 1) {
+            throw new IllegalArgumentException("At least one active administrator must remain.");
+        }
     }
 
     private User findByEmail(String email) {

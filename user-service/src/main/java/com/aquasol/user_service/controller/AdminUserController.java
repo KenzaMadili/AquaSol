@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,12 +50,19 @@ public class AdminUserController {
     }
 
     @PutMapping("/{id}/role")
-    public UserResponse setRole(@PathVariable Long id, @Valid @RequestBody RoleRequest req) {
-        return userService.setRole(id, req.role());
+    public UserResponse setRole(@PathVariable Long id, @Valid @RequestBody RoleRequest req,
+                                Authentication authentication) {
+        return userService.setRole(id, req.role(), actor(authentication));
     }
 
     @PatchMapping("/{id}/status")
-    public UserResponse setStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest req) {
-        return userService.setActive(id, req.active());
+    public UserResponse setStatus(@PathVariable Long id, @Valid @RequestBody StatusRequest req,
+                                  Authentication authentication) {
+        return userService.setActive(id, req.active(), actor(authentication));
+    }
+
+    /** Email de l'administrateur connecte (lu dans le jeton par JwtAuthFilter). */
+    private static String actor(Authentication authentication) {
+        return authentication == null ? null : authentication.getName();
     }
 }

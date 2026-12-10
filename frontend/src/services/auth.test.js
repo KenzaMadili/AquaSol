@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { clearSession, getRole, getToken, isAuthenticated, saveSession } from "./auth";
+import { clearSession, getRole, getToken, homePath, isAuthenticated, saveSession } from "./auth";
 import { createToken } from "../test/tokens";
 
 describe("auth session", () => {
@@ -32,5 +32,13 @@ describe("auth session", () => {
 
     expect(getToken()).toBeNull();
     expect(getRole()).toBeNull();
+  });
+
+  it("sends each role to its home page", () => {
+    saveSession(createToken(3600), "AGRICULTEUR");
+    expect(homePath()).toBe("/dashboard");
+
+    saveSession(createToken(3600), "ADMIN");
+    expect(homePath()).toBe("/admin");
   });
 });

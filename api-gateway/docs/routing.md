@@ -9,7 +9,9 @@ flowchart LR
     GW -->|"/api/water/**"| WS["Water Service :8083"]
     GW -->|"/api/solar/**"| SXS["Solar Service :8085"]
     GW -->|"/api/weather/**"| WXS["Weather Service :8084"]
-    GW -.->|"a venir : /api/irrigation,<br/>/api/dashboard, /api/alerts"| FUT["Services futurs"]
+    GW -->|"/api/irrigation/**, /api/irrigations/**"| IRR["Irrigation Service :8088"]
+    GW -->|"/api/dashboard"| DASH["Dashboard Service :8089"]
+    GW -.->|"a venir : /api/alerts/**"| FUT["Notification Service"]
 
     SIM["Simulation Service<br/>(interne, non expose)"] -->|"RabbitMQ simulation.water"| WS
 ```

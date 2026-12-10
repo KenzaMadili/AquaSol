@@ -6,6 +6,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 /**
  * Consultation seulement : les alertes sont creees par les evenements RabbitMQ, jamais par le Frontend.
@@ -14,6 +16,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/alerts")
 public class AlertController {
+
+    public record StatusUpdateRequest(AlertStatus status) {}
 
     private final AlertService service;
 
@@ -27,9 +31,10 @@ public class AlertController {
             @RequestHeader("Authorization") String authorization,
             @RequestParam(required = false) AlertSeverity severity,
             @RequestParam(required = false) AlertStatus status,
+            @RequestParam(required = false) Long farmId,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size) {
-        return service.list(authorization, severity, status, page, size);
+        return service.list(authorization, severity, status, farmId, page, size);
     }
 
     /** AQUA-41 : detail d une alerte. 404 si inexistante, 403 si elle n est pas a l utilisateur. */
@@ -38,5 +43,13 @@ public class AlertController {
             @RequestHeader("Authorization") String authorization,
             @PathVariable long alertId) {
         return service.details(authorization, alertId);
+    }
+
+    @PatchMapping("/{alertId}/status")
+    public AlertResponseDTO updateStatus(
+            @RequestHeader("Authorization") String authorization,
+            @PathVariable long alertId,
+            @RequestBody StatusUpdateRequest request) {
+        return service.updateStatus(authorization, alertId, request.status());
     }
 }

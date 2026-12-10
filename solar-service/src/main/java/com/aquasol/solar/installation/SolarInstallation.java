@@ -17,7 +17,7 @@ public class SolarInstallation {
     @Column(nullable = false, updatable = false)
     private Instant firstSeenAt;
 
-    @Column(name = "farm_id")
+    @Column(name = "farm_id", nullable = false, updatable = false)
     private Long farmId;
 
     protected SolarInstallation() { }

@@ -33,9 +33,7 @@ public class DashboardConfig {
             @Value("${dashboard.stale-after-minutes.water}") int staleWater,
             @Value("${dashboard.stale-after-minutes.solar}") int staleSolar,
             @Value("${dashboard.stale-after-minutes.weather}") int staleWeather,
-            @Value("${dashboard.solar.installation-id:}") String solarInstallationId,
             @Value("${dashboard.alerts.limit}") int alertsLimit) {
-        return new DashboardSettings(sectionTimeoutMs, staleWater, staleSolar, staleWeather,
-                solarInstallationId == null ? "" : solarInstallationId.trim(), alertsLimit);
+        return new DashboardSettings(sectionTimeoutMs, staleWater, staleSolar, staleWeather, alertsLimit);
     }
 }

@@ -8,19 +8,28 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Bean;
+import org.springframework.boot.test.context.TestConfiguration;
+import com.aquasol.solar.farm.FarmDirectory;
 
 import java.time.Instant;
 
 import static org.junit.jupiter.api.Assertions.*;
 
 @DataJpaTest
-@Import(SolarMeasurementService.class)
+@Import({SolarMeasurementService.class, SolarMeasurementServiceTest.FarmConfig.class})
 class SolarMeasurementServiceTest {
     @Autowired SolarMeasurementService service;
     @Autowired SolarInstallationRepository installations;
     @Autowired SolarMeasurementRepository measurements;
     private final Instant first = Instant.parse("2026-11-20T10:00:00Z");
     private final Instant second = Instant.parse("2026-11-20T10:15:00Z");
+    private static final String AUTHORIZATION = "Bearer test-token";
+
+    @TestConfiguration
+    static class FarmConfig {
+        @Bean FarmDirectory farmDirectory() { return authorization -> java.util.List.of(1L); }
+    }
 
     @BeforeEach
     void seed() {
@@ -33,7 +42,7 @@ class SolarMeasurementServiceTest {
 
     @Test
     void productionKeepsPowerAndEnergyUnitsSeparate() {
-        var response = service.production("solar-system-1");
+        var response = service.production(AUTHORIZATION, "solar-system-1");
         assertEquals(3000.0, response.currentPower());
         assertEquals(750.0, response.energyProduced());
         assertEquals("W", response.powerUnit());
@@ -42,7 +51,7 @@ class SolarMeasurementServiceTest {
 
     @Test
     void availabilityReportsProducedEnergyWithoutInventingNetAvailability() {
-        var response = service.availability("solar-system-1", first, second);
+        var response = service.availability(AUTHORIZATION, "solar-system-1", first, second);
         assertEquals(1250.0, response.producedEnergy());
         assertNull(response.consumedEnergy());
         assertNull(response.storedEnergy());
@@ -52,7 +61,7 @@ class SolarMeasurementServiceTest {
 
     @Test
     void historyFiltersChronologicallyAndPaginates() {
-        var response = service.history("solar-system-1", first, second, 0, 2, "measuredAt,asc");
+        var response = service.history(AUTHORIZATION, "solar-system-1", first, second, 0, 2, "measuredAt,asc", null);
         assertEquals(4, response.totalElements());
         assertEquals(2, response.measurements().size());
         assertEquals(first, response.measurements().get(0).measuredAt());
@@ -61,7 +70,7 @@ class SolarMeasurementServiceTest {
 
     @Test
     void rejectsInvalidPeriodAndUnknownInstallation() {
-        assertThrows(IllegalArgumentException.class, () -> service.history("solar-system-1", second, first, 0, 10, null));
-        assertThrows(SolarInstallationNotFoundException.class, () -> service.production("missing"));
+        assertThrows(IllegalArgumentException.class, () -> service.history(AUTHORIZATION, "solar-system-1", second, first, 0, 10, null, null));
+        assertThrows(SolarInstallationNotFoundException.class, () -> service.production(AUTHORIZATION, "missing"));
     }
 }

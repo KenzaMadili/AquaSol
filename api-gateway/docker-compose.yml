@@ -13,5 +13,8 @@ services:
       WATER_SERVICE_URL: ${WATER_SERVICE_URL:-http://host.docker.internal:8083}
       SOLAR_SERVICE_URL: ${SOLAR_SERVICE_URL:-http://host.docker.internal:8085}
       WEATHER_SERVICE_URL: ${WEATHER_SERVICE_URL:-http://host.docker.internal:8084}
+      IRRIGATION_SERVICE_URL: ${IRRIGATION_SERVICE_URL:-http://host.docker.internal:8088}
+      DASHBOARD_SERVICE_URL: ${DASHBOARD_SERVICE_URL:-http://host.docker.internal:8089}
+      NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://host.docker.internal:8086}
     extra_hosts:
       - "host.docker.internal:host-gateway"

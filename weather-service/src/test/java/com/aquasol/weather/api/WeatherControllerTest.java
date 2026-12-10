@@ -3,6 +3,7 @@ package com.aquasol.weather.api;
 import com.aquasol.weather.dto.CurrentWeatherDTO;
 import com.aquasol.weather.dto.WeatherForecastDTO;
 import com.aquasol.weather.dto.WeatherForecastResultDTO;
+import com.aquasol.weather.alert.WeatherAlertPublisher;
 import com.aquasol.weather.farm.FarmClient;
 import com.aquasol.weather.farm.FarmResponseDTO;
 import com.aquasol.weather.farm.FarmServiceException;
@@ -13,8 +14,8 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
@@ -38,8 +39,9 @@ class WeatherControllerTest {
             .signWith(Keys.hmacShaKeyFor(SECRET.getBytes())).compact();
 
     @Autowired MockMvc mvc;
-    @MockBean FarmClient farmClient;
-    @MockBean WeatherService weatherService;
+    @MockitoBean FarmClient farmClient;
+    @MockitoBean WeatherService weatherService;
+    @MockitoBean WeatherAlertPublisher alertPublisher;
 
     @Test
     void currentWeatherRequiresAuthentication() throws Exception {

@@ -51,8 +51,7 @@ describe("Profile page — display", () => {
     expect(await screen.findByRole("heading", { name: "Amina Benali" })).toBeInTheDocument();
     expect(screen.getByText("farmer@aquasol.com")).toBeInTheDocument();
     expect(screen.getByText("Farmer")).toBeInTheDocument();
-    expect(screen.getByText("Active")).toBeInTheDocument();
-    expect(screen.getByText("7 November 2026")).toBeInTheDocument();
+    expect(screen.getByText("Since 7 Nov 2026")).toBeInTheDocument();
   });
 
   it("shows an error when the profile cannot be loaded", async () => {

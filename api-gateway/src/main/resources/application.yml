@@ -38,7 +38,14 @@ spring:
               uri: ${IRRIGATION_SERVICE_URL:http://localhost:8088}
               predicates:
                 - Path=/api/irrigation/**,/api/irrigations/**
-            # A ajouter quand ils existeront : /api/dashboard/** /api/alerts/**
+            - id: dashboard-service
+              uri: ${DASHBOARD_SERVICE_URL:http://localhost:8089}
+              predicates:
+                - Path=/api/dashboard,/api/dashboard/**,/api/admin/services/health
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+              predicates:
+                - Path=/api/alerts,/api/alerts/**
 
 jwt:
   secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)

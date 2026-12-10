@@ -37,6 +37,10 @@ public class IrrigationSchedule {
     @Column(name = "duration_minutes", nullable = false)
     private Integer durationMinutes;
 
+    /** Calculee a la programmation (surface et culture de la parcelle), reprise par l'arrosage. Null = defaut. */
+    @Column(name = "soil_gain_percent_per_hour")
+    private Double soilGainPercentPerHour;
+
     @Column(name = "irrigation_id", unique = true)
     private Long irrigationId;
 
@@ -102,4 +106,8 @@ public class IrrigationSchedule {
     public void cancel() {
         this.status = IrrigationScheduleStatus.CANCELLED;
     }
+
+    public Double getSoilGainPercentPerHour() { return soilGainPercentPerHour; }
+
+    public void setSoilGainPercentPerHour(Double soilGainPercentPerHour) { this.soilGainPercentPerHour = soilGainPercentPerHour; }
 }

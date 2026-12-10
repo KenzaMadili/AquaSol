@@ -13,5 +13,6 @@ public record WaterAvailabilityResponse(
         double availableLiters,
         double consumptionLitersPerHour,
         double consumedLitersLast24h,
-        Instant windowStart) {
+        Instant windowStart,
+        double safetyReserveLiters) {
 }

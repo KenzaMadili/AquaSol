@@ -1,7 +1,11 @@
 package com.aquasol.dashboard.api;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
+import java.util.List;
 
-/** Irrigation (contrat reserve : le service d irrigation n est pas encore dans develop, la section est UNAVAILABLE). */
-public record IrrigationSummaryDTO(String pumpStatus, Instant lastIrrigationAt) {
+/** Indicateurs utiles en un coup d'oeil et quelques operations recentes de la ferme. */
+public record IrrigationSummaryDTO(
+        Long runningCount,
+        Long scheduledCount,
+        List<IrrigationOperationSummaryDTO> recentOperations) {
 }

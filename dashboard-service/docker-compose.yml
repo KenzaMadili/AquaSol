@@ -1,18 +1,21 @@
 # Le Dashboard n a PAS de base de donnees : il interroge les autres services.
-# Lancez d abord les services a agreger (farm, water, solar, weather, notification) ; ceux qui manquent
+# Lancez d abord les services a agreger (farm, water, solar, weather, notification, irrigation) ; ceux qui manquent
 # apparaissent simplement comme "UNAVAILABLE" dans la reponse.
 services:
   dashboard-service:
     build: .
     ports:
-      - "8088:8088"
+      - "8089:8089"
     environment:
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET manquant, demandez-le a Kenza en prive}
-      SOLAR_INSTALLATION_ID: ${SOLAR_INSTALLATION_ID:-solar-system-1}
       FARM_SERVICE_URL: ${FARM_SERVICE_URL:-http://host.docker.internal:8082}
       WATER_SERVICE_URL: ${WATER_SERVICE_URL:-http://host.docker.internal:8083}
       WEATHER_SERVICE_URL: ${WEATHER_SERVICE_URL:-http://host.docker.internal:8084}
       SOLAR_SERVICE_URL: ${SOLAR_SERVICE_URL:-http://host.docker.internal:8085}
       NOTIFICATION_SERVICE_URL: ${NOTIFICATION_SERVICE_URL:-http://host.docker.internal:8086}
+      IRRIGATION_SERVICE_URL: ${IRRIGATION_SERVICE_URL:-http://host.docker.internal:8088}
+      USER_SERVICE_URL: ${USER_SERVICE_URL:-http://host.docker.internal:8081}
+      SIMULATION_SERVICE_URL: ${SIMULATION_SERVICE_URL:-http://host.docker.internal:8087}
+      API_GATEWAY_URL: ${API_GATEWAY_URL:-http://host.docker.internal:8080}
     extra_hosts:
       - "host.docker.internal:host-gateway"

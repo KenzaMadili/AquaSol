@@ -2,8 +2,17 @@ server:
   port: ${SERVER_PORT:8084}
 
 spring:
+  # Jackson 3 (Spring Boot 4) refuse null pour un int/double/boolean : on garde le comportement de Boot 3
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
   application:
     name: weather-service
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
 
 farm:
   service:
@@ -28,3 +37,13 @@ weather:
     forecast-cache-ttl: ${WEATHER_FORECAST_CACHE_TTL:60m}
     forecast-days: ${WEATHER_FORECAST_DAYS:3}
     max-calls-per-day: ${WEATHER_MAX_CALLS_PER_DAY:3000}
+  alerts:
+    heat-celsius: ${WEATHER_ALERT_HEAT_CELSIUS:40}
+    frost-celsius: ${WEATHER_ALERT_FROST_CELSIUS:0}
+    heavy-rain-mm: ${WEATHER_ALERT_HEAVY_RAIN_MM:20}
+    strong-wind-kph: ${WEATHER_ALERT_STRONG_WIND_KPH:50}
+    drought-daily-rain-mm: ${WEATHER_ALERT_DROUGHT_DAILY_RAIN_MM:1}
+    drought-days: ${WEATHER_ALERT_DROUGHT_DAYS:3}
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}

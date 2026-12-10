@@ -92,6 +92,7 @@ debug est `simulation.solar.debug`.
 ```json
 {
   "systemId": "solar-system-1",
+  "farmId": 23,
   "powerWatts": 4200.0,
   "availableEnergyWh": 1050.0,
   "timestamp": "2026-11-07T12:00:00Z"
@@ -102,3 +103,4 @@ debug est `simulation.solar.debug`.
 (`powerWatts x step-minutes / 60`). La puissance suit une courbe journaliere en
 demi-sinus UTC entre 06:00 et 18:00, avec une variation de production de 0 a 10 %.
 Les parametres sont sous `simulation.solar` dans `application.yml`.
+`farm-id` est obligatoire (`SOLAR_FARM_ID`) et identifie l'exploitation associee a cette installation.

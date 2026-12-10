@@ -9,8 +9,11 @@ import com.aquasol.irrigation.security.JwtService;
 import com.aquasol.irrigation.service.FarmServiceClient;
 import com.aquasol.irrigation.service.SimulationServiceClient;
 import com.aquasol.irrigation.service.WeatherServiceClient;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.mock.mockito.MockBean;
+import com.aquasol.irrigation.service.WaterServiceClient;
+import com.aquasol.irrigation.service.SolarServiceClient;
+import com.aquasol.irrigation.service.ParcelCropServiceClient;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.http.MediaType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -18,7 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
@@ -38,7 +41,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Testcontainers(disabledWithoutDocker = true)
 class RecommendationPostgresIntegrationTest {
     @Container
-    static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
+    static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:16-alpine");
 
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
@@ -53,10 +56,13 @@ class RecommendationPostgresIntegrationTest {
 
     @Autowired RecommendationRepository repository;
     @Autowired MockMvc mvc;
-    @MockBean JwtService jwtService;
-    @MockBean FarmServiceClient farmClient;
-    @MockBean SimulationServiceClient simulationClient;
-    @MockBean WeatherServiceClient weatherClient;
+    @MockitoBean JwtService jwtService;
+    @MockitoBean FarmServiceClient farmClient;
+    @MockitoBean SimulationServiceClient simulationClient;
+    @MockitoBean WeatherServiceClient weatherClient;
+    @MockitoBean WaterServiceClient waterClient;
+    @MockitoBean SolarServiceClient solarClient;
+    @MockitoBean ParcelCropServiceClient cropClient;
 
     @Test
     void recommendationSnapshotSurvivesPostgresRoundTrip() {
@@ -85,6 +91,10 @@ class RecommendationPostgresIntegrationTest {
         when(simulationClient.getSoilMoisture(2L))
                 .thenReturn(new SimulationServiceClient.SoilMoistureInfo(2L, 20.0, Instant.now()));
         when(weatherClient.getForecast(1L, "Bearer tc-farmer-token")).thenReturn(Optional.empty());
+        when(waterClient.getAvailability(1L, "Bearer tc-farmer-token")).thenReturn(Optional.of(
+                new WaterServiceClient.WaterAvailabilityInfo("tank-1", Instant.now(), 60000.0, 1000.0)));
+        when(solarClient.getFarmAvailability(1L, "Bearer tc-farmer-token")).thenReturn(Optional.empty());
+        when(cropClient.getParcelCrops(1L, 2L, "Bearer tc-farmer-token")).thenReturn(java.util.List.of());
 
         String generated = mvc.perform(post("/api/irrigation/recommendations")
                         .header("Authorization", "Bearer tc-farmer-token")

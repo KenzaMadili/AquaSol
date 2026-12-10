@@ -16,9 +16,25 @@
     <description>AquaSol solar production, availability and history (AQUA-22/23/24)</description>
     <properties>
         <java.version>17</java.version>
+        <jackson-2-bom.version>2.21.7</jackson-2-bom.version>
+        <jackson-bom.version>3.1.7</jackson-bom.version>
+        <tomcat.version>11.0.25</tomcat.version>
+        <rabbit-amqp-client.version>5.34.0</rabbit-amqp-client.version>
+        <netty.version>4.1.138.Final</netty.version>
+        <spring-framework.version>7.0.9</spring-framework.version>
         <jjwt.version>0.12.6</jjwt.version>
         <springdoc.version>3.0.1</springdoc.version>
     </properties>
+    <!-- swagger-ui embarque par springdoc : version forcee pour DOMPurify 3.4.17 (CVE-2026-116803) -->
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>org.webjars</groupId>
+                <artifactId>swagger-ui</artifactId>
+                <version>5.34.1</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
     <dependencies>
         <dependency>
             <groupId>org.springframework.boot</groupId>

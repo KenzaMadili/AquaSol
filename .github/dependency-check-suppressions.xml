@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.4.xsd https://dependency-check.github.io/DependencyCheck/dependency-suppression.1.4.xsd">
+    <suppress>
+        <notes><![CDATA[
+            False positive: CVE-2018-1258 affects Spring Framework 5.0.5.RELEASE
+            when used with Spring Security method security. The vendor advisory
+            identifies Spring Framework 5.0.6.RELEASE as fixed. These findings
+            are spring-security-core 7.1.1/7.1.2, not the affected Spring Framework
+            version. Dependency-Check identified the affected libraries by CPE
+            only, so match the exact reported JAR names and CVE instead of GAV.
+            Reference: https://spring.io/security/cve-2018-1258/
+        ]]></notes>
+        <filePath regex="true">.*spring-security-[a-z]+-7\.[0-9.]+\.jar$</filePath>
+        <cve>CVE-2018-1258</cve>
+    </suppress>
+</suppressions>

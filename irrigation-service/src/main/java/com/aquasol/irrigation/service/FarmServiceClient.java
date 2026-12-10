@@ -113,6 +113,22 @@ public class FarmServiceClient {
         }
     }
 
+    /** Parcels of a farm; the Farm Service answers 404/403 when the farm is not the caller's. */
+    public List<ParcelInfo> listParcels(Long farmId, String authorizationHeader) {
+        try {
+            List<ParcelInfo> parcels = restClient.get()
+                    .uri("/api/farms/{farmId}/parcels", farmId)
+                    .header(HttpHeaders.AUTHORIZATION, authorizationHeader)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+            return parcels == null ? List.of() : parcels;
+        } catch (RestClientResponseException exception) {
+            throw new ResponseStatusException(mapUpstreamStatus(exception.getStatusCode()), "Unable to retrieve parcels.");
+        } catch (ResourceAccessException exception) {
+            throw unavailable("Farm Service is unavailable.", exception);
+        }
+    }
+
     /** Finds a parcel only inside farms returned for the authenticated owner. */
     public ParcelInfo findOwnedParcel(Long parcelId, String authorizationHeader) {
         List<FarmInfo> farms;
