@@ -63,8 +63,8 @@ jobs:
         id: week
         run: echo "w=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
 
-      - name: Restaurer la base NVD (évite de la retélécharger à chaque fois)
-        uses: actions/cache@v4
+      - name: Restaurer la base NVD (reprend là où le run précédent s'est arrêté)
+        uses: actions/cache/restore@v4
         with:
           path: dc-data
           key: dc-data-${{ steps.week.outputs.w }}
@@ -89,8 +89,16 @@ jobs:
             --format HTML --format JSON \
             --suppression /suppress/suppressions.xml \
             --nvdApiKey "$NVD_API_KEY" \
-            --disableOssIndex --disableAssembly \
+            --disableOssIndex --disableAssembly --disableCentral \
+            --nvdApiDelay 2000 --nvdMaxRetryCount 10 \
             --failOnCVSS "$FAIL_ON_CVSS"
+
+      - name: Sauvegarder la base NVD (même si l'analyse échoue, le prochain run continuera)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dc-data
+          key: dc-data-${{ steps.week.outputs.w }}-${{ github.run_id }}
 
       - name: Résumé dans l'onglet du run
         if: always()
