@@ -4,6 +4,11 @@ name: ZAP DAST
 # puis OWASP ZAP l'attaque comme le ferait un pirate (site + API des services).
 # Pas de déclenchement à chaque PR : trop long et trop coûteux en minutes. Hebdomadaire ou à la main.
 on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - ".github/workflows/zap-dast.yml"
+      - "compose.ci.yaml"
   workflow_dispatch:
     inputs:
       active:
