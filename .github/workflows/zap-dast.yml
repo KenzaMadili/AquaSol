@@ -30,7 +30,7 @@ jobs:
     env:
       COMPOSE: docker compose -f compose.yaml -f compose.ci.yaml
       ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
-      GHCR_OWNER: ${{ github.repository_owner }}
+      
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -51,6 +51,7 @@ jobs:
             echo "CORS_ALLOWED_ORIGINS=http://localhost:8000"
           } > .env
           echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "GHCR_OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
           echo "IMAGE_TAG=develop" >> "$GITHUB_ENV"
 
       - name: Récupérer les images (sinon les construire)
