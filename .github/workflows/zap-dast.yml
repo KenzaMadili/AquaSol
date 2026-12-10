@@ -1,0 +1,139 @@
+name: ZAP DAST
+
+# Test de sécurité dynamique (DAST) : on démarre toute la plateforme AquaSol dans le runner GitHub,
+# puis OWASP ZAP l'attaque comme le ferait un pirate (site + API des services).
+# Pas de déclenchement à chaque PR : trop long et trop coûteux en minutes. Hebdomadaire ou à la main.
+on:
+  workflow_dispatch:
+    inputs:
+      active:
+        description: "Scan ACTIF des API (plus long et plus agressif, sans danger : la plateforme est jetable)"
+        type: boolean
+        default: false
+  schedule:
+    - cron: "0 2 * * 3"
+
+permissions:
+  contents: read
+  packages: read      # pour télécharger les images publiées sur GHCR
+
+jobs:
+  zap:
+    name: Démarrer AquaSol puis scanner avec ZAP
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      COMPOSE: docker compose -f compose.yaml -f compose.ci.yaml
+      ZAP_IMAGE: ghcr.io/zaproxy/zaproxy:stable
+      GHCR_OWNER: ${{ github.repository_owner }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Créer un .env jetable (mots de passe aléatoires, valables pour ce run seulement)
+        run: |
+          ADMIN_PASSWORD="Zap-$(openssl rand -hex 12)"
+          echo "::add-mask::$ADMIN_PASSWORD"
+          JWT_SECRET="$(openssl rand -hex 32)"
+          echo "::add-mask::$JWT_SECRET"
+          {
+            echo "DB_PASSWORD=$(openssl rand -hex 16)"
+            echo "JWT_SECRET=$JWT_SECRET"
+            echo "ADMIN_PASSWORD=$ADMIN_PASSWORD"
+            echo "RABBITMQ_PASSWORD=$(openssl rand -hex 16)"
+            echo "SOLAR_FARM_ID=1"
+            echo "WEATHER_API_KEY=ci-dummy-key"
+            echo "CORS_ALLOWED_ORIGINS=http://localhost:8000"
+          } > .env
+          echo "ADMIN_PASSWORD=$ADMIN_PASSWORD" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=develop" >> "$GITHUB_ENV"
+
+      - name: Récupérer les images (sinon les construire)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          if ! $COMPOSE pull --quiet; then
+            echo "::warning::Images GHCR indisponibles : construction locale (plus lent)."
+            $COMPOSE build
+          fi
+
+      - name: Démarrer la plateforme
+        run: $COMPOSE up -d --no-build
+
+      - name: Attendre que le site et l'API répondent
+        run: |
+          for i in $(seq 1 72); do
+            site=$(curl -s -o /dev/null -w "%{http_code}" http://localhost:8000/ || true)
+            api=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://localhost:8000/api/auth/login \
+                  -H "Content-Type: application/json" -d '{"email":"healthcheck@aquasol.local","password":"x"}' || true)
+            echo "tentative $i : site=$site api=$api"
+            if [ "$site" = "200" ] && [ "$api" = "401" ]; then exit 0; fi
+            sleep 5
+          done
+          $COMPOSE ps
+          $COMPOSE logs --tail=50
+          echo "::error::La plateforme ne démarre pas en 6 minutes."
+          exit 1
+
+      - name: Se connecter en administrateur (jeton JWT pour ZAP)
+        run: |
+          TOKEN=$(curl -s -X POST http://localhost:8000/api/auth/login \
+            -H "Content-Type: application/json" \
+            -d "{\"email\":\"admin@aquasol.com\",\"password\":\"$ADMIN_PASSWORD\"}" | jq -r '.token // empty')
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Connexion admin impossible (le champ du jeton s'appelle-t-il bien 'token' ?)"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "TOKEN=$TOKEN" >> "$GITHUB_ENV"
+
+      - name: ZAP baseline sur le site (scan passif, sûr)
+        run: |
+          mkdir -p zap-reports && chmod 777 zap-reports
+          docker run --rm --network host -v "$PWD/zap-reports:/zap/wrk:rw" "$ZAP_IMAGE" \
+            zap-baseline.py -t http://localhost:8000 \
+            -r baseline.html -J baseline.json -I -m 2
+
+      - name: ZAP sur les API (spécification OpenAPI de chaque service, avec jeton admin)
+        run: |
+          mode="-S"
+          if [ "${{ github.event.inputs.active }}" = "true" ]; then mode=""; fi
+          status=0
+          # service:port (ports publiés par compose.yaml)
+          for entry in user-service:8081 farm-service:8082 water-service:8083 weather-service:8084 \
+                       solar-service:8085 notification-service:8086 irrigation-service:8088; do
+            svc="${entry%%:*}"; port="${entry##*:}"
+            code=$(curl -s -o "zap-reports/openapi-$svc.json" -w "%{http_code}" \
+                   -H "Authorization: Bearer $TOKEN" "http://localhost:$port/v3/api-docs" || true)
+            if [ "$code" != "200" ]; then
+              echo "::warning::$svc : pas de spécification OpenAPI (HTTP $code), service ignoré."
+              continue
+            fi
+            echo "== ZAP API : $svc"
+            docker run --rm --network host -v "$PWD/zap-reports:/zap/wrk:rw" \
+              -e ZAP_AUTH_HEADER=Authorization -e ZAP_AUTH_HEADER_VALUE="Bearer $TOKEN" "$ZAP_IMAGE" \
+              zap-api-scan.py -t "/zap/wrk/openapi-$svc.json" -f openapi $mode -I \
+              -r "api-$svc.html" -J "api-$svc.json" \
+              || status=1
+          done
+          exit $status
+
+      - name: Journaux des conteneurs en cas d'échec
+        if: failure()
+        run: $COMPOSE logs --tail=80
+
+      - name: Conserver les rapports ZAP
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-reports
+          path: |
+            zap-reports/*.html
+            zap-reports/*.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Arrêter la plateforme
+        if: always()
+        run: $COMPOSE down -v

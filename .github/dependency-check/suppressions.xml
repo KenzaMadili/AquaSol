@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Faux positifs OWASP Dependency-Check.
+  Une ligne <suppress> par faux positif, avec une note qui explique POURQUOI.
+  Exemple (à copier, à adapter, à ne pas laisser tel quel) :
+
+  <suppress>
+    <notes>Faux positif : CVE concerne un autre produit portant le meme nom.</notes>
+    <packageUrl regex="true">^pkg:maven/org\.exemple/bibliotheque@.*$</packageUrl>
+    <cve>CVE-0000-00000</cve>
+  </suppress>
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+</suppressions>
