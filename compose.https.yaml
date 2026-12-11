@@ -1,0 +1,39 @@
+# HTTPS avec Caddy. À ajouter à COMPOSE_FILE :
+#   export COMPOSE_FILE=compose.yaml:compose.prod.yaml:compose.monitoring.yaml:compose.https.yaml
+services:
+  frontend:
+    ports: !reset []          # le frontend n'est plus exposé : seul Caddy reçoit le trafic public
+
+  grafana:
+    ports: !reset []          # Grafana n'est plus exposé en HTTP : on y accède par Caddy en HTTPS (port 3000)
+    environment:
+      GF_SERVER_ROOT_URL: https://${DOMAIN:-aquasol-wst1a.swedencentral.cloudapp.azure.com}:3000/
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "3000:3000"           # Grafana en HTTPS (la règle réseau Azure du port 3000 existe déjà)
+    environment:
+      DOMAIN: ${DOMAIN:-aquasol-wst1a.swedencentral.cloudapp.azure.com}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data          # garde le certificat (évite de le redemander à chaque redémarrage)
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - grafana
+    mem_limit: 64m
+    logging:
+      driver: fluentd
+      options:
+        fluentd-address: "127.0.0.1:24224"
+        fluentd-async: "true"
+        fluentd-sub-second-precision: "true"
+        tag: "{{.Name}}"
+
+volumes:
+  caddy_data:
+  caddy_config:

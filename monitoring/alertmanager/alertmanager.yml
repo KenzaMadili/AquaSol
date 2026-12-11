@@ -18,4 +18,4 @@ receivers:
           {{ .Annotations.description }}
           Gravité : {{ .Labels.severity }}{{ if .Labels.ip }} · IP : {{ .Labels.ip }}{{ end }}
           {{ end -}}
-          Tableau de bord : http://aquasol-wst1a.swedencentral.cloudapp.azure.com:3000/d/aquasol-security
+          Tableau de bord : https://aquasol-wst1a.swedencentral.cloudapp.azure.com:3000/d/aquasol-security

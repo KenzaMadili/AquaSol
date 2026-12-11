@@ -4,13 +4,13 @@ groups:
     rules:
       - alert: BruteForceConnexion
         expr: |-
-          sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |= "/api/auth/login" |= " 401 " | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" | path="/api/auth/login" | status="401" [5m])) >= 5
+          sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |= "/api/auth/login" |~ " (401|429) " | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" | path="/api/auth/login" | status=~"401|429" [5m])) >= 5
         labels:
           severity: critical
           type: securite
         annotations:
           summary: "Brute-force de connexion depuis {{ $labels.ip }}"
-          description: "{{ $value }} connexions refusées (401) en 5 minutes depuis {{ $labels.ip }} sur /api/auth/login."
+          description: "{{ $value }} connexions refusées (401) ou bloquées (429) en 5 minutes depuis {{ $labels.ip }} sur /api/auth/login."
       - alert: ScanOuFuzzingDetecte
         expr: |-
           sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |~ `( 401 | 403 | 404 )` | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" | status=~"401|403|404" | path!="/api/auth/login" [5m])) >= 40

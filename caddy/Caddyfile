@@ -1,0 +1,18 @@
+# Caddy : HTTPS automatique (certificat Let's Encrypt gratuit, renouvelé tout seul).
+
+# Le site AquaSol : https://<domaine>  (port 443 ; le port 80 redirige vers HTTPS)
+{$DOMAIN} {
+	encode gzip
+	header {
+		# Le navigateur ne passera plus qu'en HTTPS pendant 1 jour (valeur prudente pour un projet de test)
+		Strict-Transport-Security "max-age=86400"
+		-Server
+	}
+	reverse_proxy frontend:80
+}
+
+# Grafana : https://<domaine>:3000  (même certificat, Grafana garde son mot de passe)
+{$DOMAIN}:3000 {
+	header Strict-Transport-Security "max-age=86400"
+	reverse_proxy grafana:3000
+}
