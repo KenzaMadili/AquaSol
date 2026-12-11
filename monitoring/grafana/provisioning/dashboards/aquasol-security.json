@@ -1,0 +1,494 @@
+{
+ "uid": "aquasol-security",
+ "title": "AquaSol - Sécurité (SIEM léger)",
+ "tags": [
+  "aquasol",
+  "securite"
+ ],
+ "schemaVersion": 39,
+ "version": 1,
+ "editable": true,
+ "refresh": "1m",
+ "timezone": "browser",
+ "time": {
+  "from": "now-6h",
+  "to": "now"
+ },
+ "templating": {
+  "list": [
+   {
+    "name": "ds",
+    "label": "Source Loki",
+    "type": "datasource",
+    "query": "loki",
+    "current": {},
+    "hide": 0,
+    "refresh": 1,
+    "regex": "",
+    "options": []
+   }
+  ]
+ },
+ "annotations": {
+  "list": []
+ },
+ "panels": [
+  {
+   "id": 1,
+   "type": "stat",
+   "title": "Connexions échouées",
+   "description": "Réponses 401 sur /api/auth/login (mauvais mot de passe) sur la période affichée.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "sum(count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |= \"/api/auth/login\" |= \" 401 \" | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" | path=\"/api/auth/login\" | status=\"401\" [$__range]))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Requêtes suspectes",
+   "description": "Requêtes contenant un motif d'attaque connu (injection SQL, ../, <script>, /.env ...).",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "sum(count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |~ `(?i)(union(%20|\\+| )+select|\\.\\./|\\.\\.%2f|%2e%2e|/etc/passwd|etc%2fpasswd|<script|%3cscript|sleep\\(|or(%20|\\+| )1=1|/\\.env|/\\.git|wp-login|phpmyadmin|cmd\\.exe|/bin/sh)` | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" [$__range]))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "red",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Jetons refusés (gateway)",
+   "description": "Jetons JWT invalides ou expirés refusés par l'API Gateway.",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 8,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "sum(count_over_time({job=\"aquasol\", container_name=\"/aquasol-api-gateway-1\"} |= \"JWT rejected\" [$__range]))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "instant",
+     "instant": true
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "unit": "short",
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "green",
+        "value": null
+       },
+       {
+        "color": "orange",
+        "value": 1
+       }
+      ]
+     },
+     "color": {
+      "mode": "thresholds"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "colorMode": "background",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 4,
+   "type": "timeseries",
+   "title": "Connexions échouées dans le temps",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "sum(count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |= \"/api/auth/login\" |= \" 401 \" | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" | path=\"/api/auth/login\" | status=\"401\" [$__auto]))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "range",
+     "legendFormat": "échecs"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "lineWidth": 1
+     },
+     "noValue": "0",
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 5,
+   "type": "timeseries",
+   "title": "Requêtes par code HTTP",
+   "description": "",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 4,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "sum by (status) (count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" [$__auto]))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "range",
+     "legendFormat": "{{status}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "custom": {
+      "drawStyle": "bars",
+      "fillOpacity": 60,
+      "lineWidth": 1
+     },
+     "noValue": "0",
+     "unit": "short"
+    },
+    "overrides": []
+   },
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom"
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   }
+  },
+  {
+   "id": 6,
+   "type": "bargauge",
+   "title": "Top IP : connexions échouées",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "topk(10, sum by (ip) (count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |= \"/api/auth/login\" |= \" 401 \" | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" | path=\"/api/auth/login\" | status=\"401\" [$__range])))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "instant",
+     "instant": true,
+     "legendFormat": "{{ip}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "min": 0,
+     "color": {
+      "mode": "continuous-GrYlRd"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 7,
+   "type": "bargauge",
+   "title": "Top IP : requêtes suspectes",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 12,
+    "y": 12,
+    "w": 12,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "topk(10, sum by (ip) (count_over_time({job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |~ `(?i)(union(%20|\\+| )+select|\\.\\./|\\.\\.%2f|%2e%2e|/etc/passwd|etc%2fpasswd|<script|%3cscript|sleep\\(|or(%20|\\+| )1=1|/\\.env|/\\.git|wp-login|phpmyadmin|cmd\\.exe|/bin/sh)` | json log=\"log\" | line_format \"{{.log}}\" | regexp `^(?P<ip>\\S+) \\S+ \\S+ \\[[^\\]]*\\] \"(?P<method>[A-Z]+) (?P<path>\\S+) [^\"]*\" (?P<status>\\d{3})` | ip=~\".+\" [$__range])))",
+     "refId": "A",
+     "editorMode": "code",
+     "queryType": "instant",
+     "instant": true,
+     "legendFormat": "{{ip}}"
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "0",
+     "min": 0,
+     "color": {
+      "mode": "continuous-GrYlRd"
+     }
+    },
+    "overrides": []
+   },
+   "options": {
+    "displayMode": "gradient",
+    "orientation": "horizontal",
+    "showUnfilled": true,
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ],
+     "fields": "",
+     "values": false
+    }
+   }
+  },
+  {
+   "id": 8,
+   "type": "logs",
+   "title": "Détail des requêtes suspectes",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 20,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "{job=\"aquasol\", container_name=\"/aquasol-frontend-1\"} |~ `(?i)(union(%20|\\+| )+select|\\.\\./|\\.\\.%2f|%2e%2e|/etc/passwd|etc%2fpasswd|<script|%3cscript|sleep\\(|or(%20|\\+| )1=1|/\\.env|/\\.git|wp-login|phpmyadmin|cmd\\.exe|/bin/sh)`",
+     "refId": "A",
+     "queryType": "range",
+     "editorMode": "code"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  },
+  {
+   "id": 9,
+   "type": "logs",
+   "title": "Erreurs applicatives (ERROR)",
+   "datasource": {
+    "type": "loki",
+    "uid": "${ds}"
+   },
+   "gridPos": {
+    "x": 0,
+    "y": 30,
+    "w": 24,
+    "h": 10
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "${ds}"
+     },
+     "expr": "{job=\"aquasol\"} |= \"ERROR\"",
+     "refId": "A",
+     "queryType": "range",
+     "editorMode": "code"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true
+   }
+  }
+ ]
+}

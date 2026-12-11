@@ -1,0 +1,6 @@
+# Copier en terraform.tfvars puis remplir. Ce fichier ne contient AUCUN secret (clé PUBLIQUE seulement).
+subscription_id   = "00000000-0000-0000-0000-000000000000"
+ssh_public_key    = "ssh-ed25519 AAAA... votre-commentaire"
+ssh_allowed_cidrs = ["41.0.0.1/32"]   # votre IP publique (https://ifconfig.me), avec /32
+# location        = "swedencentral"      # valeur par defaut
+# vm_size         = "Standard_D2s_v5"    # valeur par defaut
