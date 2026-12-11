@@ -46,6 +46,7 @@ resource "azurerm_public_ip" "ip" {
 
 # Pare-feu : seuls le site (80), Grafana (3000) et SSH (restreint à votre IP) sont ouverts.
 resource "azurerm_network_security_group" "nsg" {
+  # checkov:skip=CKV_AZURE_160:Le port 80 doit rester public : site web, redirection vers HTTPS et validation du certificat Let's Encrypt (Caddy)
   name                = "nsg-${local.name}"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
@@ -103,6 +104,7 @@ resource "azurerm_network_security_group" "nsg" {
 }
 
 resource "azurerm_network_interface" "nic" {
+  # checkov:skip=CKV_AZURE_119:IP publique voulue : pas de budget pour un load balancer ou un bastion ; le trafic est filtré par le NSG
   name                = "nic-${local.name}"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
@@ -121,7 +123,14 @@ resource "azurerm_network_interface_security_group_association" "nic_nsg" {
   network_security_group_id = azurerm_network_security_group.nsg.id
 }
 
+# Le NSG est aussi appliqué au sous-réseau (défense en profondeur, exigé par Checkov CKV2_AZURE_31)
+resource "azurerm_subnet_network_security_group_association" "subnet_nsg" {
+  subnet_id                 = azurerm_subnet.subnet.id
+  network_security_group_id = azurerm_network_security_group.nsg.id
+}
+
 resource "azurerm_linux_virtual_machine" "vm" {
+  # checkov:skip=CKV_AZURE_50:Aucune extension VM utilisée ; le désactiver imposerait de recréer la VM déjà déployée
   name                = "vm-${local.name}"
   location            = azurerm_resource_group.rg.location
   resource_group_name = azurerm_resource_group.rg.name
