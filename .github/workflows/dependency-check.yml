@@ -11,6 +11,7 @@ on:
     branches: [develop]
     paths:
       - "**/pom.xml"
+      - ".github/dependency-check/**"
       - ".github/workflows/dependency-check.yml"
 
 permissions:
