@@ -8,6 +8,7 @@ RUN mvn package -DskipTests -B
 
 # Étape 2 : image finale, plus légère
 FROM eclipse-temurin:17-jre
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 RUN useradd --system --no-create-home appuser
 COPY --from=build /app/target/*.jar app.jar
