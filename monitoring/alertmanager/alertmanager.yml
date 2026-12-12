@@ -1,0 +1,21 @@
+route:
+  receiver: discord
+  group_by: [alertname]
+  group_wait: 30s
+  group_interval: 5m
+  repeat_interval: 4h
+
+receivers:
+  - name: discord
+    discord_configs:
+      - webhook_url_file: /etc/alertmanager/discord_webhook
+        send_resolved: true
+        # Message lisible : titre + resume + description (sans le long lien "Source" encode)
+        title: '{{ if eq .Status "firing" }}🚨 ALERTE{{ else }}✅ RÉSOLU{{ end }} · {{ .CommonLabels.alertname }}'
+        message: |-
+          {{ range .Alerts -}}
+          **{{ .Annotations.summary }}**
+          {{ .Annotations.description }}
+          Gravité : {{ .Labels.severity }}{{ if .Labels.ip }} · IP : {{ .Labels.ip }}{{ end }}
+          {{ end -}}
+          Tableau de bord : https://aquasol-wst1a.swedencentral.cloudapp.azure.com:3000/d/aquasol-security

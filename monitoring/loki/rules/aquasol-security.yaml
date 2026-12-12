@@ -1,0 +1,40 @@
+groups:
+  - name: aquasol-securite
+    interval: 1m
+    rules:
+      - alert: BruteForceConnexion
+        expr: |-
+          sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |= "/api/auth/login" |~ " (401|429) " | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" | path="/api/auth/login" | status=~"401|429" [5m])) >= 5
+        labels:
+          severity: critical
+          type: securite
+        annotations:
+          summary: "Brute-force de connexion depuis {{ $labels.ip }}"
+          description: "{{ $value }} connexions refusées (401) ou bloquées (429) en 5 minutes depuis {{ $labels.ip }} sur /api/auth/login."
+      - alert: ScanOuFuzzingDetecte
+        expr: |-
+          sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |~ `( 401 | 403 | 404 )` | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" | status=~"401|403|404" | path!="/api/auth/login" [5m])) >= 40
+        labels:
+          severity: warning
+          type: securite
+        annotations:
+          summary: "Scan ou fuzzing depuis {{ $labels.ip }}"
+          description: "{{ $value }} réponses 401/403/404 en 5 minutes depuis {{ $labels.ip }}."
+      - alert: RequeteMalveillanteDetectee
+        expr: |-
+          sum by (ip) (count_over_time({job="aquasol", container_name="/aquasol-frontend-1"} |~ `(?i)(union(%20|\+| )+select|\.\./|\.\.%2f|%2e%2e|/etc/passwd|etc%2fpasswd|<script|%3cscript|sleep\(|or(%20|\+| )1=1|/\.env|/\.git|wp-login|phpmyadmin|cmd\.exe|/bin/sh)` | json log="log" | line_format "{{.log}}" | regexp `^(?P<ip>\S+) \S+ \S+ \[[^\]]*\] "(?P<method>[A-Z]+) (?P<path>\S+) [^"]*" (?P<status>\d{3})` | ip=~".+" [5m])) >= 1
+        labels:
+          severity: warning
+          type: securite
+        annotations:
+          summary: "Requête suspecte depuis {{ $labels.ip }}"
+          description: "{{ $value }} requête(s) avec un motif d attaque (injection SQL, traversée de dossier, XSS, fichiers sensibles) depuis {{ $labels.ip }}."
+      - alert: JetonsRefusesParLaGateway
+        expr: |-
+          sum(count_over_time({job="aquasol", container_name="/aquasol-api-gateway-1"} |= "JWT rejected" [5m])) >= 30
+        labels:
+          severity: warning
+          type: securite
+        annotations:
+          summary: "Beaucoup de jetons JWT refusés"
+          description: "{{ $value }} jetons refusés par la gateway en 5 minutes (jetons expirés ou falsifiés)."

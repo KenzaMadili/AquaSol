@@ -1,0 +1,37 @@
+groups:
+  - name: aquasol-infra
+    rules:
+      - alert: SiteOuGatewayInjoignable
+        expr: probe_success{job="aquasol-health"} == 0
+        for: 2m
+        labels: {severity: critical}
+        annotations:
+          summary: "{{ $labels.instance }} ne répond plus"
+
+      - alert: MemoireMachineElevee
+        expr: (1 - node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes) > 0.90
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "Mémoire de la machine utilisée à {{ $value | humanizePercentage }}"
+
+      - alert: DisqueBientotPlein
+        expr: (1 - node_filesystem_avail_bytes{mountpoint="/rootfs",fstype!="tmpfs"} / node_filesystem_size_bytes{mountpoint="/rootfs",fstype!="tmpfs"}) > 0.85
+        for: 10m
+        labels: {severity: warning}
+        annotations:
+          summary: "Disque rempli à {{ $value | humanizePercentage }}"
+
+      - alert: ConteneurRedemarre
+        expr: (time() - container_start_time_seconds{name=~".+"}) < 300
+        for: 0m
+        labels: {severity: warning}
+        annotations:
+          summary: "Le conteneur {{ $labels.name }} a (re)démarré il y a moins de 5 minutes"
+
+      - alert: ConteneurProcheDeSaLimiteMemoire
+        expr: (container_memory_working_set_bytes{name=~".+"} / container_spec_memory_limit_bytes{name=~".+"}) > 0.92 and container_spec_memory_limit_bytes{name=~".+"} > 0
+        for: 5m
+        labels: {severity: warning}
+        annotations:
+          summary: "{{ $labels.name }} utilise plus de 92 % de sa limite mémoire"
