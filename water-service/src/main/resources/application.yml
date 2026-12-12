@@ -1,0 +1,54 @@
+server:
+  port: 8083
+
+services:
+  farm:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+  simulation:
+    base-url: ${SIMULATION_SERVICE_URL:http://localhost:8087}
+
+spring:
+  application:
+    name: water-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:waterdb}
+    username: ${DB_USER:water}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update          # simple pour le developpement ; Flyway pourra remplacer plus tard
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+# Convention definie par le Simulation Service (voir son README)
+water:
+  exchange: simulation.exchange
+  routing-key: simulation.water
+  queue: water.measurements     # queue propre au Water Service
+  irrigation-consumption-queue: water.irrigation-consumption
+  critical-level-percent: ${WATER_CRITICAL_LEVEL_PERCENT:30}   # seuil de remplissage manuel
+  alerts:
+    low-level-percent: ${WATER_ALERT_LOW_LEVEL_PERCENT:40}
+    critical-level-percent: ${WATER_ALERT_CRITICAL_LEVEL_PERCENT:30}
+    # Au-dessus du debit normal d'une irrigation (600 L/h) + consommation de fond, sinon chaque irrigation declenche une alerte
+    high-consumption-liters-per-hour: ${WATER_ALERT_HIGH_CONSUMPTION_LITERS_PER_HOUR:900}
+    irrigation-flow-liters-per-minute: ${WATER_ALERT_IRRIGATION_FLOW_LITERS_PER_MINUTE:10}
+    excessive-irrigation-multiplier: ${WATER_ALERT_EXCESSIVE_IRRIGATION_MULTIPLIER:1.5}
+    sensor-stale-after: ${WATER_ALERT_SENSOR_STALE_AFTER:PT15M}
+    sensor-scan-interval-ms: ${WATER_ALERT_SENSOR_SCAN_INTERVAL_MS:300000}
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

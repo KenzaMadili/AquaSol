@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Faux positifs et risques acceptés OWASP Dependency-Check.
+  Une ligne <suppress> par cas, avec une note qui explique POURQUOI.
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheck/dependency-suppression.1.3.xsd">
+  <suppress until="2027-02-01Z">
+    <notes>
+      Risque accepté : DOMPurify 3.4.17 embarqué dans swagger-ui 5.34.1 (springdoc).
+      L'exploitation demande qu'un moteur de template ré-analyse la sortie nettoyée,
+      ce que Swagger UI ne fait pas. Swagger UI n'est pas exposé publiquement
+      (ports des services fermés, Nginx ne route que /api/).
+      Correction prévue : monter swagger-ui dès qu'une version embarque DOMPurify 3.5.0 ou plus.
+    </notes>
+    <packageUrl regex="true">^pkg:javascript/DOMPurify@3\.4\.17$</packageUrl>
+    <cve>CVE-2026-144292</cve>
+  </suppress>
+</suppressions>

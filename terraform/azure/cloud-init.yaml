@@ -1,0 +1,21 @@
+#cloud-config
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - unzip
+runcmd:
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker ${admin_username}
+  - fallocate -l 2G /swapfile
+  - chmod 600 /swapfile
+  - mkswap /swapfile
+  - swapon /swapfile
+  - echo '/swapfile none swap sw 0 0' >> /etc/fstab
+  - echo 'vm.swappiness=10' > /etc/sysctl.d/99-swappiness.conf
+  - sysctl --system
+  - mkdir -p /opt/aquasol
+  - chown ${admin_username}:${admin_username} /opt/aquasol
+  - touch /var/log/aquasol-cloudinit-done

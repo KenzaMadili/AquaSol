@@ -1,0 +1,53 @@
+server:
+  port: 8086
+
+spring:
+  application:
+    name: notification-service
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5437}/${DB_NAME:notificationdb}
+    username: ${DB_USER:notification}
+    password: ${DB_PASSWORD:}
+  jpa:
+    hibernate:
+      ddl-auto: update          # simple pour le developpement ; Flyway pourra remplacer plus tard
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+    listener:
+      simple:
+        default-requeue-rejected: false   # un message rejete part en dead-letter, jamais en boucle
+        retry:
+          enabled: true                   # erreur transitoire (ex. base indisponible) : 3 essais...
+          max-attempts: 3
+          initial-interval: 1s
+          multiplier: 2
+          # ...puis le message est rejete vers la dead-letter queue
+  http:
+    client:
+      connect-timeout: 2s
+      read-timeout: 5s
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+# Contrat d'evenement d'alerte : voir README.md
+alerts:
+  exchange: alerts.exchange             # topic, durable : les services producteurs y publient
+  routing-key: alert.#                  # convention : alert.<service-source>.<type>
+  queue: notification.alerts            # queue propre au Notification Service
+  dead-letter-exchange: alerts.dlx
+  dead-letter-queue: notification.alerts.dlq
+
+farm:
+  service:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

@@ -1,0 +1,27 @@
+# Résultats de compilation et dépendances : jamais dans Git
+target/
+node_modules/
+dist/
+build/
+
+# Secrets locaux : seuls les .env.example sont versionnés
+.env
+.env.*
+!.env.example
+
+# Fichiers d'éditeur et de système
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Fichiers temporaires
+*.bak
+*.log
+
+monitoring/alertmanager/discord_webhook
+terraform/**/terraform.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/

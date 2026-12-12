@@ -1,0 +1,37 @@
+services:
+  rabbitmq:
+    image: rabbitmq:3-management
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-guest}
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  simulation-service:
+    build: .
+    ports:
+      - "8087:8087"
+    environment:
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER:-guest}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-guest}
+      SOLAR_FARM_ID: ${SOLAR_FARM_ID:?Set SOLAR_FARM_ID to an existing Farm Service ID}
+      # Vitesse du simulateur solaire : temps reel par defaut, acceleree seulement pour une demo (voir .env.example)
+      SOLAR_TICK_INTERVAL_MS: ${SOLAR_TICK_INTERVAL_MS:-60000}
+      SOLAR_STEP_MINUTES: ${SOLAR_STEP_MINUTES:-1}
+      SOLAR_ACCELERATED: ${SOLAR_ACCELERATED:-false}
+      # Meme principe pour l'eau
+      WATER_TICK_INTERVAL_MS: ${WATER_TICK_INTERVAL_MS:-60000}
+      WATER_STEP_MINUTES: ${WATER_STEP_MINUTES:-1}
+      WATER_ACCELERATED: ${WATER_ACCELERATED:-false}
+      # Vitesse du sol : 1 = temps reel (environ 0,4 point d'humidite perdu par heure), 180 = demo acceleree
+      SIMULATION_SOIL_SPEED: ${SOIL_SPEED:-1}
+    depends_on:
+      rabbitmq:
+        condition: service_healthy

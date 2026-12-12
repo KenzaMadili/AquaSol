@@ -1,0 +1,328 @@
+/* =====================================================================
+   AquaSol — "Oasis" design tokens and base styles
+   Water (lagoon) × Sun (saffron) × Palm (green) on warm sand.
+   Every colour has one job; pages use these variables, never raw hex.
+   ===================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* ---- Surfaces ---- */
+  --color-bg: #f2efe7;            /* sand: page background */
+  --color-surface: #ffffff;       /* paper: cards */
+  --color-surface-2: #f8f6f0;     /* quiet panels inside cards */
+  --color-chip: #f4f2ec;          /* pills, stat chips */
+  --color-border: #e6e1d5;
+  --color-border-soft: #f0ece3;
+  --color-border-strong: #d8d1c1;
+  --color-card-border: rgb(19 33 28 / 0.06);
+  --color-surface-glass: rgb(255 255 255 / 0.6);
+  --color-overlay: rgb(13 27 23 / 0.45);
+
+  /* ---- Text ---- */
+  --color-text: #13211c;          /* ink */
+  --color-text-2: #34443d;
+  --color-muted: #5e6c65;         /* 5.5:1 on white, 4.8:1 on sand */
+  --color-placeholder: #65716b;   /* 4.7:1 on the field background */
+
+  /* ---- Brand ---- */
+  --color-cedar: #0d1b17;         /* sidebar */
+  --color-cedar-2: #16271f;
+  --color-cedar-text: #c9d4ce;
+  --color-primary: #0e7a4e;       /* palm */
+  --color-primary-strong: #0a5c3b;
+  --color-primary-soft: #e2f0e6;
+  --color-lime: #c8f169;          /* active / accent, always with cedar text */
+
+  /* ---- Data colours ---- */
+  --color-water: #0f8fa3;         /* lagoon */
+  --color-water-ink: #0b6b7b;
+  --color-water-soft: #e3f3f5;
+  --color-water-light: #7fdce8;
+  --color-water-strong: #0c7a8b;  /* fill behind white text: 5:1 */
+  --color-sun: #f2b33d;           /* saffron */
+  --color-sun-ink: #8f5200;
+  --color-sun-soft: #fcefd5;
+  --color-soil: #8c5a36;
+
+  /* ---- Status ---- */
+  --color-success: #1e9e64;
+  --color-success-ink: #0a5c3b;
+  --color-success-soft: #e2f0e6;
+  --color-warning: #e08a1e;
+  --color-warning-ink: #8f5200;
+  --color-warning-soft: #fdeed8;
+  --color-danger: #c2492f;        /* terracotta */
+  --color-danger-ink: #9e3520;
+  --color-danger-soft: #fae6e0;
+  --color-info: var(--color-water);
+  --color-info-ink: var(--color-water-ink);
+  --color-info-soft: var(--color-water-soft);
+  --color-scheduled-ink: #2f5c9e;
+  --color-scheduled-soft: #eef3fb;
+  --color-neutral-ink: #34443d;
+  --color-neutral-soft: #f1eee6;
+
+  /* ---- Roles that differ between light and dark ---- */
+  --color-link: #0e7a4e;          /* primary used as text */
+  --color-primary-ink: #0a5c3b;   /* strong green used as text or icon */
+  --color-chip-hover: #ebe6da;
+  --color-border-hover: #d3ccbc;
+  --color-row-hover: #faf8f3;
+  --color-track: #ddd7c9;
+  --color-success-border: #cde6d6;
+  --color-warning-border: #f2ddb8;
+  --color-danger-border: #f1d2c8;
+  --color-danger-border-strong: #e9b4a6;
+  --color-water-border: #cde9ec;
+  --color-water-tint: #d3edf0;
+  --color-info-tint: #f0f8f9;
+  --color-warning-tint: #fdf6ea;
+  --color-danger-tint: #fcf1ee;
+  --sky-sun: #f4f7fb;
+  --sky-cloud: #eef2f6;
+  --sky-rain: #eaf4f7;
+  --scene-a: #eef3ec;
+  --scene-b: #f7f5ef;
+  --skeleton-base: #ebe6da;
+  --skeleton-shine: #f6f3ec;
+  --chart-grid: #eee9de;
+  --chart-tick: #5e6c65;
+
+  /* ---- Gradients ---- */
+  --gradient-hero:
+    radial-gradient(55% 75% at 86% 10%, rgb(242 179 61 / 0.55), rgb(242 179 61 / 0) 62%),
+    radial-gradient(70% 90% at 0% 105%, rgb(20 163 184 / 0.5), rgb(20 163 184 / 0) 60%),
+    linear-gradient(140deg, #0a231b 0%, #0d3b2b 42%, #11563d 72%, #17705a 100%);
+  --gradient-water: linear-gradient(90deg, #7fdce8, #0b6b7b);
+  --gradient-sun: linear-gradient(90deg, #f7c657, #e08a1e);
+  --gradient-palm: linear-gradient(90deg, #8cc152, #0e7a4e);
+
+  /* ---- Radius ---- */
+  --radius-xs: 8px;
+  --radius-sm: 12px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 24px;
+  --radius-2xl: 30px;
+  --radius-pill: 999px;
+
+  /* ---- Shadows (soft, layered) ---- */
+  --shadow-sm: 0 1px 2px rgb(19 33 28 / 0.05);
+  --shadow-card: 0 1px 2px rgb(19 33 28 / 0.04), 0 12px 30px -14px rgb(19 33 28 / 0.14);
+  --shadow-card-hover: 0 1px 2px rgb(19 33 28 / 0.05), 0 22px 44px -18px rgb(19 33 28 / 0.22);
+  --shadow-pop: 0 24px 60px -20px rgb(13 27 23 / 0.45);
+  --shadow-hero: 0 34px 64px -34px rgb(10 35 27 / 0.65);
+  --shadow-focus: 0 0 0 3px rgb(14 122 78 / 0.22);
+
+  /* ---- Spacing (4 px scale) ---- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ---- Type ---- */
+  --font-sans: "Inter Variable", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Newsreader Variable", "Newsreader", Georgia, "Times New Roman", serif;
+  --text-xs: 0.75rem;     /* 12 */
+  --text-sm: 0.8125rem;   /* 13 */
+  --text-base: 0.9375rem; /* 15 */
+  --text-md: 1rem;        /* 16 */
+  --text-lg: 1.125rem;    /* 18 */
+  --text-xl: 1.375rem;    /* 22 */
+  --text-2xl: 1.75rem;    /* 28 */
+  --text-3xl: 2.25rem;    /* 36 */
+  --text-4xl: 3rem;       /* 48 */
+  --text-5xl: 3.5rem;     /* 56 */
+
+  /* ---- Motion ---- */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-press: 140ms;
+  --duration-fast: 180ms;
+  --duration-base: 240ms;
+  --duration-slow: 320ms;
+  --duration-enter: 700ms;
+  --duration-fill: 900ms;
+
+  /* ---- Layout ---- */
+  --page-max: 1240px;
+  --sidebar-width: 248px;
+  --sidebar-collapsed: 84px;
+}
+
+/* ---- Reset ---- */
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+/* =====================================================================
+   Dark theme — same tokens, night values. <html data-theme="dark"> is set
+   from the saved choice or the system setting (components/ui/theme.js).
+   Inks are light tints for text on the dark "soft" fills; fills behind
+   white text (primary, water-strong) keep at least 4.5:1.
+   ===================================================================== */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #0a1210;
+  --color-surface: #111c18;
+  --color-surface-2: #15221d;
+  --color-chip: #1a2923;
+  --color-border: #24352d;
+  --color-border-soft: #1c2b25;
+  --color-border-strong: #2f4339;
+  --color-card-border: rgb(255 255 255 / 0.06);
+  --color-surface-glass: rgb(17 28 24 / 0.65);
+  --color-overlay: rgb(0 0 0 / 0.6);
+
+  --color-text: #e8efeb;
+  --color-text-2: #c4d0ca;
+  --color-muted: #97a69f;
+  --color-placeholder: #849189;
+
+  --color-cedar-2: #13221c;
+  --color-primary-soft: #173527;
+  --color-water-soft: #0f2d34;
+  --color-sun-ink: #f3c46e;
+  --color-sun-soft: #352a12;
+
+  --color-success-ink: #8fdfb4;
+  --color-success-soft: #173527;
+  --color-warning-ink: #f3c46e;
+  --color-warning-soft: #352a12;
+  --color-danger-ink: #f4a28f;
+  --color-danger-soft: #3a1d17;
+  --color-water-ink: #84d7e3;
+  --color-scheduled-ink: #a9c4f0;
+  --color-scheduled-soft: #1a2a43;
+  --color-neutral-ink: #c4d0ca;
+  --color-neutral-soft: #1d2a25;
+
+  --color-link: #6fd6a3;
+  --color-primary-ink: #8fdfb4;
+  --color-chip-hover: #22342c;
+  --color-border-hover: #3a5045;
+  --color-row-hover: #16241e;
+  --color-track: #2a3b33;
+  --color-success-border: #285a43;
+  --color-warning-border: #5a4419;
+  --color-danger-border: #5d2b21;
+  --color-danger-border-strong: #7c3627;
+  --color-water-border: #1d4e58;
+  --color-water-tint: #12363e;
+  --color-info-tint: #0f262b;
+  --color-warning-tint: #29210f;
+  --color-danger-tint: #2a1612;
+  --sky-sun: #1d2a23;
+  --sky-cloud: #19242a;
+  --sky-rain: #102d34;
+  --scene-a: #15291f;
+  --scene-b: #111c18;
+  --skeleton-base: #1a2923;
+  --skeleton-shine: #24362e;
+  --chart-grid: #22332b;
+  --chart-tick: #97a69f;
+
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: inset 0 1px 0 rgb(255 255 255 / 0.03), 0 14px 32px -18px rgb(0 0 0 / 0.7);
+  --shadow-card-hover: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 24px 48px -20px rgb(0 0 0 / 0.8);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.75);
+  --shadow-focus: 0 0 0 3px rgb(111 214 163 / 0.3);
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  font-family: var(--font-sans);
+  line-height: 1.5;
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+svg {
+  flex-shrink: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--color-link);
+}
+
+a:hover {
+  color: var(--color-primary-ink);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+/* Visible keyboard focus everywhere (never removed, only restyled). */
+:focus-visible {
+  outline: 3px solid rgb(14 122 78 / 0.45);
+  outline-offset: 2px;
+}
+
+/* ---- Utilities ---- */
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---- Motion preference: keep end states, drop the movement ---- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+}

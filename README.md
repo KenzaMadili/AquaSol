@@ -27,8 +27,8 @@ Chaque microservice possède son propre code, sa propre base PostgreSQL et son p
 | `farm-service` | Exploitation, parcelles, cultures | À faire |
 | `soil-service` | Analyses de sol, humidité simulée | À faire |
 | `water-service` | Niveau d'eau, consommation, historique | À faire |
-| `solar-service` | Production et énergie solaire | À faire |
-| `weather-service` | Météo et prévisions simulées | À faire |
+| `solar-service` | Production, disponibilité et historique solaire (AQUA-22/23/24) | En cours |
+| `weather-service` | Intégration météo externe et contrats internes (AQUA-44) | En cours |
 | `irrigation-service` | Pilotage de la pompe, programmation | À faire |
 | `irrigation-recommendation-service` | Recommandation d'irrigation | À faire |
 | `crop-recommendation-service` | Recommandation de culture | À faire |
@@ -79,14 +79,19 @@ git pull
 git checkout -b feature/nom-de-la-tache
 ```
 
-## Lancer un microservice (exemple : user-service)
+## Lancer toute la plateforme
 
-Prérequis : Docker Desktop, Java 17 (pour les tests hors Docker).
+Prérequis : Docker Desktop avec Docker Compose.
 
-1. Aller dans le dossier du service : `cd user-service`
-2. Créer un fichier `.env` à partir de `.env.example` et renseigner les valeurs (ne jamais le commiter).
-3. Lancer : `docker compose up --build`
-4. Le service répond sur `http://localhost:8081`. Un fichier `test.http` contient des requêtes d'exemple.
+1. À la racine du dépôt, copiez `.env.example` vers `.env` puis renseignez les mots de passe, un secret JWT aléatoire d'au moins 32 caractères, l'identifiant d'une ferme existante et une clé WeatherAPI.
+2. Lancez toute la plateforme avec `docker compose up --build`.
+3. L'API Gateway est disponible sur `http://localhost:8080`. RabbitMQ Management est disponible sur `http://localhost:15672`.
+
+La commande démarre les 10 services applicatifs, leurs six bases PostgreSQL et RabbitMQ. Utilisez `docker compose down` pour arrêter la plateforme. Les données restent dans les volumes Docker; ajoutez `-v` à `down` seulement si vous souhaitez aussi les effacer.
+
+Chaque service garde son propre `docker-compose.yml` pour un lancement isolé. La configuration à la racine est destinée au démarrage complet de la plateforme.
+
+Le frontend n'a pas encore de Dockerfile; démarrez-le séparément avec `cd frontend`, `npm install`, puis `npm run dev` si vous souhaitez aussi lancer l'interface web.
 
 Lancer les tests unitaires : `./mvnw test -Dtest="AuthServiceTest,UserServiceTest"`
 

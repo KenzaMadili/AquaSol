@@ -1,0 +1,144 @@
+# Monitoring + logs (SIEM léger) :
+#   docker compose -f compose.yaml -f compose.prod.yaml -f compose.monitoring.yaml up -d
+# Métriques : Prometheus (+ cAdvisor, node-exporter, blackbox) -> alertes Alertmanager -> Discord
+# Logs      : Docker (driver fluentd) -> Fluent Bit -> Loki -> Grafana
+# Seul Grafana (port 3000, avec mot de passe) est ouvert ; le reste n'écoute que sur 127.0.0.1.
+x-logging: &fluent-logging
+  driver: fluentd
+  options:
+    fluentd-address: "127.0.0.1:24224"
+    fluentd-async: "true"
+    fluentd-sub-second-precision: "true"   # horodatage precis : sans cela Loki fusionne les lignes identiques du meme instant
+    tag: "{{.Name}}"
+
+services:
+  user-service:
+    logging: *fluent-logging
+  farm-service:
+    logging: *fluent-logging
+  water-service:
+    logging: *fluent-logging
+  solar-service:
+    logging: *fluent-logging
+  weather-service:
+    logging: *fluent-logging
+  irrigation-service:
+    logging: *fluent-logging
+  notification-service:
+    logging: *fluent-logging
+  simulation-service:
+    logging: *fluent-logging
+  dashboard-service:
+    logging: *fluent-logging
+  api-gateway:
+    logging: *fluent-logging
+  rabbitmq:
+    logging: *fluent-logging
+  frontend:
+    logging: *fluent-logging
+
+  fluent-bit:
+    image: fluent/fluent-bit:3.2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:24224:24224"
+    volumes:
+      - ./monitoring/fluent-bit/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+    depends_on:
+      - loki
+    mem_limit: 64m
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: -config.file=/etc/loki/loki.yaml
+    ports:
+      - "127.0.0.1:3100:3100"
+    volumes:
+      - ./monitoring/loki/loki.yaml:/etc/loki/loki.yaml:ro
+      - ./monitoring/loki/rules:/loki/rules/fake:ro
+      - loki-data:/loki
+    mem_limit: 256m
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --storage.tsdb.retention.size=1GB
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - prometheus-data:/prometheus
+    mem_limit: 256m
+
+  alertmanager:
+    image: prom/alertmanager:v0.28.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    ports:
+      - "127.0.0.1:9093:9093"
+    volumes:
+      - ./monitoring/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager/discord_webhook:/etc/alertmanager/discord_webhook:ro
+    mem_limit: 64m
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.49.1
+    restart: unless-stopped
+    privileged: true
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    mem_limit: 160m
+
+  node-exporter:
+    image: prom/node-exporter:v1.8.2
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    command:
+      - --path.procfs=/host/proc
+      - --path.sysfs=/host/sys
+      - --path.rootfs=/rootfs
+    mem_limit: 48m
+
+  blackbox:
+    image: prom/blackbox-exporter:v0.25.0
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/blackbox/blackbox.yml
+    volumes:
+      - ./monitoring/blackbox/blackbox.yml:/etc/blackbox/blackbox.yml:ro
+    mem_limit: 48m
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in the root .env file}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - loki
+    mem_limit: 256m
+
+volumes:
+  loki-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,55 @@
+server:
+  port: 8089
+
+spring:
+  application:
+    name: dashboard-service
+
+jwt:
+  secret: ${JWT_SECRET}         # obligatoire, identique au User Service (jamais dans Git)
+
+dashboard:
+  health:
+    services:
+      user: ${USER_SERVICE_URL:http://localhost:8081}
+      farm: ${FARM_SERVICE_URL:http://localhost:8082}
+      water: ${WATER_SERVICE_URL:http://localhost:8083}
+      weather: ${WEATHER_SERVICE_URL:http://localhost:8084}
+      solar: ${SOLAR_SERVICE_URL:http://localhost:8085}
+      notification: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+      simulation: ${SIMULATION_SERVICE_URL:http://localhost:8087}
+      irrigation: ${IRRIGATION_SERVICE_URL:http://localhost:8088}
+      dashboard: http://localhost:8089
+      gateway: ${API_GATEWAY_URL:http://localhost:8080}
+  # Services interroges (API composition) : le Dashboard n accede jamais a leurs bases de donnees.
+  services:
+    farm:
+      base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+    water:
+      base-url: ${WATER_SERVICE_URL:http://localhost:8083}
+    weather:
+      base-url: ${WEATHER_SERVICE_URL:http://localhost:8084}
+    solar:
+      base-url: ${SOLAR_SERVICE_URL:http://localhost:8085}
+    notification:
+      base-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8086}
+    irrigation:
+      base-url: ${IRRIGATION_SERVICE_URL:http://localhost:8088}
+  http:
+    connect-timeout-ms: 1000    # delai pour joindre un service
+    read-timeout-ms: 2000       # delai pour qu il reponde
+  section-timeout-ms: 2500      # delai maximal par section (file d attente comprise) : le total reste < 3 s
+  stale-after-minutes:          # au dela, la donnee est marquee STALE (trop ancienne)
+    water: 15
+    solar: 15
+    weather: 120
+  alerts:
+    limit: 5                    # nombre d alertes recentes affichees
+  executor:
+    threads: 16
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

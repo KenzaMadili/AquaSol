@@ -1,0 +1,353 @@
+/* =====================================================================
+   Sign in: an aurora panel with the floating farm island on the left,
+   a calm form card on sand on the right. On phones the panel becomes
+   a short band above the card.
+   ===================================================================== */
+
+.login-page {
+  display: grid;
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--color-bg);
+}
+
+/* ---------- Visual panel ---------- */
+.login-visual {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: auto minmax(260px, 1fr) auto auto;
+  gap: 18px;
+  padding: 40px clamp(28px, 6%, 72px) 36px;
+  background: var(--gradient-hero);
+  color: #ffffff;
+}
+.login-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(60% 50% at 50% 45%, rgb(200 241 105 / 0.1), transparent 70%);
+  pointer-events: none;
+}
+.login-visual > * {
+  position: relative;
+  z-index: 1;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.login-brand-mark {
+  border-radius: 14px;
+  background: var(--color-lime);
+  color: var(--color-cedar);
+  box-shadow: 0 0 0 5px rgb(200 241 105 / 0.14);
+}
+.brand h1 {
+  color: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 1.6rem;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.brand h1 span {
+  color: var(--color-lime);
+}
+
+.visual-content {
+  max-width: 520px;
+  animation: ui-rise 700ms var(--ease-out) 120ms backwards;
+}
+.eyebrow {
+  margin-bottom: 14px;
+  color: var(--color-lime);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+.visual-content h2 {
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: clamp(2.4rem, 1.6rem + 2.4vw, 3.6rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+}
+.visual-description {
+  max-width: 420px;
+  margin-top: 16px;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+.features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 22px;
+}
+.features div {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 14px 7px 8px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.05));
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.features svg {
+  box-sizing: content-box;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--color-lime);
+  color: var(--color-cedar);
+}
+.visual-footer {
+  color: rgb(255 255 255 / 0.55);
+  font-size: var(--text-sm);
+}
+
+/* ---------- Form side ---------- */
+.login-form-section {
+  display: grid;
+  place-items: center;
+  padding: 40px 24px;
+  background:
+    radial-gradient(50% 40% at 100% 0%, rgb(247 198 87 / 0.14), transparent 70%),
+    radial-gradient(50% 40% at 0% 100%, rgb(127 220 232 / 0.14), transparent 70%),
+    var(--color-bg);
+}
+.login-card {
+  width: 100%;
+  max-width: 440px;
+  padding: 38px 36px 30px;
+  border: 1px solid var(--color-card-border);
+  border-radius: 28px;
+  background: var(--color-surface);
+  box-shadow: 0 40px 80px -40px rgb(19 33 28 / 0.35), var(--shadow-card);
+  animation: ui-rise 600ms var(--ease-out) backwards;
+}
+.login-logo {
+  margin-bottom: 22px;
+}
+.welcome-label {
+  margin-bottom: 8px;
+  color: var(--color-link);
+  font-size: 0.72rem;
+  font-weight: 650;
+  letter-spacing: 0.16em;
+}
+.login-card h2 {
+  color: var(--color-text);
+  font-family: var(--font-display);
+  font-optical-sizing: auto;
+  font-size: 2.1rem;
+  font-weight: 450;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+.login-subtitle {
+  margin: 8px 0 26px;
+  color: var(--color-muted);
+}
+
+.form-group {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+.form-group label {
+  color: var(--color-text-2);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.form-group input {
+  width: 100%;
+  height: 50px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface-2);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  transition:
+    border-color var(--duration-fast) ease,
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease;
+}
+.form-group input::placeholder {
+  color: var(--color-placeholder);
+}
+.form-group input:hover {
+  border-color: var(--color-border-hover);
+}
+.form-group input:focus-visible {
+  border-color: var(--color-primary);
+  background: var(--color-surface);
+  outline: none;
+  box-shadow: var(--shadow-focus);
+}
+.password-input {
+  position: relative;
+}
+.password-input input {
+  padding-right: 84px;
+}
+.show-password {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  min-width: 62px;
+  height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--color-chip);
+  color: var(--color-text-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  transform: translateY(-50%);
+  transition: background-color var(--duration-fast) ease, transform var(--duration-press) var(--ease-out);
+}
+.show-password:hover {
+  background: var(--color-chip-hover);
+  color: var(--color-text);
+}
+.show-password:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.login-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-danger-border);
+  border-radius: var(--radius-md);
+  background: var(--color-danger-soft);
+  color: var(--color-danger-ink);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+  animation: ui-scale-in var(--duration-base) var(--ease-out) both;
+}
+.login-error.login-notice {
+  border-color: var(--color-warning-border);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-ink);
+}
+.login-error::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-top: 0.45em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.login-button {
+  width: 100%;
+  height: 52px;
+  margin-top: 4px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary);
+  color: #ffffff;
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: 0 16px 28px -14px rgb(14 122 78 / 0.75);
+  transition:
+    background-color var(--duration-fast) ease,
+    box-shadow var(--duration-fast) ease,
+    transform var(--duration-press) var(--ease-out);
+}
+.login-button:hover:not(:disabled) {
+  background: var(--color-primary-strong);
+}
+.login-button:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.login-button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.login-help {
+  margin-top: 22px;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+.login-help span {
+  color: var(--color-text);
+  font-weight: 600;
+}
+
+/* ---------- Narrower screens ---------- */
+@media (max-width: 1100px) {
+  .login-visual .login-scene {
+    --ls-scale: 0.82;
+  }
+}
+@media (max-width: 860px) {
+  .login-page {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+  .login-visual {
+    grid-template-rows: auto auto;
+    gap: 14px;
+    min-height: 260px;
+    padding: 24px 22px 64px;
+  }
+  .login-visual .login-scene {
+    --ls-scale: 0.46;
+    position: absolute;
+    top: 0;
+    right: -104px;
+    z-index: 0;
+    width: 330px;
+    height: 280px;
+    min-height: 0;
+  }
+  .visual-content {
+    max-width: 56%;
+  }
+  .visual-content h2 {
+    font-size: 2.1rem;
+  }
+  .eyebrow,
+  .visual-description,
+  .features,
+  .visual-footer {
+    display: none;
+  }
+  .login-form-section {
+    align-items: start;
+    margin-top: -40px;
+    padding: 0 16px 32px;
+    background: transparent;
+  }
+  .login-card {
+    position: relative;
+    z-index: 1;
+    padding: 30px 22px 24px;
+  }
+}
+@media (max-width: 380px) {
+  .visual-content {
+    max-width: 70%;
+  }
+  .visual-content h2 {
+    font-size: 1.8rem;
+  }
+}

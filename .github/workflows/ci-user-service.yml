@@ -1,0 +1,63 @@
+
+name: User Service CI
+
+on:
+  push:
+    branches:
+      - develop
+      - 'feature/**'
+    paths:
+      - 'user-service/**'
+      - '.github/workflows/ci-user-service.yml'
+  pull_request:
+    branches:
+      - develop
+    paths:
+      - 'user-service/**'
+      - '.github/workflows/ci-user-service.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: userdb
+          POSTGRES_USER: user_service
+          POSTGRES_PASSWORD: ci_test_password
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U user_service -d userdb"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
+    defaults:
+      run:
+        working-directory: user-service
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: user-service/pom.xml
+
+      - name: Build and run tests
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/userdb
+          SPRING_DATASOURCE_USERNAME: user_service
+          SPRING_DATASOURCE_PASSWORD: ci_test_password
+          JWT_SECRET: ci-only-${{ github.sha }}-${{ github.run_id }}
+        run: mvn --batch-mode --no-transfer-progress clean verify

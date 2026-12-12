@@ -1,0 +1,14 @@
+target/
+.idea/
+*.iml
+.vscode/
+.env
+# Maven build output
+target/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# VS Code
+.vscode/

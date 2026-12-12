@@ -1,0 +1,124 @@
+name: Dependency-Check
+
+# Analyse des bibliothèques Java de TOUS les microservices avec la base NVD (OWASP Dependency-Check).
+# Trivy (security.yml) fait déjà un contrôle ; celui-ci le complète avec une autre source de vulnérabilités.
+# Pour économiser les minutes GitHub Actions : hebdomadaire, manuel, ou quand un pom.xml change.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 4 * * 2"
+  pull_request:
+    branches: [develop]
+    paths:
+      - "**/pom.xml"
+      - ".github/dependency-check/**"
+      - ".github/workflows/dependency-check.yml"
+
+permissions:
+  contents: read
+
+env:
+  # Le pipeline échoue à partir de ce score CVSS (10 = critique maximal). 9 = seulement les critiques.
+  # Quand les vulnérabilités sont corrigées, descendre à 7 (HIGH).
+  FAIL_ON_CVSS: "9"
+
+jobs:
+  dependency-check:
+    name: OWASP Dependency-Check (tous les services)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Vérifier que la clé NVD existe
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          if [ -z "$NVD_API_KEY" ]; then
+            echo "::error::Secret NVD_API_KEY manquant. Settings > Secrets and variables > Actions > New repository secret."
+            exit 1
+          fi
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+          cache-dependency-path: "**/pom.xml"
+
+      - name: Copier les dépendances de chaque service
+        run: |
+          mkdir -p dc-input
+          for pom in */pom.xml; do
+            svc="$(dirname "$pom")"
+            echo "== $svc"
+            mvn -B -q -f "$pom" dependency:copy-dependencies \
+              -DincludeScope=runtime \
+              -DoutputDirectory="$PWD/dc-input/$svc"
+          done
+          find dc-input -name '*.jar' | wc -l
+
+      - name: Semaine courante (clé de cache)
+        id: week
+        run: echo "w=$(date +%G-%V)" >> "$GITHUB_OUTPUT"
+
+      - name: Restaurer la base NVD (reprend là où le run précédent s'est arrêté)
+        uses: actions/cache/restore@v4
+        with:
+          path: dc-data
+          key: dc-data-${{ steps.week.outputs.w }}
+          restore-keys: dc-data-
+
+      - name: Analyser avec Dependency-Check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          mkdir -p dc-data dc-reports
+          chmod -R 777 dc-data dc-reports
+          docker run --rm \
+            -u "$(id -u):$(id -g)" \
+            -v "$PWD/dc-input:/src:ro" \
+            -v "$PWD/dc-data:/usr/share/dependency-check/data" \
+            -v "$PWD/dc-reports:/report" \
+            -v "$PWD/.github/dependency-check:/suppress:ro" \
+            owasp/dependency-check:latest \
+            --project AquaSol \
+            --scan /src \
+            --out /report \
+            --format HTML --format JSON \
+            --suppression /suppress/suppressions.xml \
+            --nvdApiKey "$NVD_API_KEY" \
+            --disableOssIndex --disableAssembly --disableCentral \
+            --nvdApiDelay 2000 --nvdMaxRetryCount 10 \
+            --failOnCVSS "$FAIL_ON_CVSS"
+
+      - name: Sauvegarder la base NVD (même si l'analyse échoue, le prochain run continuera)
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: dc-data
+          key: dc-data-${{ steps.week.outputs.w }}-${{ github.run_id }}
+
+      - name: Résumé dans l'onglet du run
+        if: always()
+        run: |
+          f=dc-reports/dependency-check-report.json
+          {
+            echo "### Dependency-Check : vulnérabilités par gravité"
+            if [ -f "$f" ]; then
+              jq -r '[.dependencies[]?.vulnerabilities[]? | .severity] | group_by(.) | map("- \(.[0]) : \(length)") | .[]' "$f"
+            else
+              echo "Rapport absent (l'analyse a échoué avant la fin)."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Conserver les rapports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: dc-reports
+          if-no-files-found: warn
+          retention-days: 14

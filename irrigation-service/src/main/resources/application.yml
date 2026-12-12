@@ -1,0 +1,74 @@
+
+server:
+  port: 8088
+
+spring:
+  # Jackson 3 (Spring Boot 4) refuse null pour un int/double/boolean : on garde le comportement de Boot 3
+  jackson:
+    deserialization:
+      fail-on-null-for-primitives: false
+  application:
+    name: irrigation-service
+
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5435}/${DB_NAME:irrigationdb}
+    username: ${DB_USER:irrigation}
+    password: ${DB_PASSWORD:}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    open-in-view: false
+  rabbitmq:
+    host: ${RABBITMQ_HOST:localhost}
+    port: ${RABBITMQ_PORT:5672}
+    username: ${RABBITMQ_USER:guest}
+    password: ${RABBITMQ_PASSWORD:guest}
+
+jwt:
+  secret: ${JWT_SECRET}
+
+services:
+  farm:
+    base-url: ${FARM_SERVICE_URL:http://localhost:8082}
+  weather:
+    base-url: ${WEATHER_SERVICE_URL:http://localhost:8084}
+  simulation:
+    base-url: ${SIMULATION_SERVICE_URL:http://localhost:8087}
+  water:
+    base-url: ${WATER_SERVICE_URL:http://localhost:8083}
+  solar:
+    base-url: ${SOLAR_SERVICE_URL:http://localhost:8085}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+simulation:
+  pump:
+    start-success: ${PUMP_START_SUCCESS:true}
+    stop-success: ${PUMP_STOP_SUCCESS:true}
+    status-stale-after-seconds: 300
+
+alerts:
+  exchange: ${ALERTS_EXCHANGE:alerts.exchange}
+  irrigation:
+    pump-flow-liters-per-minute: ${IRRIGATION_ALERT_PUMP_FLOW_LITERS_PER_MINUTE:10}
+
+# Aucun seuil ou dosage agronomique par défaut : l'équipe doit valider les paramètres.
+# Une humidité sous le seuil configuré déclenche une recommandation explicable.
+# Si les deux seuils météo sont configurés, la première échéance prévue diffère la recommandation
+# lorsqu'elle atteint à la fois le seuil de probabilité et le seuil de précipitations.
+aquasol:
+  recommendation:
+    maximum-soil-measurement-age: ${AQUASOL_RECOMMENDATION_MAXIMUM_SOIL_MEASUREMENT_AGE:PT2H}
+    maximum-weather-age: ${AQUASOL_RECOMMENDATION_MAXIMUM_WEATHER_AGE:PT3H}
+    maximum-water-measurement-age: ${AQUASOL_RECOMMENDATION_MAXIMUM_WATER_MEASUREMENT_AGE:PT1H}
+    # Optionnels, à valider avant activation :
+    # soil-moisture-threshold-percent: ${AQUASOL_RECOMMENDATION_SOIL_MOISTURE_THRESHOLD_PERCENT}
+    # millimeters-per-moisture-deficit-point: ${AQUASOL_RECOMMENDATION_MM_PER_DEFICIT_POINT}
+    # pump-flow-liters-per-minute: ${AQUASOL_RECOMMENDATION_PUMP_FLOW_LITERS_PER_MINUTE}
+    # rain-probability-threshold-percent: ${AQUASOL_RECOMMENDATION_RAIN_PROBABILITY_THRESHOLD_PERCENT}
+    # rain-precipitation-threshold-mm: ${AQUASOL_RECOMMENDATION_RAIN_PRECIPITATION_THRESHOLD_MM}
