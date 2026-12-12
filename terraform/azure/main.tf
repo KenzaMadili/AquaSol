@@ -77,13 +77,13 @@ resource "azurerm_network_security_group" "nsg" {
   }
 
   security_rule {
-    name                       = "allow-grafana"
-    priority                   = 110
-    direction                  = "Inbound"
-    access                     = "Allow"
-    protocol                   = "Tcp"
-    source_port_range          = "*"
-    destination_port_range     = "3000"
+    name                   = "allow-grafana"
+    priority               = 110
+    direction              = "Inbound"
+    access                 = "Allow"
+    protocol               = "Tcp"
+    source_port_range      = "*"
+    destination_port_range = "3000"
     # Azure refuse "*" dans la liste source_address_prefixes : on utilise le champ au singulier dans ce cas.
     source_address_prefix      = contains(var.grafana_allowed_cidrs, "*") ? "*" : null
     source_address_prefixes    = contains(var.grafana_allowed_cidrs, "*") ? null : var.grafana_allowed_cidrs
