@@ -1,0 +1,90 @@
+# Surcharge de PRODUCTION (machine virtuelle dans le cloud, 8 Go de RAM).
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d
+# - utilise les images publiées sur GHCR (tag develop ou main) au lieu de recompiler sur la machine
+# - ne publie QUE le site (port 80) : bases, RabbitMQ et services ne sont plus accessibles de l'extérieur
+# - plafonne la mémoire de chaque conteneur pour que tout tienne dans 8 Go
+# Nécessite Docker Compose >= 2.24 (balises !reset et !override).
+x-java: &java-env
+  JAVA_TOOL_OPTIONS: "-Xmx256m -XX:+UseSerialGC"
+
+services:
+  user-db:
+    ports: !reset []
+    mem_limit: 192m
+  farm-db:
+    ports: !reset []
+    mem_limit: 192m
+  irrigation-db:
+    ports: !reset []
+    mem_limit: 192m
+  solar-db:
+    ports: !reset []
+    mem_limit: 192m
+  notification-db:
+    ports: !reset []
+    mem_limit: 192m
+  water-db:
+    ports: !reset []
+    mem_limit: 192m
+  rabbitmq:
+    ports: !reset []
+    mem_limit: 384m
+  user-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-user-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  farm-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-farm-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  water-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-water-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  solar-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-solar-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  weather-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-weather-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  irrigation-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-irrigation-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  notification-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-notification-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  simulation-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-simulation-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  dashboard-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-dashboard-service:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  api-gateway:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-api-gateway:${IMAGE_TAG:-develop}
+    ports: !reset []
+    environment: *java-env
+    mem_limit: 400m
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-frontend:${IMAGE_TAG:-develop}
+    ports: !override
+      - "80:80"
+    volumes:
+      # Config Nginx du depot (en-tetes de securite, limite de debit sur la connexion, fichiers caches bloques) :
+      # elle s'applique sans reconstruire l'image.
+      - ./frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    mem_limit: 64m

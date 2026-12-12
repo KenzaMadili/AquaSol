@@ -19,3 +19,9 @@ Thumbs.db
 # Fichiers temporaires
 *.bak
 *.log
+
+monitoring/alertmanager/discord_webhook
+terraform/**/terraform.tfvars
+*.tfstate
+*.tfstate.*
+.terraform/

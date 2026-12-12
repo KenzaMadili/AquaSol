@@ -1,0 +1,9 @@
+groups:
+  - name: aquasol-logs
+    rules:
+      - alert: BeaucoupDErreursDansLesLogs
+        expr: sum(count_over_time({job="aquasol"} |= "ERROR" [5m])) > 50
+        for: 2m
+        labels: {severity: warning}
+        annotations:
+          summary: "Plus de 50 lignes ERROR en 5 minutes dans les logs AquaSol"
