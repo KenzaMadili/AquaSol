@@ -1,0 +1,40 @@
+# Surcharge utilisée UNIQUEMENT par la CI (scan ZAP) :
+#   docker compose -f compose.yaml -f compose.ci.yaml ...
+# - utilise les images déjà publiées sur GHCR (tag develop) au lieu de tout recompiler
+# - limite la mémoire de chaque JVM : le runner GitHub n'a que ~7 Go
+x-java-light: &java-light
+  JAVA_TOOL_OPTIONS: "-Xmx256m -XX:+UseSerialGC"
+
+services:
+  user-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-user-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  farm-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-farm-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  water-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-water-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  solar-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-solar-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  weather-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-weather-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  irrigation-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-irrigation-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  notification-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-notification-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  simulation-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-simulation-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  dashboard-service:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-dashboard-service:${IMAGE_TAG:-develop}
+    environment: *java-light
+  api-gateway:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-api-gateway:${IMAGE_TAG:-develop}
+    environment: *java-light
+  frontend:
+    image: ghcr.io/${GHCR_OWNER:-kenzamadili}/aquasol-frontend:${IMAGE_TAG:-develop}
